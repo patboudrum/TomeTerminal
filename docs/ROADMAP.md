@@ -1,0 +1,153 @@
+# ROADMAP — Tome & Terminal
+
+> Document de suivi. Une case se coche **après ta validation**, jamais avant.
+> Mis à jour à chaque fin de phase (en même temps que `docs/STATE.md`).
+
+**Légende** : `[x]` fait et validé · `[~]` en cours ou partiel · `[ ]` à faire · ⛔ point d'arrêt : j'attends ton « go ».
+
+## Décisions déjà prises
+
+| Sujet | Décision |
+|---|---|
+| Système de jeu | Générique : tout le spécifique passe par des packs de données |
+| Licence | GPL-3.0 (contenus livrés sous licences libres, listées dans `docs/CONTENT_LICENSES.md`) |
+| Stack | Tauri 2 + SvelteKit 2 SPA + Svelte 5 + TypeScript 5.9 (SvelteKit 3 exige TS ≥ 7.1, encore en RC), Electron en repli si Windows/clavier posent problème |
+| PDF | pdf.js (affichage) + pdf-lib fork `@cantoo` + `fontkit` 3 (export) ; export = incrustation puis suppression des widgets |
+| Langues | fr-CA (référence) et EN dès la v1 ; contenus livrés dans les deux langues |
+| Stockage | Un fichier SQLite par campagne + dossier de médias par campagne ; réglages globaux en JSON ; dossier de données configurable |
+| IA | Chat contextuel + actions contextuelles (« interpréter », « développer »). Ollama + OpenRouter/compatibles OpenAI ; clés dans le trousseau |
+| Templates PDF | Bibliothèque de templates **versionnés** ; une fiche pointe vers une version et la met à jour à ta demande |
+| Interface | Direction B « Console » + rail d'icônes et mode table (densité) de C + ornements de A |
+| Fenêtres | Fenêtre détachable (2e écran / écran large) |
+| Annuler / corbeille | Corbeille et annulation à l'échelle de l'app ; pas de chronomètre de session |
+| Mises à jour | Manuelles, via GitHub Releases |
+| Export/import | Archive zip non chiffrée ; images et cartes intégrées ; mode « table » |
+
+---
+
+## Étape 0 — Cadrage
+
+- [x] **0.1** Questions et réponses
+- [x] **0.2** Proposition de stack → **choix : A (Tauri 2 + Svelte 5)**
+- [~] **0.3** Spikes de risque (voir `spikes/README.md`)
+  - [x] (a) PDF : affichage, zones, saisie, export incrusté (avec et sans AcroForm), sur 3 feuilles réelles
+  - [x] (b) Fedora KDE Wayland : rendu, fenêtre détachable, portail de fichiers (`GTK_USE_PORTAL=1`)
+  - [x] (c) Trousseau (Secret Service/KWallet), Ollama (détection, streaming, annulation), OpenRouter (accès, erreur 401)
+  - [ ] Reste à valider : spike sur **Windows 11** (via CI en 0.5 puis ton PC), **saisie clavier réelle** fr-CA (touches mortes), appel OpenRouter avec une vraie clé
+- [x] **0.4** Maquettes de l'interface (voir `design/mockups/`) → **choix : mélange recommandé** (base B « Console » + rail d'icônes et mode table de C + ornements de A)
+- [~] **0.5** Échafaudage du dépôt ⛔ **terminé côté code, en attente de ta validation** (branche `chore/0-5-scaffold`, rien de poussé)
+  - [x] Dépôt Git local, `.gitignore`, licence GPL-3.0 (texte officiel), README, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
+  - [x] `CLAUDE.md`, `docs/STATE.md`, `docs/DECISIONS.md`, `docs/CONTENT_LICENSES.md`
+  - [x] Structure Tauri 2 + SvelteKit 2 + Svelte 5 ; lint / format / tests (ESLint, Prettier, svelte-check, Vitest, clippy, `cargo test`)
+  - [x] Fenêtre vide lancée et vérifiée sur Fedora KDE Wayland (`--smoke-test`, testé dans les deux sens)
+  - [x] CI GitHub Actions écrite (qualité ; build + fenêtre sur Linux et Windows)
+  - [ ] CI **non exécutée** : elle ne tournera qu'après un premier `git push` (avec ton accord)
+  - [ ] Validation du découpage final ci-dessous
+
+---
+
+## Étape 1 — Fondations
+
+> Interface : direction B + emprunts (voir `docs/DECISIONS.md`, ADR-006).
+
+- [ ] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état
+- [ ] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque
+- [ ] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud
+- [ ] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable
+- [ ] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données)
+- [ ] 1.6 Corbeille et annulation à l'échelle de l'app
+- [ ] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier
+- [ ] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres)
+
+## Étape 2 — Dés
+
+- [ ] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé**
+- [ ] 2.2 Interface de jet
+- [ ] 2.3 Historique (horodatage, détail des dés, contexte campagne/scène)
+- [ ] 2.4 Macros, préréglages, favoris
+- [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
+
+## Étape 3 — Tables aléatoires
+
+- [ ] 3.1 Modèle de données et tirage (pondéré, plages, `d66`, `d100`)
+- [ ] 3.2 Éditeur (création, duplication, dossiers, tags, recherche, favoris)
+- [ ] 3.3 Sous-tables, renvois entre tables, détection de boucles, lancers multiples
+- [ ] 3.4 Import / export (JSON, CSV, Markdown), packs par langue
+
+## Étape 4 — Oracles
+
+- [ ] 4.1 Moteur d'oracle Oui/Non (probabilités, « oui, mais… », doubles/événements aléatoires)
+- [ ] 4.2 Interface d'oracle + oracles de signification
+- [ ] 4.3 Tension / chaos, listes de fils narratifs et de personnages de la scène
+- [ ] 4.4 Générateurs (PNJ, lieux, accroches, rebondissements) et packs d'oracles validés par schéma
+
+## Étape 5 — Campagnes
+
+- [ ] 5.1 Campagnes et scénarios/chapitres (genre, skin associé, langue, prompt IA)
+- [ ] 5.2 Sessions et scènes
+- [ ] 5.3 Éléments : personnages, lieux, factions, objets, fils, notes
+- [ ] 5.4 Horloges et jauges de progression
+- [ ] 5.5 Médias : images et cartes, dossier par campagne
+- [ ] 5.6 Tableau de bord de campagne
+- [ ] 5.7 Archivage, duplication (modèle), export / import zip
+
+## Étape 6 — Journal
+
+- [ ] 6.1 Éditeur Markdown (CodeMirror 6), aperçu, sauvegarde automatique
+- [ ] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags
+- [ ] 6.3 Liens internes `[[ ]]`
+- [ ] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace)
+- [ ] 6.5 Recherche plein texte (FTS5) et modèles d'entrée
+- [ ] 6.6 Export Markdown / HTML / PDF
+
+## Étape 7 — Feuilles de personnage PDF (templates)
+
+> Risque réduit par le spike 0.3 : l'étape reste à sa place. Si le test Windows échoue, on la reconsidère.
+
+- [ ] 7.1 Import et affichage du PDF (multi-pages, zoom, libération mémoire, empreinte et nombre de pages)
+- [ ] 7.2 Modèle de données : templates versionnés, zones, variables, bibliothèque de templates
+- [ ] 7.3 Éditeur de template : placement, redimensionnement, magnétisme, annuler/rétablir, verrouillage, copie entre pages
+- [ ] 7.4 Import automatique des champs AcroForm comme zones de départ
+- [ ] 7.5 Mode jeu : saisie sur la feuille, valeurs séparées du PDF, fiche liée à une version de template
+- [ ] 7.6 Variables, formules déclaratives sûres, widgets rapides (PV, jauges, compteurs)
+- [ ] 7.7 Jets de dés depuis une zone → journal
+- [ ] 7.8 Mise à jour d'une fiche vers une nouvelle version de template (avec signalement des variables supprimées ou renommées)
+- [ ] 7.9 Export PDF aplati (imprimable), historique de versions des valeurs
+- [ ] 7.10 Packs de templates (JSON + référence PDF vérifiée par empreinte)
+
+## Étape 8 — IA
+
+- [ ] 8.1 Abstraction des fournisseurs + Ollama (détection, modèles, état)
+- [ ] 8.2 API compatibles OpenAI / OpenRouter (streaming, annulation, erreurs)
+- [ ] 8.3 Clés dans le trousseau système
+- [ ] 8.4 Chat contextuel (contexte visible et contrôlable avant envoi)
+- [ ] 8.5 Actions contextuelles (interpréter un oracle, développer une scène, générer PNJ/lieux/tables, résumer)
+- [ ] 8.6 Marquage du contenu généré par IA
+
+## Étape 9 — Skins complets et finition
+
+- [ ] 9.1 Skins livrés : fantasy, contemporain, science-fiction, horreur/enquête, cyberpunk, western/pulp, parchemin (clair)
+- [ ] 9.2 Éditeur de skin avec aperçu en direct
+- [ ] 9.3 Skin lié à une campagne (bascule automatique)
+- [ ] 9.4 Mode « table » (plein écran, grandes cibles)
+- [ ] 9.5 Audit contraste WCAG AA automatisé et accessibilité clavier
+
+## Étape 10 — Livraison
+
+- [ ] 10.1 Windows : installateur (NSIS/MSI) + version portable
+- [ ] 10.2 Linux : RPM, Flatpak, AppImage (portail de fichiers activé)
+- [ ] 10.3 CI de release et publication sur GitHub Releases
+- [ ] 10.4 Documentation utilisateur
+- [ ] 10.5 Packs de contenu (tables, oracles, modèles FR/EN) et `docs/CONTENT_LICENSES.md` complet
+
+---
+
+## Journal des validations
+
+| Date | Point | Décision |
+|---|---|---|
+| 2026-12-11 | 0.1 | Réponses reçues (IA b, fr-CA, GPL-3.0, etc.) |
+| 2026-12-11 | 0.2 | Stack A (Tauri 2 + Svelte 5) ; versions de template acceptées |
+| 2026-12-11 | 0.3 | Spikes lancés ; résultats présentés (Linux OK, Windows et clavier à valider) |
+| 2026-12-11 | 0.4 | Mélange recommandé choisi (B + emprunts C et A) |
+| 2026-12-11 | 0.5 | Échafaudage réalisé ; **en attente de validation** |

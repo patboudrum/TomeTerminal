@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+build/
+.svelte-kit/
+target/
+dist/
+out/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Copyrighted material must never enter the repository (sample character sheets, etc.)
+*.pdf
+spikes/fixtures/
+src-tauri/gen/
+spikes/**/gen/
+spikes/**/*.ttf
