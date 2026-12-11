@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr-CA" data-screen="home" data-skin="fantasy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tome &amp; Terminal — Direction B « Console »</title>
+<style>
+/* ===== Design tokens ===== */
+html[data-skin=fantasy]{--bg:#14110c;--panel:#1c1810;--raised:#262016;--fg:#ece1c8;--muted:#a09070;--accent:#d4a43a;--accent2:#d9705e;--on-accent2:#1a1204;--on-accent:#181004;--line:#41351f;--radius:3px;--head:Georgia,'Palatino Linotype',serif;--ui:system-ui,'Segoe UI',sans-serif;--glow:none;--prompt:'›'}
+html[data-skin=contemporary]{--bg:#101113;--panel:#17181b;--raised:#212327;--fg:#e4e5e8;--muted:#9a9da4;--accent:#b4bac4;--accent2:#d1786b;--on-accent2:#111214;--on-accent:#101113;--line:#303236;--radius:4px;--head:system-ui,'Segoe UI',sans-serif;--ui:system-ui,'Segoe UI',sans-serif;--glow:none;--prompt:'›'}
+html[data-skin=cyberpunk]{--bg:#08080f;--panel:#0f0f1b;--raised:#171726;--fg:#e8f0ff;--muted:#8f95bb;--accent:#ff2a6d;--accent2:#05d9e8;--on-accent2:#08080f;--on-accent:#08080f;--line:#2a2a48;--radius:0px;--head:ui-monospace,'JetBrains Mono',Consolas,monospace;--ui:ui-monospace,'JetBrains Mono',Consolas,monospace;--glow:0 0 8px #ff2a6d55;--prompt:'//'}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--ui);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.mono{font-family:ui-monospace,'JetBrains Mono',Consolas,monospace}
+h1,h2,h3{font-family:var(--head);margin:0}
+/* barre supérieure : onglets + palette */
+.bar{display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--line);height:38px;flex:none}
+.logo{display:flex;align-items:center;padding:0 14px;font:700 13px var(--head);color:var(--accent);border-right:1px solid var(--line);letter-spacing:.04em}
+.tab{display:flex;align-items:center;gap:7px;padding:0 16px;color:var(--muted);cursor:pointer;border-right:1px solid var(--line);border-bottom:2px solid transparent}
+.tab:hover{color:var(--fg)}
+.tab i{font-style:normal}
+html[data-screen=home] [data-screen-go=home],html[data-screen=play] [data-screen-go=play],html[data-screen=sheet] [data-screen-go=sheet],html[data-screen=settings] [data-screen-go=settings]{background:var(--bg);color:var(--fg);border-bottom-color:var(--accent)}
+.pal{margin:5px auto;min-width:420px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);color:var(--muted)}
+kbd{font:11px ui-monospace,Consolas,monospace;background:var(--raised);border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--muted)}
+.bar .r{display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted)}
+.status{display:flex;gap:18px;align-items:center;background:var(--accent);color:var(--on-accent);padding:0 12px;height:24px;font:12px ui-monospace,Consolas,monospace;flex:none;box-shadow:var(--glow)}
+.status b{font-weight:700}
+.status .sp{margin-left:auto}
+.work{flex:1;min-height:0;position:relative}
+.screen{display:none;height:100%}
+html[data-screen=home] #s-home,html[data-screen=play] #s-play,html[data-screen=sheet] #s-sheet,html[data-screen=settings] #s-settings{display:flex}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane{border-right:1px solid var(--line);overflow:auto}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel);font:600 11px var(--ui);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);position:sticky;top:0;z-index:1}
+.ph .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+.pb{padding:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--raised);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);padding:3px 10px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;box-shadow:var(--glow)}
+.chip{display:inline-block;background:var(--raised);border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:11px;color:var(--muted)}
+.muted{color:var(--muted)}
+.acc{color:var(--accent)}
+.field{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);padding:4px 8px;font:inherit;width:100%;min-width:0}
+table{border-collapse:collapse;width:100%}
+td,th{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font:600 11px var(--ui);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.bar2{height:6px;background:var(--raised);border:1px solid var(--line);position:relative;min-width:90px}
+.bar2 i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.d{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;background:var(--accent);color:var(--on-accent);font:700 12px ui-monospace,Consolas,monospace;border-radius:var(--radius)}
+.lnk{color:var(--accent2);border-bottom:1px dotted var(--accent2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4fb477;margin-right:6px}
+/* accueil */
+.home{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.95fr);width:100%}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:5px 12px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.title{font-size:22px;color:var(--fg);margin-bottom:10px}
+.logline{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.logline time{color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.overlay{position:absolute;inset:0;background:#0009;display:none;justify-content:center;padding-top:70px;z-index:5}
+.palette{width:620px;max-height:420px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--radius);box-shadow:0 18px 50px #000a,var(--glow);overflow:hidden;align-self:flex-start}
+.palette .in{padding:12px 14px;border-bottom:1px solid var(--line);font:15px ui-monospace,Consolas,monospace}
+.palette .in::before{content:var(--prompt) ' ';color:var(--accent)}
+.palette .it{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.palette .it.on{background:var(--raised);box-shadow:inset 3px 0 var(--accent)}
+.palette .it .k{margin-left:auto}
+.palette .grp{padding:6px 14px 2px;font:600 10px var(--ui);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+/* jeu */
+.tree{width:210px;flex:none}
+.tree ul{list-style:none;margin:0;padding:6px 0}
+.tree li{padding:4px 14px;color:var(--muted);cursor:pointer}
+.tree li.on{background:var(--raised);color:var(--fg);box-shadow:inset 2px 0 var(--accent)}
+.tree li.h{color:var(--fg);font-weight:600}
+.tree li.s{padding-left:30px}
+.stream{flex:1;min-width:0;display:flex;flex-direction:column}
+.stream .log{flex:1;overflow:auto;padding:16px 28px;max-width:900px;width:100%;margin:0 auto}
+.ev{margin:0 0 12px}
+.ev .meta{font:11px ui-monospace,Consolas,monospace;color:var(--muted);margin-bottom:2px}
+.card{display:inline-block;background:var(--raised);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius);padding:6px 10px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;margin:2px 0}
+.card.or{border-left-color:var(--accent2)}
+.card b{color:var(--accent)}
+.ai{border-left:3px dashed var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,transparent);padding:8px 12px;margin:8px 0}
+.badge{display:inline-block;background:var(--accent2);color:var(--on-accent2);border-radius:3px;font:700 10px var(--ui);padding:0 6px;margin-right:6px}
+.prompt{border-top:1px solid var(--line);background:var(--panel);padding:10px 28px 12px}
+.prompt .line{max-width:900px;margin:0 auto;display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--accent);border-radius:var(--radius);padding:8px 12px;font:14px ui-monospace,Consolas,monospace;box-shadow:var(--glow)}
+.prompt .line::before{content:var(--prompt);color:var(--accent)}
+.prompt .line span.cur{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:-2px}
+.hints{max-width:900px;margin:6px auto 0;display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.rail{width:310px;flex:none;border-left:1px solid var(--line);overflow:auto;background:var(--panel)}
+.tabs2{display:flex;border-bottom:1px solid var(--line)}
+.tabs2 span{padding:7px 12px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs2 span.on{color:var(--fg);border-bottom-color:var(--accent)}
+.sec{padding:12px;border-bottom:1px solid var(--line)}
+.sec h4{margin:0 0 8px;font:600 11px var(--ui);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.big{font:700 22px ui-monospace,Consolas,monospace;color:var(--accent)}
+.prob{display:flex;gap:2px;margin:6px 0}.prob span{flex:1;height:6px;background:var(--raised);border:1px solid var(--line)}.prob span.on{background:var(--accent);border-color:var(--accent)}
+.clock{display:flex;gap:2px}.clock i{flex:1;height:8px;background:var(--raised);border:1px solid var(--line)}.clock i.on{background:var(--accent);border-color:var(--accent)}
+/* feuille */
+.ins{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
+.exp{width:220px;flex:none;background:var(--panel)}
+.exp ul{list-style:none;margin:0;padding:4px 0;font-size:12.5px}
+.exp li{padding:3px 12px;color:var(--muted)}
+.exp li.g{color:var(--fg);font-weight:600;padding-top:8px}
+.exp li.p{padding-left:26px}
+.exp li.on{background:var(--raised);color:var(--accent);box-shadow:inset 2px 0 var(--accent)}
+.canvas{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctool{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.seg span{padding:2px 12px;color:var(--muted)}.seg span.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.stage{flex:1;overflow:auto;display:grid;place-items:center;padding:22px;background:repeating-linear-gradient(0deg,transparent 0 19px,color-mix(in srgb,var(--line) 40%,transparent) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,color-mix(in srgb,var(--line) 40%,transparent) 19px 20px)}
+.page{position:relative;width:100%;max-width:470px;aspect-ratio:612/792;background:#fdfdfb;color:#333;border:1px solid #999;box-shadow:0 6px 24px #0008;font:10px system-ui}
+.page .blk{position:absolute;border:1.5px solid #555;border-radius:6px;background:#f0f0ec}
+.page .ttl{position:absolute;font:700 8px system-ui;letter-spacing:.08em;color:#666}
+.wm{position:absolute;inset:auto 0 3% 0;text-align:center;color:#bbb;font-size:9px}
+.z{position:absolute;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:#111;display:flex;align-items:center;padding:0 4px;font:600 10px system-ui;overflow:hidden;white-space:nowrap}
+.z.sel{border:2px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 20%,transparent);overflow:visible}
+.z.sel::before,.z.sel::after{content:'';position:absolute;width:7px;height:7px;background:var(--accent2);border:1px solid #fff}
+.z.sel::before{left:-4px;top:-4px}.z.sel::after{right:-4px;bottom:-4px}
+.z.val{justify-content:center;font:700 14px ui-monospace,Consolas,monospace;color:#12254a}
+.vars{height:150px;flex:none;border-top:1px solid var(--line);background:var(--panel);overflow:auto}
+.prop{display:grid;grid-template-columns:84px 1fr;gap:6px 8px;align-items:center;padding:12px}
+.prop label{color:var(--muted)}
+/* réglages */
+.cats{width:230px;flex:none;background:var(--panel);border-right:1px solid var(--line)}
+.cats li{list-style:none;padding:6px 16px;color:var(--muted)}
+.cats li.on{background:var(--raised);color:var(--fg);box-shadow:inset 2px 0 var(--accent)}
+.cats ul{margin:0;padding:6px 0}
+.setl{flex:1;overflow:auto;padding:6px 40px 60px;max-width:900px}
+.srow{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 280px;gap:22px;align-items:center}
+.srow b{display:block;margin-bottom:2px}
+.sg{padding:18px 0 4px;font:700 16px var(--head);color:var(--accent)}
+.tog{width:34px;height:18px;border-radius:99px;background:var(--raised);border:1px solid var(--line);position:relative}.tog.on{background:var(--accent)}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--fg)}.tog.on::after{left:18px;background:var(--on-accent)}
+.skstrip{display:flex;gap:8px;flex-wrap:wrap}
+.sk{width:96px;border:2px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:11px;background:var(--raised)}
+.sk.on{border-color:var(--accent)}
+.sk .pv{height:34px;background:var(--b);display:flex;gap:3px;align-items:flex-end;padding:5px}.sk .pv i{flex:1;height:10px;background:var(--c)}.sk .pv i:first-child{background:var(--a)}
+.sk div.l{padding:3px 6px}
+.demo{position:fixed;right:14px;bottom:36px;background:#000d;color:#eee;padding:6px 10px;border-radius:99px;font:12px system-ui;display:flex;gap:8px;align-items:center;z-index:20}
+.demo button{all:unset;cursor:pointer;padding:2px 10px;border-radius:99px;border:1px solid #888}
+html[data-skin=fantasy] .demo [data-skin-go=fantasy],html[data-skin=contemporary] .demo [data-skin-go=contemporary],html[data-skin=cyberpunk] .demo [data-skin-go=cyberpunk]{background:#fff;color:#000}
+html[data-skin=cyberpunk] body{background-image:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px)}
+html[data-pal=on] .overlay{display:flex}
+.pal{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="logo">TOME&amp;TERMINAL</div>
+  <div class="tab" data-screen-go="home"><i>⌂</i>Tableau</div>
+  <div class="tab" data-screen-go="play"><i>⚄</i>Jeu · S7</div>
+  <div class="tab" data-screen-go="sheet"><i>❖</i>Mira Laflamme</div>
+  <div class="tab" data-screen-go="settings"><i>⚙</i>Réglages</div>
+  <div class="pal">⌕ Lancer, chercher, insérer… <span style="margin-left:auto"><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
+  <div class="r"><button class="btn">⧉ Détacher</button></div>
+</div>
+<div class="work">
+
+<!-- ============ 1. TABLEAU DE BORD (+ palette ouverte) ============ -->
+<section class="screen" id="s-home">
+  <div class="home">
+    <div class="pane col"><div class="ph">Campagne</div><div class="pb">
+      <h1 class="title">Le Phare de Brèche-Noire</h1>
+      <dl class="kv"><dt>Genre</dt><dd>Mystère côtier</dd><dt>Système</dt><dd>Générique</dd><dt>Langue</dt><dd>fr-CA</dd><dt>Skin lié</dt><dd>Fantasy médiéval</dd><dt>Chapitre</dt><dd>2 — La marée basse</dd><dt>Dernière session</dt><dd>S6 · il y a 3 jours</dd></dl>
+      <p style="margin:14px 0 6px" class="muted">Résumé</p>
+      <p style="margin:0">Mira a suivi les traces de sel jusqu'à la cave du gardien : une porte scellée, un carnet absent, un chant qui monte avec la marée. <span class="lnk">[[Odile Brûlé]]</span> refuse de parler du phare.</p>
+      <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri">Reprendre S7 ▸</button><button class="btn">Nouvelle scène</button></div></div></div>
+    <div class="pane col"><div class="ph">Fils &amp; horloges</div>
+      <table><tr><th>Élément</th><th>État</th><th></th></tr>
+      <tr><td>Retrouver le carnet du gardien</td><td><span class="chip">ouvert</span></td><td></td></tr>
+      <tr><td>Qui rallume le phare ?</td><td><span class="chip">ouvert</span></td><td></td></tr>
+      <tr><td>Dette d'Odile envers le capitaine</td><td><span class="chip">dormant</span></td><td></td></tr>
+      <tr><td>⏱ La marée monte</td><td class="mono">3/6</td><td><div class="bar2"><i style="width:50%"></i></div></td></tr>
+      <tr><td>⏱ Le gardien revient</td><td class="mono">1/4</td><td><div class="bar2"><i style="width:25%"></i></div></td></tr></table>
+      <div class="ph" style="margin-top:14px">Personnages</div>
+      <table><tr><td>Mira Laflamme</td><td><span class="chip">PJ</span></td></tr><tr><td>Odile Brûlé</td><td><span class="chip">PNJ</span></td></tr><tr><td>Capitaine Tessier</td><td><span class="chip">PNJ</span></td></tr></table></div>
+    <div class="col" style="overflow:auto"><div class="ph">Journal récent</div><div class="pb">
+      <div class="logline"><time>21:42</time><span>Cave du gardien <span class="muted">· 1 jet, 1 oracle</span></span></div>
+      <div class="logline"><time>21:10</time><span>Le port à la tombée du jour</span></div>
+      <div class="logline"><time>20:55</time><span>Résumé : session 6 <span class="badge" style="margin-left:6px">IA</span></span></div>
+      <div class="logline"><time>20:31</time><span>Rumeur : « chant sous la jetée »</span></div></div></div>
+  </div>
+  <div class="overlay"><div class="palette">
+    <div class="in">2d6<span class="acc">▌</span></div>
+    <div class="grp">Dés</div>
+    <div class="it on"><span class="d">⚄</span>Lancer <b class="mono">2d6</b><span class="muted">→ Journal</span><span class="k"><kbd>Entrée</kbd></span></div>
+    <div class="it"><span class="d">⚄</span>Lancer <b class="mono">2d6+3</b><span class="muted">macro « Fouille »</span></div>
+    <div class="grp">Oracles &amp; tables</div>
+    <div class="it"><span class="d">◈</span>Oracle Oui/Non…<span class="k"><kbd>Ctrl</kbd> <kbd>O</kbd></span></div>
+    <div class="it"><span class="d">☷</span>Table : Rumeurs du port<span class="k"><kbd>Ctrl</kbd> <kbd>T</kbd></span></div>
+    <div class="grp">Aller à</div>
+    <div class="it"><span class="d">❖</span>Fiche : Mira Laflamme</div>
+    <div class="it"><span class="d">⚙</span>Changer de skin…</div>
+  </div></div>
+</section>
+
+<!-- ============ 2. JEU ============ -->
+<section class="screen" id="s-play">
+  <div class="pane tree col"><div class="ph">Chapitre 2</div><ul>
+    <li class="h">Session 7</li><li class="s">Scène 1 · Le port</li><li class="s">Scène 2 · Chez Odile</li><li class="s on">Scène 3 · Cave du gardien</li><li class="s muted">+ Nouvelle scène</li>
+    <li class="h" style="margin-top:8px">Session 6</li><li class="s">4 scènes</li></ul></div>
+  <div class="stream">
+    <div class="log">
+      <div class="ev"><div class="meta">21:38 · Scène 3 · Cave du gardien</div>L'escalier sent le sel et le métal. <span class="lnk">[[Mira Laflamme]]</span> avance, lampe levée, vers la porte sans poignée.</div>
+      <div class="ev"><div class="meta">21:41 · jet</div><span class="card">⚄ 2d6+3 → <span class="d">4</span> <span class="d">5</span> +3 = <b>12</b></span><br>Elle fouille les étagères : un seau d'eau salée, un fil de pêche… et des marques de doigts dans la poussière.</div>
+      <div class="ev"><div class="meta">21:42 · oracle · probable</div><span class="card or">◈ Le gardien a-t-il laissé une trace ? → <b>Oui, mais…</b> <span class="muted">(62 / 70)</span></span><br>Oui, mais la trace mène <em>vers</em> la mer.</div>
+      <div class="ai"><span class="badge">IA</span><span class="muted">gemma3:12b · proposition, non insérée</span><p style="margin:6px 0">Un chant sourd traverse le mur de pierre, en rythme avec la marée. Sur le sol, un carnet détrempé dont l'encre a coulé.</p><button class="btn pri">Insérer <kbd>Tab</kbd></button> <button class="btn">Modifier</button> <button class="btn">Rejeter <kbd>Échap</kbd></button></div>
+    </div>
+    <div class="prompt"><div class="line">2d6+3<span class="cur"></span></div>
+      <div class="hints"><span><kbd>Entrée</kbd> lancer</span><span><kbd>?</kbd> oracle</span><span><kbd>#</kbd> table</span><span><kbd>[[</kbd> lien</span><span><kbd>/ia</kbd> demander à l'IA</span><span><kbd>Ctrl+Z</kbd> annuler</span></div></div>
+  </div>
+  <div class="rail col">
+    <div class="tabs2"><span>Dés</span><span class="on">Oracle</span><span>Tables</span><span>Fils</span></div>
+    <div class="sec"><h4>Oracle Oui/Non</h4><input class="field" value="Le gardien a-t-il laissé une trace ?">
+      <div class="prob"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+      <div class="muted" style="margin-bottom:8px">Probabilité : <b class="acc">Probable</b></div><button class="btn pri">Demander</button></div>
+    <div class="sec"><h4>Dernier résultat</h4><div class="big">Oui, mais…</div><div class="muted mono">d100 = 62 · seuil 70 · pas de double</div></div>
+    <div class="sec"><h4>Tension</h4><div class="mono">4 / 9</div><div class="bar2" style="margin-top:6px"><i style="width:44%;background:var(--accent2)"></i></div></div>
+    <div class="sec"><h4>Fils de la scène</h4>Retrouver le carnet<br>Qui rallume le phare ?</div>
+    <div class="sec"><h4>Horloge · La marée monte</h4><div class="clock"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  </div>
+</section>
+
+<!-- ============ 3. FEUILLE ============ -->
+<section class="screen" id="s-sheet">
+  <div class="exp pane col"><div class="ph">Zones · page 1</div><ul>
+    <li class="g">▾ En-tête</li><li class="p">Aa nom</li><li class="p">Aa classe</li>
+    <li class="g">▾ Caractéristiques</li><li class="p on">#  str</li><li class="p">#  dex</li><li class="p">#  con</li>
+    <li class="g">▾ Combat</li><li class="p">▮  pv</li><li class="p">☐  jets_mort</li>
+    <li class="g">▸ Compétences (2)</li><li class="g">▸ Notes</li></ul>
+    <div style="padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn">+ Zone</button><button class="btn">Importer AcroForm</button></div></div>
+  <div class="canvas">
+    <div class="ctool"><span class="muted">Template « Feuille générique » v2</span><div class="seg"><span class="on">Conception</span><span>Jeu</span></div><button class="btn">⟲</button><button class="btn">⟳</button><span class="muted">100 % · page 1/2</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn">Enregistrer</button><button class="btn pri">Exporter PDF</button></span></div>
+    <div class="stage"><div class="page">
+      <div class="blk" style="left:5%;top:3%;width:90%;height:9%"></div><div class="ttl" style="left:8%;top:4%">NOM DU PERSONNAGE</div>
+      <div class="blk" style="left:5%;top:15%;width:20%;height:65%"></div>
+      <div class="blk" style="left:28%;top:15%;width:34%;height:16%"></div><div class="ttl" style="left:30%;top:16%">POINTS DE VIE</div>
+      <div class="blk" style="left:28%;top:34%;width:34%;height:46%"></div><div class="ttl" style="left:30%;top:35%">COMPÉTENCES</div>
+      <div class="blk" style="left:65%;top:15%;width:30%;height:65%"></div><div class="ttl" style="left:67%;top:16%">NOTES</div>
+      <div class="blk" style="left:5%;top:83%;width:90%;height:12%"></div>
+      <div class="wm">Fond PDF — jamais modifié</div>
+      <div class="z" style="left:7%;top:5%;width:50%;height:5.5%">nom</div>
+      <div class="z" style="left:60%;top:5%;width:32%;height:5.5%">classe</div>
+      <div class="z sel val" style="left:8%;top:18%;width:16%;height:8%">16</div>
+      <div class="z val" style="left:8%;top:30%;width:16%;height:8%">+3</div>
+      <div class="z val" style="left:8%;top:42%;width:16%;height:8%">12</div>
+      <div class="z val" style="left:30%;top:20%;width:30%;height:8%">18 / 24</div>
+      <div class="z" style="left:30%;top:37%;width:30%;height:4%">☐ Athlétisme</div>
+      <div class="z" style="left:30%;top:42%;width:30%;height:4%">☐ Discrétion</div>
+      <div class="z" style="left:67%;top:19%;width:26%;height:56%;align-items:flex-start;padding-top:4px">notes</div>
+      <div class="z" style="left:8%;top:86%;width:12%;height:5%">☐☐☐</div></div></div>
+    <div class="vars"><div class="ph">Variables · valeurs en direct</div>
+      <table class="mono" style="font-size:12px"><tr><th>id</th><th>formule</th><th>valeur</th><th>id</th><th>formule</th><th>valeur</th></tr>
+      <tr><td class="acc">str</td><td class="muted">—</td><td>16</td><td class="acc">pv_max</td><td class="muted">con * niveau</td><td>24</td></tr>
+      <tr><td class="acc">mod_str</td><td class="muted">floor((str-10)/2)</td><td>3</td><td class="acc">pv</td><td class="muted">—</td><td>18</td></tr>
+      <tr><td class="acc">ca</td><td class="muted">10 + mod_dex</td><td>12</td><td class="acc">niveau</td><td class="muted">—</td><td>2</td></tr></table></div>
+  </div>
+  <div class="ins"><div class="tabs2"><span class="on">Propriétés</span><span>Formules</span><span>Jets</span></div>
+    <div class="prop"><label>Type</label><select class="field"><option>Nombre</option></select>
+      <label>Variable</label><input class="field mono" value="str">
+      <label>Libellé</label><input class="field" value="Force">
+      <label>Min / max</label><input class="field" value="1 – 30">
+      <label>Position</label><input class="field mono" value="x 49 · y 142">
+      <label>Taille</label><input class="field mono" value="75 × 62">
+      <label>Police</label><input class="field" value="Sans 14 · centré">
+      <label>Au clic</label><input class="field mono" value="1d20+mod_str"></div>
+    <div class="sec"><h4>Mode Jeu : widget</h4><div style="display:flex;gap:8px;align-items:center"><button class="btn">−</button><span class="big">18/24</span><button class="btn">+</button></div></div>
+  </div>
+</section>
+
+<!-- ============ 4. RÉGLAGES ============ -->
+<section class="screen" id="s-settings">
+  <div class="cats"><div style="padding:10px 12px"><input class="field" placeholder="Rechercher un réglage…"></div><ul>
+    <li class="on">Apparence</li><li>Langue</li><li>Intelligence artificielle</li><li>Accessibilité</li><li>Données &amp; sauvegardes</li><li>Raccourcis clavier</li><li>À propos</li></ul></div>
+  <div class="setl">
+    <div class="sg">Apparence</div>
+    <div style="padding:10px 0 0"><b>Skin</b><div class="muted">Un skin = un pack de design tokens. Bascule à chaud.</div></div>
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="skstrip">
+      <div class="sk on" style="--a:#d4a43a;--b:#14110c;--c:#262016"><div class="pv"><i></i><i></i><i></i></div><div class="l">Fantasy</div></div>
+      <div class="sk" style="--a:#b4bac4;--b:#101113;--c:#212327"><div class="pv"><i></i><i></i><i></i></div><div class="l">Contemporain</div></div>
+      <div class="sk" style="--a:#ff2a6d;--b:#08080f;--c:#171726"><div class="pv"><i></i><i></i><i></i></div><div class="l">Cyberpunk</div></div>
+      <div class="sk" style="--a:#4fd1c5;--b:#0b1118;--c:#1a2733"><div class="pv"><i></i><i></i><i></i></div><div class="l">Science-fiction</div></div>
+      <div class="sk" style="--a:#8a2f1c;--b:#e9dfc8;--c:#fffaf0"><div class="pv"><i></i><i></i><i></i></div><div class="l">Parchemin</div></div>
+      <div class="sk" style="--a:#7a8b4f;--b:#14110e;--c:#2a231b"><div class="pv"><i></i><i></i><i></i></div><div class="l">Horreur</div></div>
+      <div class="sk" style="--a:#c0743a;--b:#1d1510;--c:#33261b"><div class="pv"><i></i><i></i><i></i></div><div class="l">Western</div></div></div></div>
+    <div class="srow"><div><b>Lier le skin à la campagne</b><span class="muted">Bascule automatique à l'ouverture de « Le Phare de Brèche-Noire ».</span></div><span class="tog on"></span></div>
+    <div class="srow"><div><b>Animation des dés</b><span class="muted">Désactivée automatiquement si le système demande de réduire les animations.</span></div><span class="tog on"></span></div>
+    <div class="sg">Langue</div>
+    <div class="srow"><div><b>Langue de l'interface</b></div><select class="field"><option>Français (Canada)</option></select></div>
+    <div class="sg">Intelligence artificielle</div>
+    <div class="srow"><div><b><span class="dot"></span>Ollama</b><span class="muted">localhost:11434 · 2 modèles installés</span></div><select class="field"><option>gemma3:12b</option></select></div>
+    <div class="srow"><div><b><span class="dot" style="background:#e0a63a"></span>OpenRouter</b><span class="muted">Clé conservée dans le trousseau système, jamais dans la config.</span></div><button class="btn">Définir la clé…</button></div>
+    <div class="srow"><div><b>Prévisualiser le contexte avant l'envoi</b><span class="muted">Campagne, extraits du journal : tu valides ce qui part.</span></div><span class="tog on"></span></div>
+  </div>
+</section>
+</div>
+<div class="status"><b>Le Phare de Brèche-Noire</b><span>Ch. 2 · S7 · Scène 3</span><span><span class="dot" style="background:var(--on-accent)"></span>Ollama · gemma3:12b</span><span>Tension 4/9</span><span class="sp">Corbeille 3 · fr-CA · Ctrl+Z annuler</span></div>
+<div class="demo">Maquette B · skin :
+  <button data-skin-go="fantasy">Fantasy</button><button data-skin-go="contemporary">Contemporain</button><button data-skin-go="cyberpunk">Cyberpunk</button></div>
+<script>
+(()=>{const R=document.documentElement,p=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+R.dataset.screen=p.screen||'home';R.dataset.skin=p.skin||'fantasy';R.dataset.pal=p.pal||'';
+const sync=()=>history.replaceState(null,'','#screen='+R.dataset.screen+'&skin='+R.dataset.skin);
+document.addEventListener('click',e=>{const s=e.target.closest('[data-screen-go]'),k=e.target.closest('[data-skin-go]');
+if(s)R.dataset.screen=s.dataset.screenGo;if(k)R.dataset.skin=k.dataset.skinGo;if(e.target.closest('.pal')){R.dataset.screen='home';R.dataset.pal='on';sync();}if(e.target.classList.contains('overlay'))R.dataset.pal='';if(s||k){e.preventDefault();sync();}});})();
+</script>
+</body>
+</html>

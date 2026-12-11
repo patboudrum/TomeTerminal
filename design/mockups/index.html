@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tome &amp; Terminal — Maquettes (étape 0.4)</title>
+<style>
+body{margin:0;background:#16130f;color:#efe6d2;font:16px/1.6 system-ui,sans-serif;padding:40px 24px}
+.w{max-width:1040px;margin:0 auto}
+h1{font:700 32px Georgia,serif;color:#d9a83c;margin:0 0 6px}
+p.lead{color:#b3a587;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.c{background:#211b13;border:1px solid #43371f;border-radius:14px;padding:20px}
+.c h2{margin:0 0 4px;font:700 20px Georgia,serif}
+.c .t{color:#d9a83c;font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+.c p{color:#b3a587;font-size:14px;margin:8px 0 14px}
+.c a{display:block;color:#efe6d2;padding:5px 0;text-decoration:none;border-bottom:1px solid #3a2f1b}
+.c a:hover{color:#d9a83c}
+.c a small{color:#8f8164}
+.note{margin-top:26px;color:#b3a587;font-size:14px}
+code{background:#2e261b;padding:1px 6px;border-radius:4px}
+</style>
+</head>
+<body><div class="w">
+<h1>Maquettes — Tome &amp; Terminal</h1>
+<p class="lead">3 directions · 4 écrans (tableau de bord, jeu, feuille PDF, réglages) · 3 skins chacune. Statiques, hors ligne, sans dépendance.
+Dans chaque maquette, la pastille « skin » en bas (ou en haut pour C) change le thème à chaud.</p>
+<div class="grid">
+  <div class="c"><div class="t">Direction A</div><h2>Grimoire</h2><p>Barre latérale classique, trois colonnes à l'écran de jeu, ornements par skin. Skins : Fantasy, Contemporain, Parchemin.</p>
+    <a href="direction-A/index.html#screen=home&skin=fantasy">Tableau de bord <small>· Fantasy</small></a>
+    <a href="direction-A/index.html#screen=play&skin=fantasy">Table de jeu <small>· Fantasy</small></a>
+    <a href="direction-A/index.html#screen=sheet&skin=parchment">Feuille PDF <small>· Parchemin</small></a>
+    <a href="direction-A/index.html#screen=settings&skin=contemporary">Réglages <small>· Contemporain</small></a></div>
+  <div class="c"><div class="t">Direction B</div><h2>Console</h2><p>Onglets de travail, palette Ctrl+K, saisie en ligne de commande, inspecteur façon éditeur. Skins : Fantasy, Contemporain, Cyberpunk.</p>
+    <a href="direction-B/index.html#screen=home&skin=fantasy&pal=on">Palette Ctrl+K <small>· Fantasy</small></a>
+    <a href="direction-B/index.html#screen=play&skin=cyberpunk">Table de jeu <small>· Cyberpunk</small></a>
+    <a href="direction-B/index.html#screen=sheet&skin=contemporary">Feuille PDF <small>· Contemporain</small></a>
+    <a href="direction-B/index.html#screen=settings&skin=fantasy">Réglages <small>· Fantasy</small></a></div>
+  <div class="c"><div class="t">Direction C</div><h2>Table</h2><p>Aérée, grandes cibles, plateau de dés fixe, « mode table ». Skins : Fantasy, Contemporain, Science-fiction.</p>
+    <a href="direction-C/index.html#screen=home&skin=fantasy">Tableau de bord <small>· Fantasy</small></a>
+    <a href="direction-C/index.html#screen=play&skin=scifi">Table de jeu <small>· Science-fiction</small></a>
+    <a href="direction-C/index.html#screen=sheet&skin=contemporary">Feuille PDF <small>· Contemporain</small></a>
+    <a href="direction-C/index.html#screen=settings&skin=fantasy">Réglages <small>· Fantasy</small></a></div>
+</div>
+<p class="note">Contenu fictif et original (campagne « Le Phare de Brèche-Noire »). La « feuille » est un gabarit générique dessiné en CSS : aucun PDF réel n'est reproduit.
+Comparaison et recommandation : <code>design/mockups/README.md</code>.</p>
+</div></body>
+</html>
