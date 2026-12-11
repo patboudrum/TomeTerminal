@@ -74,7 +74,21 @@ const MANUAL: Zone[] = [
   { kind: 'check', rect: [16, 503, 28, 515], value: false, label: 'save_str_prof' },
 ];
 
-async function runCase(name: string, fontBytes: ArrayBuffer) {
+function mountZones(wrap: HTMLElement, zones: Zone[], rp: { scale: number; h: number }): HTMLInputElement[] {
+  const inputs: HTMLInputElement[] = [];
+  for (const z of zones) {
+    const el = document.createElement('input'); el.className = 'zone';
+    el.type = z.kind === 'check' ? 'checkbox' : z.kind === 'number' ? 'number' : 'text';
+    el.title = z.label;
+    const [x1, y1, x2, y2] = z.rect;
+    Object.assign(el.style, { left: `${x1 * rp.scale}px`, top: `${(rp.h - y2) * rp.scale}px`, width: `${(x2 - x1) * rp.scale}px`, height: `${(y2 - y1) * rp.scale}px` });
+    el.addEventListener('input', () => { z.value = z.kind === 'check' ? el.checked : el.value; });
+    wrap.appendChild(el); inputs.push(el);
+  }
+  return inputs;
+}
+
+async function runCase(name: string, fontBytes: ArrayBuffer, keep = false) {
   const r: Record<string, any> = {};
   const t0 = performance.now();
   const buf: ArrayBuffer = await invoke('read_fixture', { name });
@@ -107,16 +121,7 @@ async function runCase(name: string, fontBytes: ArrayBuffer) {
   const rp = await renderPage(page, W);
   r.render_p1_ms = rp.ms; r.dpr = window.devicePixelRatio;
   wrap.appendChild(rp.canvas);
-  const inputs: HTMLInputElement[] = [];
-  for (const z of zones) {
-    const el = document.createElement('input'); el.className = 'zone';
-    el.type = z.kind === 'check' ? 'checkbox' : z.kind === 'number' ? 'number' : 'text';
-    el.title = z.label;
-    const [x1, y1, x2, y2] = z.rect;
-    Object.assign(el.style, { left: `${x1 * rp.scale}px`, top: `${(rp.h - y2) * rp.scale}px`, width: `${(x2 - x1) * rp.scale}px`, height: `${(y2 - y1) * rp.scale}px` });
-    el.addEventListener('input', () => { z.value = z.kind === 'check' ? el.checked : el.value; });
-    wrap.appendChild(el); inputs.push(el);
-  }
+  const inputs = mountZones(wrap, zones, rp);
   // "Type" values programmatically (real input events) — keyboard-driven typing is not available here
   const sample = ['Élodie Gagné', '16', true];
   inputs.forEach((el, i) => { if (el.type === 'checkbox') el.click(); else { el.focus(); el.value = String(sample[i]); el.dispatchEvent(new Event('input', { bubbles: true })); } });
@@ -135,38 +140,146 @@ async function runCase(name: string, fontBytes: ArrayBuffer) {
   const w2 = document.createElement('div'); w2.className = 'wrap'; right.appendChild(w2); stage.appendChild(right);
   w2.appendChild((await renderPage(p2, W)).canvas);
 
-  await sleep(600);
-  r.snapshot = await invoke('snapshot', { name: `shot-${name}` });
+  if (!keep) { await sleep(600); r.snapshot = await invoke('snapshot', { name: `shot-${name}` }); }
   return r;
+}
+
+const CASES = ['dnd5e-2014', 'cpr', 'dnd2024'];
+const kbdLines: string[] = [];
+function kbdLog(line: string) {
+  kbdLines.push(line); if (kbdLines.length > 16) kbdLines.shift();
+  const out = document.querySelector('#kbdout'); if (!out) return;
+  const ta = document.querySelector<HTMLTextAreaElement>('#kbdin');
+  const cps = [...(ta?.value ?? '')].filter((c) => c.codePointAt(0)! > 127).map((c) => `${c}=U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+  out.textContent = `Caractères non-ASCII dans la zone de test : ${cps.join('  ') || '(aucun)'}\n\nDerniers événements (le plus récent en bas) :\n${kbdLines.join('\n')}`;
+}
+function watchKeys(el: HTMLElement, who: string) {
+  el.addEventListener('keydown', (e) => { const k = e as KeyboardEvent; kbdLog(`[${who}] keydown key=${JSON.stringify(k.key)} code=${k.code} composing=${k.isComposing}`); }, true);
+  el.addEventListener('compositionstart', () => kbdLog(`[${who}] compositionstart`), true);
+  el.addEventListener('compositionupdate', (e) => kbdLog(`[${who}] compositionupdate data=${JSON.stringify((e as CompositionEvent).data)}`), true);
+  el.addEventListener('compositionend', (e) => kbdLog(`[${who}] compositionend data=${JSON.stringify((e as CompositionEvent).data)}`), true);
+  el.addEventListener('input', (e) => { const i = e as InputEvent; kbdLog(`[${who}] input type=${i.inputType} data=${JSON.stringify(i.data)}`); }, true);
+}
+
+/** Interactive mode: real keyboard typing in zones (all AcroForm widgets of page 1 imported), export on demand, keyboard diagnostics. */
+async function interactive(fontBytes: ArrayBuffer, selftest: boolean) {
+  const bar = $('#bar'); bar.innerHTML = '';
+  const status = document.createElement('span'); status.style.marginLeft = '12px';
+  let cur: { name: string; bytes: Uint8Array; zones: Zone[]; hasForm: boolean; task: pdfjs.PDFDocumentLoadingTask } | null = null;
+  let exportedTask: pdfjs.PDFDocumentLoadingTask | null = null;
+  const stage = $('#stage');
+  const btn = (label: string, fn: () => unknown) => { const b = document.createElement('button'); b.textContent = label; b.className = 'tb'; b.onclick = () => void fn(); bar.appendChild(b); return b; };
+  const lead = document.createElement('b'); lead.textContent = 'Mode interactif : '; bar.appendChild(lead);
+
+  const panel = document.createElement('div'); panel.id = 'kbd';
+  panel.innerHTML = '<h3>Test clavier — tape ici (é è ê à ù ç œ ’ « » et touches mortes : ^ puis e, ` puis a, ¨ puis u, Compose…)</h3><textarea id="kbdin" rows="2" spellcheck="false"></textarea><pre id="kbdout"></pre>';
+  document.body.insertBefore(panel, $('#log'));
+  $('#log').style.display = 'none';
+  stage.style.maxHeight = 'calc(100vh - 295px)'; stage.style.overflow = 'auto'; // sheets scroll; the keyboard panel stays visible
+  watchKeys($('#kbdin'), 'test');
+  kbdLog('(en attente de saisie)');
+
+  async function load(name: string) {
+    status.textContent = `Chargement de ${name}…`;
+    void exportedTask?.destroy(); exportedTask = null; void cur?.task.destroy(); // release memory of the previous document
+    const bytes = new Uint8Array(await invoke<ArrayBuffer>('read_fixture', { name }));
+    const task = pdfjs.getDocument({ data: bytes.slice() });
+    const doc = await task.promise;
+    const page = await doc.getPage(1);
+    const anns = (await page.getAnnotations()).filter((a: any) => a.subtype === 'Widget' && !a.readOnly);
+    const zones: Zone[] = anns.length
+      ? anns.filter((a: any) => a.checkBox || a.fieldType === 'Tx').map((a: any): Zone => ({ kind: a.checkBox ? 'check' : 'text', rect: a.rect.slice(0, 4), value: a.checkBox ? false : '', label: a.fieldName }))
+      : structuredClone(MANUAL);
+    stage.innerHTML = '';
+    const left = document.createElement('div'); left.className = 'pane'; left.innerHTML = `<h3>${name} — page 1 : ${zones.length} zones (${anns.length ? 'importées depuis AcroForm' : 'manuelles, aucun champ dans ce PDF'}) — clique et tape</h3>`;
+    const wrap = document.createElement('div'); wrap.className = 'wrap'; left.appendChild(wrap); stage.appendChild(left);
+    const rp = await renderPage(page, 600); wrap.appendChild(rp.canvas);
+    const inputs = mountZones(wrap, zones, rp);
+    watchKeys(wrap, 'zone');
+    const right = document.createElement('div'); right.className = 'pane'; right.id = 'rightpane';
+    right.innerHTML = '<h3>PDF exporté — clique « Exporter ▸ » après avoir tapé</h3>'; stage.appendChild(right);
+    cur = { name, bytes, zones, hasForm: anns.length > 0, task };
+    status.textContent = `${name} prêt (${zones.length} zones, rendu ${rp.ms} ms)`;
+    return inputs;
+  }
+
+  async function exportNow() {
+    if (!cur) return {};
+    const filled = cur.zones.filter((z) => (z.kind === 'check' ? z.value === true : String(z.value).trim() !== ''));
+    const t = performance.now();
+    const out = await exportPdf(cur.bytes, filled, cur.hasForm, fontBytes);
+    const ms = Math.round(performance.now() - t);
+    const path = await invoke<string>('save_out', out, { headers: { 'x-name': `${cur.name}-interactive-export.pdf` } });
+    void exportedTask?.destroy();
+    exportedTask = pdfjs.getDocument({ data: out.slice() });
+    const p = await (await exportedTask.promise).getPage(1);
+    const widgetsLeft = (await p.getAnnotations()).filter((a: any) => a.subtype === 'Widget').length;
+    const pane = $('#rightpane'); pane.innerHTML = `<h3>PDF exporté : ${filled.length} valeur(s) incrustée(s), ${ms} ms, widgets restants : ${widgetsLeft}</h3>`;
+    const w = document.createElement('div'); w.className = 'wrap'; pane.appendChild(w); w.appendChild((await renderPage(p, 600)).canvas);
+    status.textContent = `Exporté → ${path}`;
+    return { filled: filled.length, ms, widgetsLeft, path };
+  }
+
+  for (const n of CASES) btn(n, () => load(n));
+  btn('Exporter ▸', exportNow);
+  bar.appendChild(status);
+  await load(CASES[0]!);
+
+  if (selftest) { // scripted run of the same code paths (no real keyboard): used to verify this mode
+    const results: Record<string, unknown> = {};
+    for (const n of CASES) {
+      const inputs = await load(n);
+      const texts = inputs.filter((i) => i.type === 'text').slice(0, 3);
+      texts.forEach((el, i) => { el.value = ['Élodie Gagné — œuvre ’ç', '16', 'Ça va'][i]!; el.dispatchEvent(new Event('input', { bubbles: true })); });
+      inputs.find((i) => i.type === 'checkbox')?.click();
+      results[n] = { zones: inputs.length, ...(await exportNow()) };
+      if (n === CASES[0]) { // deterministic layout check (no screenshot: they would capture the whole desktop)
+        await sleep(300);
+        const r = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        results.layout = { innerHeight, innerWidth, kbdTop: Math.round(r('#kbd').top), kbdBottom: Math.round(r('#kbd').bottom), textareaVisible: r('#kbdin').bottom <= innerHeight && r('#kbdin').top >= 0,
+          stageBottom: Math.round(r('#stage').bottom), stageScrolls: $('#stage').scrollHeight > $('#stage').clientHeight };
+      }
+    }
+    report.selftest = results;
+  }
 }
 
 (async () => {
   if (await invoke('dialog_mode')) { $('#bar').textContent = 'Test portail fichiers…'; await sleep(800); await openDialog({ title: 'spike portal test', filters: [{ name: 'PDF', extensions: ['pdf'] }] }); return; }
+  const keep = await invoke<string>('keep_mode'); // '' | '1' | 'selftest'
+  let fontBytes!: ArrayBuffer;
   try {
-    $('#bar').textContent = 'Spike en cours…';
-    report.env = await invoke('env_info');
-    report.webview = { ua: navigator.userAgent, dpr: devicePixelRatio, screen: `${screen.width}x${screen.height}`,
-      darkScheme: matchMedia('(prefers-color-scheme: dark)').matches, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      csp_worker_ok: typeof Worker !== 'undefined', crypto_random: crypto.getRandomValues(new Uint32Array(1))[0] > -1 };
-    const fontBytes = await (await fetch(fontUrl)).arrayBuffer();
-    for (const name of ['dnd5e-2014', 'cpr', 'dnd2024']) {
-      try { report.cases[name] = await runCase(name, fontBytes); log(name, JSON.stringify(report.cases[name])); }
-      catch (e: any) { report.cases[name] = { error: String(e?.stack ?? e) }; log(name, 'FAILED', e); }
+    fontBytes = await (await fetch(fontUrl)).arrayBuffer();
+    if (keep !== 'selftest') {
+      $('#bar').textContent = 'Spike en cours…';
+      report.env = await invoke('env_info');
+      report.webview = { ua: navigator.userAgent, dpr: devicePixelRatio, screen: `${screen.width}x${screen.height}`,
+        darkScheme: matchMedia('(prefers-color-scheme: dark)').matches, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        csp_worker_ok: typeof Worker !== 'undefined', crypto_random: crypto.getRandomValues(new Uint32Array(1))[0] > -1 };
+      for (const name of CASES) {
+        try { report.cases[name] = await runCase(name, fontBytes, !!keep); log(name, JSON.stringify(report.cases[name])); }
+        catch (e: any) { report.cases[name] = { error: String(e?.stack ?? e) }; log(name, 'FAILED', e); }
+      }
+      // (b) detachable window
+      try {
+        const w = new WebviewWindow('detached', { url: 'index.html?detached', title: 'Détachée', width: 500, height: 300 });
+        await new Promise<void>((res, rej) => { w.once('tauri://created', () => res()); w.once('tauri://error', (e) => rej(e)); setTimeout(() => rej('timeout'), 8000); });
+        await sleep(1200);
+        report.detached_window = { created: true, ...(keep ? {} : { snapshot: await invoke('snapshot', { name: 'shot-detached' }) }) };
+        await w.close();
+      } catch (e) { report.detached_window = { created: false, error: String(e) }; }
+      // (c) keychain + AI providers
+      report.keyring = await invoke('keyring_roundtrip');
+      report.ollama = await invoke('ollama_probe');
+      report.openrouter = await invoke('openrouter_probe');
+      $('#bar').textContent = 'Spike terminé';
     }
-    // (b) detachable window
-    try {
-      const w = new WebviewWindow('detached', { url: 'index.html?detached', title: 'Détachée', width: 500, height: 300 });
-      await new Promise<void>((res, rej) => { w.once('tauri://created', () => res()); w.once('tauri://error', (e) => rej(e)); setTimeout(() => rej('timeout'), 8000); });
-      await sleep(1200);
-      report.detached_window = { created: true, snapshot: await invoke('snapshot', { name: 'shot-detached' }) };
-      await w.close();
-    } catch (e) { report.detached_window = { created: false, error: String(e) }; }
-    // (c) keychain + AI providers
-    report.keyring = await invoke('keyring_roundtrip');
-    report.ollama = await invoke('ollama_probe');
-    report.openrouter = await invoke('openrouter_probe');
-    $('#bar').textContent = 'Spike terminé';
   } catch (e: any) { report.fatal = String(e?.stack ?? e); }
   await invoke('write_report', { content: JSON.stringify(report, null, 2) });
-  if (!new URLSearchParams(location.search).has('keep')) await invoke('exit_app');
+  if (keep && !report.fatal) {
+    try { await interactive(fontBytes, keep === 'selftest'); }
+    catch (e: any) { report.interactive_error = String(e?.stack ?? e); log('interactive FAILED', e); }
+    await invoke('write_report', { content: JSON.stringify(report, null, 2) }); // refreshed (selftest results)
+  }
+  if (keep !== '1') await invoke('exit_app'); // "1" = stay open for manual testing
 })();

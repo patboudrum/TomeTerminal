@@ -20,13 +20,15 @@ fn read_fixture(name: String) -> Result<Response, String> {
 }
 
 #[tauri::command]
-fn save_out(req: Request<'_>) -> Result<(), String> {
+fn save_out(req: Request<'_>) -> Result<String, String> {
     let name = req.headers().get("x-name").and_then(|v| v.to_str().ok()).ok_or("no name")?.to_string();
     if name.contains('/') || name.contains("..") { return Err("bad name".into()); }
     let InvokeBody::Raw(bytes) = req.body() else { return Err("expected raw body".into()) };
     let d = dir("SPIKE_OUT", OUT);
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-    std::fs::write(d.join(name), bytes).map_err(|e| e.to_string())
+    let path = d.join(name);
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -146,6 +148,10 @@ async fn openrouter_probe() -> Value {
     json!({ "list_models": list, "list_ms": ms, "chat_without_key": nokey })
 }
 
+/// SPIKE_KEEP: "" (auto run, then exit) | "1" (auto run, then stay open and interactive) | "selftest" (interactive code path only, scripted).
+#[tauri::command]
+fn keep_mode() -> String { std::env::var("SPIKE_KEEP").unwrap_or_default() }
+
 #[tauri::command]
 fn dialog_mode() -> bool { std::env::var("SPIKE_DIALOG").is_ok() }
 
@@ -155,7 +161,7 @@ fn exit_app(app: tauri::AppHandle) { app.exit(0) }
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![read_fixture, save_out, write_report, env_info, snapshot, keyring_roundtrip, ollama_probe, openrouter_probe, dialog_mode, exit_app])
+        .invoke_handler(tauri::generate_handler![read_fixture, save_out, write_report, env_info, snapshot, keyring_roundtrip, ollama_probe, openrouter_probe, dialog_mode, keep_mode, exit_app])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

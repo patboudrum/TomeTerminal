@@ -21,8 +21,35 @@ Run on Fedora 44 / KDE Plasma / Wayland, WebKitGTK 2.54.3, Tauri 2.x, pdfjs-dist
 Not tested: Windows/WebView2, real keyboard typing (dead keys / compose in WebKitGTK Wayland),
 drag/resize of zones, Flatpak packaging, memory under repeated page changes (docs were not destroyed in the spike).
 
-## Rejouer les spikes
+## Rejouer le spike Tauri (Linux ou Windows)
 
-- `spikes/fixtures/` (ignoré par Git) : y placer ses propres PDF `dnd5e-2014.pdf`, `cpr.pdf`, `dnd2024.pdf`.
-- `spikes/tauri-shell/src/assets/NotoSans-Regular.ttf` (ignoré par Git, licence SIL OFL 1.1) : copier depuis `/usr/share/fonts/google-noto/`.
-- `cd spikes/pdf-node && npm install && node spike.mjs` ; `cd spikes/tauri-shell && npm install && npx tauri build --debug --no-bundle`.
+Fichiers à fournir (ignorés par Git, jamais commités) :
+- `spikes/fixtures/dnd5e-2014.pdf`, `cpr.pdf`, `dnd2024.pdf` : ses propres feuilles de personnage.
+- `spikes/tauri-shell/src/assets/NotoSans-Regular.ttf` : n'importe quelle police TTF (Noto Sans, licence SIL OFL, ou `arial.ttf` pour un simple essai).
+
+### Windows 11 (PowerShell)
+Prérequis : Git, Node.js 22+, Rust (`rustup default stable-msvc`), Visual Studio Build Tools 2022 (« Développement Desktop en C++ »). WebView2 est déjà là.
+```powershell
+git clone -b chore/0-5-scaffold https://github.com/patboudrum/TomeTerminal.git
+cd TomeTerminal\spikes\tauri-shell
+npm install
+npx tauri build --debug --no-bundle          # plusieurs minutes la première fois
+$env:SPIKE_FIXTURES = (Resolve-Path ..\fixtures).Path
+$env:SPIKE_OUT      = "$PWD\out"
+$env:SPIKE_KEEP     = "1"                    # voir ci-dessous
+.\src-tauri\target\debug\spike-tauri-shell.exe
+```
+### Linux
+Mêmes commandes avec `export SPIKE_FIXTURES=… SPIKE_OUT=… SPIKE_KEEP=1` puis `./src-tauri/target/debug/spike-tauri-shell`.
+
+### Modes (`SPIKE_KEEP`)
+- *(vide)* : suite automatique, puis la fenêtre se ferme. Résultats dans `out/report.json` et `out/*-export.pdf`.
+- `1` : suite automatique (sans capture d'écran), **puis la fenêtre reste ouverte en mode interactif** :
+  - boutons `dnd5e-2014` / `cpr` / `dnd2024` : page 1 avec **tous** les champs AcroForm importés comme zones (3 zones manuelles pour la feuille sans formulaire) ; clique dans une zone et **tape au clavier** ;
+  - `Exporter ▸` : incruste les valeurs saisies, écrit `out/<nom>-interactive-export.pdf` et affiche le PDF re-rendu à droite ;
+  - encadré **Test clavier** en bas : tape é è ê à ù ç œ ’ « » et des touches mortes (`^` puis `e`…). Il affiche les caractères obtenus (avec leur code Unicode) et les derniers événements clavier. Les zones de la feuille alimentent le même journal.
+  Fermer la fenêtre pour quitter.
+- `selftest` : exécute par script les mêmes chemins du mode interactif (sans clavier réel) et écrit `selftest` dans `report.json`.
+
+Les captures d'écran du mode automatique ne fonctionnent que sous Linux (`spectacle`) ; elles prennent tout l'écran, donc ne les partage pas telles quelles.
+`report.json` peut contenir des chemins avec ton nom d'utilisateur : relis-le avant de le partager.

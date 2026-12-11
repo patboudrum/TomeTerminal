@@ -9,3 +9,8 @@ canvas { background: #fff; box-shadow: 0 2px 10px #0008; }
 .zone { position: absolute; box-sizing: border-box; border: 1.5px solid #c02020; background: #ffeb3b55; font: 11px system-ui; color: #003; padding: 0 2px; }
 input.zone[type=checkbox] { padding: 0; margin: 0; }
 #log { font: 11px ui-monospace, monospace; padding: 6px 10px; margin: 0; white-space: pre-wrap; max-height: 120px; overflow: auto; background: #111; }
+.tb { margin-right: 6px; background: #3a3225; color: #efe4cc; border: 1px solid #b8962e; border-radius: 4px; padding: 3px 10px; cursor: pointer; font: inherit; }
+#kbd { position: sticky; bottom: 0; padding: 6px 10px; background: #211d17; border-top: 1px solid #5a4a28; }
+#kbd h3 { margin: 0 0 4px; font-size: 12px; }
+#kbdin { width: 100%; font: 16px system-ui; padding: 6px; background: #14110c; color: #efe4cc; border: 1px solid #b8962e; box-sizing: border-box; }
+#kbdout { font: 11px ui-monospace, monospace; margin: 6px 0 0; white-space: pre-wrap; max-height: 120px; overflow: auto; }
