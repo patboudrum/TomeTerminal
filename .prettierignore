@@ -1,0 +1,10 @@
+build/
+.svelte-kit/
+node_modules/
+pnpm-lock.yaml
+src-tauri/
+spikes/
+design/
+docs/
+LICENSE
+*.md
