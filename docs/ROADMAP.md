@@ -33,15 +33,14 @@
   - [x] (a) PDF : affichage, zones, saisie, export incrusté (avec et sans AcroForm), sur 3 feuilles réelles
   - [x] (b) Fedora KDE Wayland : rendu, fenêtre détachable, portail de fichiers (`GTK_USE_PORTAL=1`)
   - [x] (c) Trousseau (Secret Service/KWallet), Ollama (détection, streaming, annulation), OpenRouter (accès, erreur 401)
-  - [ ] Reste à valider : spike sur **Windows 11** (via CI en 0.5 puis ton PC), **saisie clavier réelle** fr-CA (touches mortes), appel OpenRouter avec une vraie clé
+  - [~] Windows : fenêtre + IPC validés par la CI (0.5). Reste : pdf.js/export PDF et trousseau sous Windows, **saisie clavier réelle** fr-CA (touches mortes), appel OpenRouter avec une vraie clé
 - [x] **0.4** Maquettes de l'interface (voir `design/mockups/`) → **choix : mélange recommandé** (base B « Console » + rail d'icônes et mode table de C + ornements de A)
-- [~] **0.5** Échafaudage du dépôt ⛔ **terminé côté code, en attente de ta validation** (branche `chore/0-5-scaffold`, rien de poussé)
+- [~] **0.5** Échafaudage du dépôt ⛔ **terminé côté code, en attente de ta validation** (branche `chore/0-5-scaffold`, PR #1 ouverte, non fusionnée)
   - [x] Dépôt Git local, `.gitignore`, licence GPL-3.0 (texte officiel), README, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
   - [x] `CLAUDE.md`, `docs/STATE.md`, `docs/DECISIONS.md`, `docs/CONTENT_LICENSES.md`
   - [x] Structure Tauri 2 + SvelteKit 2 + Svelte 5 ; lint / format / tests (ESLint, Prettier, svelte-check, Vitest, clippy, `cargo test`)
   - [x] Fenêtre vide lancée et vérifiée sur Fedora KDE Wayland (`--smoke-test`, testé dans les deux sens)
-  - [x] CI GitHub Actions écrite (qualité ; build + fenêtre sur Linux et Windows)
-  - [ ] CI **non exécutée** : elle ne tournera qu'après un premier `git push` (avec ton accord)
+  - [x] CI GitHub Actions : **premier run vert** (PR #1) — qualité Linux ; build + fenêtre sur Linux et Windows
   - [ ] Validation du découpage final ci-dessous
 
 ---
@@ -150,4 +149,4 @@
 | 2026-12-11 | 0.2 | Stack A (Tauri 2 + Svelte 5) ; versions de template acceptées |
 | 2026-12-11 | 0.3 | Spikes lancés ; résultats présentés (Linux OK, Windows et clavier à valider) |
 | 2026-12-11 | 0.4 | Mélange recommandé choisi (B + emprunts C et A) |
-| 2026-12-11 | 0.5 | Échafaudage réalisé ; **en attente de validation** |
+| 2026-12-11 | 0.5 | Échafaudage réalisé ; licence `GPL-3.0-or-later` et identifiant d'app confirmés ; push et PR #1 autorisés ; CI verte ; **en attente de validation finale** |

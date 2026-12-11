@@ -4,7 +4,7 @@ _Dernière mise à jour : 2026-12-11_
 
 ## Où on en est
 - **Étape 0 (cadrage)** : 0.1 à 0.4 validées ; **0.5 (échafaudage) terminée, en attente de ta validation**.
-- Branche de travail : `chore/0-5-scaffold` (base : `main`). **Rien n'a été poussé sur GitHub.**
+- Branche de travail : `chore/0-5-scaffold` (base : `main`), poussée avec `main` (accord du 2026-12-11). **PR #1 ouverte, non fusionnée.**
 - Prochaine phase après validation : **1.1 Coquille** (routage, rail d'icônes, onglets, barre d'état).
 
 ## Fait (0.5)
@@ -12,15 +12,15 @@ _Dernière mise à jour : 2026-12-11_
 - App Tauri 2 + SvelteKit 2 : fenêtre vide, CSP restrictive, capacité minimale (`core:default`), commande `app_ready`.
 - Outils : ESLint, Prettier, svelte-check, Vitest (3 tests), clippy, rustfmt, `cargo test` (1 test) → `pnpm verify`.
 - Test de fumée `--smoke-test` : **lancé et vérifié sur Fedora 44 KDE Wayland** (succès) et **testé en négatif** (échec attendu en 30 s).
-- CI GitHub Actions écrite (`.github/workflows/ci.yml`) : qualité (Linux) + build et fenêtre (Linux/xvfb, Windows).
+- CI GitHub Actions (`.github/workflows/ci.yml`) : **premier run vert** (PR #1) : qualité (Linux) ; build + fenêtre sur Linux (xvfb) et sur **Windows** (`SMOKE_OK` dans les deux logs).
 
 ## Pas testé / limites
-- **La CI n'a jamais tourné** (pas de push). Les versions des actions (`checkout@v4`, `pnpm/action-setup@v4`, etc.) sont à confirmer au premier run.
-- **Windows 11** : aucun test (ni app, ni spikes). Premier signal : le job `smoke` de la CI, puis ton PC.
-- **Saisie clavier réelle** fr-CA (touches mortes, composition) dans WebKitGTK Wayland : non testée (voir `spikes/README.md`).
-- OpenRouter avec une vraie clé : non testé. Flatpak/RPM/AppImage : non testés.
+- **Windows 11** : la CI prouve que l'app compile, ouvre sa fenêtre (WebView2) et que l'IPC répond. **Non testé** : pdf.js et export PDF sous WebView2, trousseau Windows, ton PC réel.
+- **Saisie clavier réelle** fr-CA (touches mortes, composition) dans WebKitGTK Wayland et WebView2 : non testée (voir `spikes/README.md`).
+- OpenRouter avec une vraie clé : non testé. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
 
 ## Problèmes connus
+- CI : avertissement GitHub « Node.js 20 is deprecated » sur `checkout@v4`, `setup-node@v4`, `pnpm/action-setup@v4` (tournent de force sur Node 24). À mettre à jour quand des versions plus récentes existent.
 - `svelte-check` annonce « 200 FILES » : périmètre à vérifier (0 erreur).
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
