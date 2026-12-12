@@ -23,5 +23,12 @@ export function marks({ status, fromExplosion, success }: DieResult): Mark[] {
   ];
 }
 
+/** How long after it is made a roll still counts as new, window hops included. */
+const FRESH_FOR = 1000;
+
+/** Only a roll just made is animated: not one shown again. */
+export const isFresh = (rolledAt: string, now: number): boolean =>
+  now - Date.parse(rolledAt) < FRESH_FOR;
+
 /** The notation of one term, without the operator joining it to the previous one. */
 export const termNotation = (term: Term): string => formatDice({ terms: [{ ...term, sign: 1 }] });

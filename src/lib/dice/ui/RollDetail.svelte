@@ -1,12 +1,13 @@
 <script lang="ts">
   import { formatNumber, t } from '$lib/i18n';
   import { LIMITS } from '../types';
-  import { face, marks, termNotation, type Mark } from './present';
+  import { face, isFresh, marks, termNotation, type Mark } from './present';
   import type { Roll } from '../history/store';
 
   let { roll }: { roll: Roll | null } = $props();
 
   const result = $derived(roll?.result);
+  const fresh = $derived(roll !== null && isFresh(roll.rolledAt, Date.now()));
   const present = $derived(
     new Set(result?.terms.flatMap((term) => term.dice.flatMap(marks)) ?? [])
   );
@@ -18,31 +19,34 @@
     <p class="warning" role="alert">{t('dice.truncated', { limit: LIMITS.draws })}</p>
   {/if}
 
-  <ol class="terms" aria-label={t('dice.detail')}>
-    {#each result.terms as { term, dice, subtotal }, index (index)}
-      <li class="term">
-        <div class="heading">
-          <span>{term.sign < 0 ? '− ' : index > 0 ? '+ ' : ''}{termNotation(term)}</span>
-          {#if dice.length}<strong>{formatNumber(Math.abs(subtotal))}</strong>{/if}
-        </div>
-        {#if dice.length}
-          <ul>
-            {#each dice as die, position (position)}
-              {@const about = marks(die)}
-              {@const words = [
-                face(term, die.value),
-                ...about.map((mark) => t(`dice.mark.${mark}`))
-              ].join(', ')}
-              <li class={['die', ...about]} title={words}>
-                <span aria-hidden="true">{face(term, die.value)}</span>
-                <span class="visually-hidden">{words}</span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </li>
-    {/each}
-  </ol>
+  <!-- New dice for each roll, so that the animation plays again. -->
+  {#key roll?.id}
+    <ol class={['terms', { fresh }]} aria-label={t('dice.detail')}>
+      {#each result.terms as { term, dice, subtotal }, index (index)}
+        <li class="term">
+          <div class="heading">
+            <span>{term.sign < 0 ? '− ' : index > 0 ? '+ ' : ''}{termNotation(term)}</span>
+            {#if dice.length}<strong>{formatNumber(Math.abs(subtotal))}</strong>{/if}
+          </div>
+          {#if dice.length}
+            <ul>
+              {#each dice as die, position (position)}
+                {@const about = marks(die)}
+                {@const words = [
+                  face(term, die.value),
+                  ...about.map((mark) => t(`dice.mark.${mark}`))
+                ].join(', ')}
+                <li class={['die', ...about]} title={words}>
+                  <span aria-hidden="true">{face(term, die.value)}</span>
+                  <span class="visually-hidden">{words}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+  {/key}
 
   {#if present.size}
     <ul class="legend" aria-hidden="true">
@@ -100,6 +104,37 @@
     border-radius: var(--radius);
     background: var(--raised);
     font-weight: 600;
+  }
+
+  /*
+   * Dice tumble into place, one after the other for the first ones. Beyond forty of a term they
+   * just appear: a thousand moving dice would be neither sober nor smooth.
+   */
+  .fresh .die:nth-child(-n + 40) {
+    animation: settle 0.25s ease-out backwards;
+  }
+
+  .fresh .die:nth-child(n + 2) {
+    animation-delay: 30ms;
+  }
+
+  .fresh .die:nth-child(n + 4) {
+    animation-delay: 70ms;
+  }
+
+  .fresh .die:nth-child(n + 7) {
+    animation-delay: 110ms;
+  }
+
+  .fresh .die:nth-child(n + 11) {
+    animation-delay: 150ms;
+  }
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.6);
+    }
   }
 
   /* Each state differs by its shape, not only by its colour. */

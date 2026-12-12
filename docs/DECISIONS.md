@@ -192,3 +192,11 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   l'épingle ne l'est pas (le même bouton la retire).
 - **Écartés** : des macros à plusieurs jets successifs (la notation a déjà les groupes) ; le nom de la macro dans
   l'historique (à ajouter si le besoin se confirme).
+
+## ADR-022 — Animation des dés
+- **Décision** : animation CSS seule, sans dépendance : les dés pivotent et se posent, le total apparaît (moins d'une
+  demi-seconde). Elle suit le réglage « Animations » et la préférence du système (règle globale de `base.css`) ; pas de
+  réglage propre aux dés.
+- **Seulement un jet qui vient d'être fait** (moins d'une seconde) : ni au retour sur l'écran, ni dans l'historique. Au-delà
+  de 40 dés par terme, les suivants apparaissent sans bouger.
+- **Écarté** : des dés en 3D (poids, dépendance, contraire à « sobre »).

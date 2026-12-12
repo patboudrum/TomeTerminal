@@ -66,7 +66,7 @@
 - [x] 2.2 Interface de jet — **validée le 2026-12-12**
 - [x] 2.3 Historique (horodatage, détail des dés) — **validée le 2026-12-12** ; contexte campagne/scène reporté en 5.2
 - [x] 2.4 Macros, préréglages, favoris — **validée le 2026-12-12**
-- [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
+- [~] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`) (codée, à valider)
 
 ## Étape 3 — Tables aléatoires
 

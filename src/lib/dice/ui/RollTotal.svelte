@@ -1,8 +1,11 @@
 <script lang="ts">
   import { formatNumber, t } from '$lib/i18n';
   import type { Roll } from '../history/store';
+  import { isFresh } from './present';
 
   let { roll }: { roll: Roll | null } = $props();
+
+  const fresh = $derived(roll !== null && isFresh(roll.rolledAt, Date.now()));
 </script>
 
 <!-- Always there, so that screen readers announce each new total. -->
@@ -10,7 +13,7 @@
   {#if roll}
     {@const { result } = roll}
     {#key roll.id}
-      <p class="total">
+      <p class={['total', { fresh }]}>
         <strong>{formatNumber(result.total)}</strong>
         {#if result.mode === 'successes'}
           <span>{t('dice.successes', { count: result.total })}</span>
@@ -41,6 +44,17 @@
   .total {
     color: var(--accent);
     font-family: var(--font-head);
+  }
+
+  .fresh {
+    animation: appear 0.25s ease-out;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0.2;
+      transform: scale(0.85);
+    }
   }
 
   .total strong {

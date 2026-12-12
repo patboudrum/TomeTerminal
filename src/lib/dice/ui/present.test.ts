@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGS, LOCALES } from '$lib/i18n/catalogs';
 import { parseDice } from '../parse';
-import { errorKey, face, marks, termNotation } from './present';
+import { errorKey, face, isFresh, marks, termNotation } from './present';
 
 const term = (notation: string) => parseDice(notation).terms[0]!;
 
@@ -23,6 +23,12 @@ describe('presentation of a roll', () => {
 
   it('writes a term without its operator', () => {
     expect(termNotation(parseDice('10-d6').terms[1]!)).toBe('1d6');
+  });
+
+  it('animates a roll just made, not one shown again later', () => {
+    const made = '2026-12-12T10:00:00.000Z';
+    expect(isFresh(made, Date.parse(made) + 200)).toBe(true);
+    expect(isFresh(made, Date.parse(made) + 5000)).toBe(false);
   });
 
   it.each(LOCALES)('has a message for a rejected notation in %s', (locale) => {

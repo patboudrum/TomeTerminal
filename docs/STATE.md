@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 2.5 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -8,7 +8,9 @@ _Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
 - **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- En cours : **2.5 animation des dés**.
+- **Phase 2.5 (animation des dés) codée, à valider**, sur la branche `feat/2-5-dice-animation` (ni fusionnée ni poussée).
+  C'est la dernière phase de l'étape 2.
+- Prochaine phase : **3.1 modèle des tables aléatoires et tirage**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -32,8 +34,13 @@ _Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
 - 2.3 : historique (ADR-020), `src/lib/dice/history/`, migration 2 de la bibliothèque. Contexte campagne / scène reporté
   à l'étape 5.
 - 2.4 : macros et favoris (ADR-021), `src/lib/dice/macros/`, migration 3 de la bibliothèque.
+- 2.5 : animation d'un nouveau jet (ADR-022).
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 2.5, compositeur virtuel, animations comptées par `document.getAnimations()` : présentes à un nouveau jet (même
+  notation comprise, et dans la fenêtre détachée) ; aucune au retour sur l'écran, à l'ouverture d'une entrée
+  d'historique, réglage coupé, ou `gtk-enable-animations` à faux (préférence système « réduire les animations »).
+  2 skins. `pnpm verify` vert (350 tests TS, 20 tests Rust), smoke test OK.
 - 2.4, **vraie application** : le smoke test enregistre une macro depuis la fenêtre détachée, la supprime et la fait
   revenir par annulation. Bibliothèque au schéma 2 avec 5 002 jets : passée au schéma 3, `library.v2.bak` créé.
 - 2.4, compositeur virtuel et faux pont Tauri : création, saisie refusée, Échap, épingle, lancement (liste, favori,
@@ -79,6 +86,8 @@ _Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 2.5 : la fluidité n'a pas été jugée à l'œil (captures fixes seulement) ; la préférence « réduire les animations » n'a
+  été essayée ni dans le réglage de KDE ni sous Windows.
 - 2.4 : **aucune manipulation à la main**, rien sous Windows / WebView2.
 - 2.4 : ordre des macros imposé (favoris puis alphabétique) ; pas de raccourci clavier dédié aux favoris ; pas
   d'import ni d'export ; l'historique montre la notation, pas le nom de la macro.
@@ -88,7 +97,6 @@ _Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
 - 2.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran, rien sous Windows / WebView2.
 - 2.2 : à 420×360 et 150 %, seuls le champ et « Lancer » sont visibles sans défiler ; en mode table à 150 % (900×600),
   les dés rapides dépassent sous le total.
-- 2.2 : rien ne bouge si un nouveau jet donne le même résultat (animation : 2.5).
 - **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
 - 1.8 : **aucune manipulation à la main des vraies fenêtres**. Sous Wayland, la mise au premier plan d'une fenêtre
   existante peut être refusée par le gestionnaire : à essayer.
@@ -101,7 +109,6 @@ _Dernière mise à jour : 2026-12-12 (phase 2.4 validée)_
 - Focus visible non vérifié à l'œil ; l'annulation native dans un champ de saisie n'a pas pu être observée avec le pilote.
 - Après restauration ou suppression définitive d'une ligne, le focus retombe sur la page.
 - Phases 1.x sous Windows : avertissements de réglages (illisible, non enregistré) et `dataDir` non essayés dans l'app.
-- Animations : le réglage existe, mais l'application n'a encore aucune animation à couper (dés : 2.5).
 - Essais d'écran : un WebKitGTK **hors écran** n'a jamais le focus (`document.hasFocus()` faux) et fausse la sélection de
   texte ; préférer le compositeur virtuel.
 - À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
