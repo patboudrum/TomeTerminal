@@ -13,15 +13,20 @@ export interface Preferences {
   readonly fontScale?: number | undefined;
   readonly animations?: boolean | undefined;
   readonly dataDir?: string | undefined;
+  /** Tags of the random tables to show; none means all of them. */
+  readonly tableTags?: readonly string[] | undefined;
 }
 
-const PREFERENCE_TYPES: Record<keyof Preferences, 'string' | 'number' | 'boolean'> = {
-  locale: 'string',
-  skin: 'string',
-  density: 'string',
-  fontScale: 'number',
-  animations: 'boolean',
-  dataDir: 'string'
+const is = (type: 'string' | 'number' | 'boolean') => (value: unknown) => typeof value === type;
+
+const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> = {
+  locale: is('string'),
+  skin: is('string'),
+  density: is('string'),
+  fontScale: is('number'),
+  animations: is('boolean'),
+  dataDir: is('string'),
+  tableTags: (value) => Array.isArray(value) && value.every(is('string'))
 };
 
 export function parseSettings(text: string | null): {
@@ -42,9 +47,9 @@ export function parseSettings(text: string | null): {
 
 export function readPreferences(document: SettingsDocument): Preferences {
   return Object.fromEntries(
-    Object.entries(PREFERENCE_TYPES).flatMap(([key, type]) => {
+    Object.entries(PREFERENCE_CHECKS).flatMap(([key, accepts]) => {
       const value = document[key];
-      return typeof value === type ? [[key, value]] : [];
+      return accepts(value) ? [[key, value]] : [];
     })
   );
 }

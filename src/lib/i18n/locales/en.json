@@ -248,5 +248,9 @@
   "tables.error.invalidRange": "Entry {entry}: this range does not match results of the die.",
   "tables.error.overlap": "Entry {entry}: result {value} is already covered.",
   "tables.error.gap": "No entry covers result {value}.",
-  "tables.error.invalid": "Invalid table."
+  "tables.error.invalid": "Invalid table.",
+  "tables.tagFilter": "Show tags",
+  "tables.tagFilter.help": "Nothing checked: every table.",
+  "tables.untagged": "Untagged",
+  "tables.hidden": "“{name}” is hidden by the filters."
 }

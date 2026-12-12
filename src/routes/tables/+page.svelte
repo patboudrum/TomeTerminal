@@ -1,7 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { t } from '$lib/i18n';
+  import { getLocale, t } from '$lib/i18n';
+  import { getChoices } from '$lib/settings/preferences.svelte';
   import { getTables, tablesFailed } from '$lib/tables/library/service.svelte';
+  import { groupTables } from '$lib/tables/library/view';
   import DrawOutcome from '$lib/tables/ui/DrawOutcome.svelte';
   import { screen } from '$lib/tables/ui/screen.svelte';
   import TableForm from '$lib/tables/ui/TableForm.svelte';
@@ -9,7 +11,19 @@
   import TableView from '$lib/tables/ui/TableView.svelte';
 
   const tables = $derived(getTables());
+  const checkedTags = $derived(getChoices().tableTags ?? []);
+  const groups = $derived(
+    groupTables(
+      tables ?? [],
+      { query: screen.query, favoritesOnly: screen.favoritesOnly, tags: checkedTags },
+      getLocale()
+    )
+  );
   const selected = $derived(tables?.find((stored) => stored.table.id === screen.selected));
+  // A table the filters leave out of the list is not shown beside it either.
+  const listed = $derived(
+    groups.some((group) => group.tables.some((stored) => stored.table.id === screen.selected))
+  );
 
   let list: TableList | undefined = $state();
   let detail: HTMLElement | undefined = $state();
@@ -52,11 +66,13 @@
   {:else}
     <div class="panes">
       <div class="list">
-        <TableList bind:this={list} {tables} onselect={select} />
+        <TableList bind:this={list} {tables} {groups} {checkedTags} onselect={select} />
       </div>
       <div class="detail" bind:this={detail}>
-        {#if selected}
+        {#if selected && listed}
           <TableView stored={selected} ondeleted={onDeleted} />
+        {:else if selected}
+          <p class="empty">{t('tables.hidden', { name: selected.table.name })}</p>
         {:else if tables.length > 0}
           <p class="empty">{t('tables.select')}</p>
         {/if}

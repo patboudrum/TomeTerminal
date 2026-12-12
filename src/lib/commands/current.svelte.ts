@@ -2,7 +2,7 @@
 import { getMacros } from '$lib/dice/macros/service.svelte';
 import { getNextRedo, getNextUndo, redo, undo } from '$lib/history/undo.svelte';
 import { getLocale, languageName, LOCALES, t } from '$lib/i18n';
-import { choose } from '$lib/settings/preferences.svelte';
+import { choose, getChoices } from '$lib/settings/preferences.svelte';
 import {
   FONT_SCALES,
   getAnimations,
@@ -13,7 +13,7 @@ import {
   SKINS
 } from '$lib/skins';
 import { getTables } from '$lib/tables/library/service.svelte';
-import { sortTables } from '$lib/tables/library/view';
+import { filterByTags, sortTables } from '$lib/tables/library/view';
 import { buildCommands, type CommandContext } from './app-commands';
 import type { Command } from './command';
 
@@ -38,7 +38,10 @@ export function currentCommands(shell: ShellActions): Command[] {
     ...shell,
     t,
     macros: getMacros() ?? [],
-    tables: sortTables(getTables() ?? [], locale).map(({ table }) => table),
+    // Only the tables of the checked tags, as on their screen.
+    tables: sortTables(filterByTags(getTables() ?? [], getChoices().tableTags ?? []), locale).map(
+      ({ table }) => table
+    ),
     nextUndo: nextUndo && t(nextUndo.key, nextUndo.values),
     nextRedo: nextRedo && t(nextRedo.key, nextRedo.values),
     skins: SKINS.map((skin) => ({ id: skin.id, name: skinName(skin, locale) })),

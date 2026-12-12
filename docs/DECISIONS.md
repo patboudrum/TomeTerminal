@@ -231,4 +231,9 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Tirage** : la fenêtre qui tire le fait elle-même, puis le dernier tirage devient un état partagé (ADR-017), comme le
   dernier jet. Chaque table est aussi une commande de la palette. Les tirages ne sont pas enregistrés.
 - **Recherche** : sans accents ni casse, sur le nom, le dossier, les étiquettes et le texte des entrées.
+- **Filtre par étiquettes** : une case par étiquette utilisée, plus « Sans étiquette ». Aucune case cochée : tout est
+  affiché ; sinon, les tables portant au moins une des étiquettes cochées (pour jouer en fantasy : « Général » et
+  « Fantasy »). Le choix est un réglage (`tableTags`), donc conservé et commun aux fenêtres ; une étiquette cochée que plus
+  aucune table ne porte est ignorée. La palette ne propose que les tables retenues. Une table que les filtres retirent de
+  la liste n'est plus montrée à côté.
 

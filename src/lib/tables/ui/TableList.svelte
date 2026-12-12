@@ -1,16 +1,27 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { getLocale, t } from '$lib/i18n';
+  import { choose } from '$lib/settings/preferences.svelte';
   import { FILING_LIMITS, newDraft, type StoredTable } from '../library/draft';
   import { renameFolder, toggleTableFavorite } from '../library/service.svelte';
-  import { groupTables } from '../library/view';
+  import { isChecked, tagNames, toggleTag, UNTAGGED, type FolderGroup } from '../library/view';
   import { draw } from './drawer.svelte';
   import { openEditor, screen } from './screen.svelte';
 
-  let { tables, onselect }: { tables: readonly StoredTable[]; onselect: (id: string) => void } =
-    $props();
+  let {
+    tables,
+    groups,
+    checkedTags,
+    onselect
+  }: {
+    tables: readonly StoredTable[];
+    /** The tables the filters let through, as listed. */
+    groups: readonly FolderGroup[];
+    checkedTags: readonly string[];
+    onselect: (id: string) => void;
+  } = $props();
 
-  const groups = $derived(groupTables(tables, screen, getLocale()));
+  const tags = $derived(tagNames(tables, getLocale()));
 
   let renaming = $state<string | null>(null);
   let newName = $state('');
@@ -61,6 +72,23 @@
       <input type="checkbox" bind:checked={screen.favoritesOnly} />
       {t('tables.favoritesOnly')}
     </label>
+    <!-- With no tag at all, there is nothing to choose between. -->
+    {#if tags.some((tag) => tag !== UNTAGGED)}
+      <fieldset aria-describedby="tag-filter-help">
+        <legend>{t('tables.tagFilter')}</legend>
+        {#each tags as tag (tag)}
+          <label>
+            <input
+              type="checkbox"
+              checked={isChecked(checkedTags, tag)}
+              onchange={() => choose({ tableTags: toggleTag(checkedTags, tag) })}
+            />
+            {tag === UNTAGGED ? t('tables.untagged') : tag}
+          </label>
+        {/each}
+        <small id="tag-filter-help">{t('tables.tagFilter.help')}</small>
+      </fieldset>
+    {/if}
   </div>
 
   {#if tables.length === 0}
@@ -163,6 +191,30 @@
 
   .only {
     color: var(--muted);
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--accent);
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+
+  legend {
+    padding: 0 0.25rem;
+    color: var(--muted);
+  }
+
+  fieldset small {
+    flex-basis: 100%;
   }
 
   .empty {

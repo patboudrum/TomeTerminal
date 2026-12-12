@@ -41,6 +41,8 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
 - 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`).
 - 3.2 : écran Tables (ADR-024), `src/lib/tables/library/`, `src/lib/tables/ui/`, `src/routes/tables/`, migration 4 :
   création, modification, duplication, corbeille, dossiers, étiquettes, favoris, recherche, tirage (écran et Ctrl+K).
+- Retours d'essai à la main (2026-12-12) : filtre par cases à cocher sur les étiquettes, conservé dans les réglages ; une
+  table filtrée n'est plus montrée à droite de la liste.
 
 ## Vérifié (Fedora, 3.2, 2026-12-12)
 - **Vraie application** : le smoke test enregistre une table depuis la fenêtre détachée, tire dessus, la supprime et la
@@ -49,7 +51,9 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
   touches **simulés en JavaScript** : saisie et refus, plages, tirage, duplication, suppression, Ctrl+Z / Ctrl+Y,
   abandon, dossiers, favoris, recherche, palette, rechargement, fenêtre détachée, échec d'enregistrement, 2 skins,
   FR/EN, 420×360 en mode table à 150 %. Aucun avertissement Svelte avec le serveur de développement.
-- `pnpm verify` vert (476 tests TS, 20 tests Rust), couverture 100 % maintenue sur les moteurs.
+- `pnpm verify` vert (486 tests TS, 20 tests Rust), couverture 100 % maintenue sur les moteurs.
+- Essai à la main par l'utilisateur de la version d'avant les retours (création, recherche, tirage). **La correction et le
+  filtre par étiquettes ne sont vérifiés que par le pilote** (même faux pont).
 
 ## Vérifié (Fedora, 3.1, 2026-12-12)
 - `pnpm verify` vert (420 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` et `src/lib/tables/` ;
@@ -112,7 +116,8 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
-- 3.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran ; écran non essayé sous Windows.
+- 3.2 : suppression, annulation, édition et fenêtre détachée non essayées à la main ; aucun lecteur d'écran ; écran non
+  essayé sous Windows.
 - 3.2 : fermer l'application perd sans avertir une table en cours de saisie. Détacher ou rattacher le module ne transporte
   pas le brouillon : chaque fenêtre garde le sien, et un ancien brouillon enregistré écrase la version plus récente
   (annulable).

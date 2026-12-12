@@ -86,3 +86,13 @@ describe('createSettingsStore', () => {
     expect(JSON.parse(writes[0] ?? '')).toEqual({ locale: 'en', skin: 'parchment' });
   });
 });
+
+describe('table tags preference', () => {
+  it('keeps a list of names', () => {
+    expect(readPreferences({ tableTags: ['Fantasy', ''] })).toEqual({ tableTags: ['Fantasy', ''] });
+  });
+
+  it.each([['Fantasy'], [[1]], [{}]])('ignores %j', (tableTags) => {
+    expect(readPreferences({ tableTags })).toEqual({});
+  });
+});

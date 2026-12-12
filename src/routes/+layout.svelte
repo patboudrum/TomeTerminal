@@ -29,6 +29,7 @@
   import { applyAppearance } from '$lib/skins';
   import { getTables, mirrorTables } from '$lib/tables/library/service.svelte';
   import { draw, showDraw } from '$lib/tables/ui/drawer.svelte';
+  import { screen } from '$lib/tables/ui/screen.svelte';
   import { mirrorTrash, refreshTrash } from '$lib/trash/service.svelte';
   import { followMain, ownModule, tellMain } from '$lib/windows/client';
   import {
@@ -134,7 +135,12 @@
 
   function drawTable(id: string) {
     const found = getTables()?.find((stored) => stored.table.id === id);
-    if (found) draw(found.table);
+    if (found) {
+      // The table drawn from must be in the list, to be shown beside it.
+      screen.query = '';
+      screen.favoritesOnly = false;
+      draw(found.table);
+    }
     openModule('tables');
   }
 

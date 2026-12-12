@@ -248,5 +248,9 @@
   "tables.error.invalidRange": "Entrée {entry} : cette plage ne correspond pas à des résultats du dé.",
   "tables.error.overlap": "Entrée {entry} : le résultat {value} est déjà couvert.",
   "tables.error.gap": "Aucune entrée ne couvre le résultat {value}.",
-  "tables.error.invalid": "Table invalide."
+  "tables.error.invalid": "Table invalide.",
+  "tables.tagFilter": "Afficher les étiquettes",
+  "tables.tagFilter.help": "Aucune case cochée : toutes les tables.",
+  "tables.untagged": "Sans étiquette",
+  "tables.hidden": "« {name} » est masquée par les filtres."
 }
