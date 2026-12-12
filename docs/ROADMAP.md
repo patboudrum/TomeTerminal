@@ -64,7 +64,7 @@
 
 - [x] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé** — **validée le 2026-12-12**
 - [x] 2.2 Interface de jet — **validée le 2026-12-12**
-- [~] 2.3 Historique (horodatage, détail des dés) — codée, à valider ; contexte campagne/scène reporté en 5.2
+- [x] 2.3 Historique (horodatage, détail des dés) — **validée le 2026-12-12** ; contexte campagne/scène reporté en 5.2
 - [ ] 2.4 Macros, préréglages, favoris
 - [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
 
@@ -166,3 +166,4 @@
 | 2026-12-12 | 1.8 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 1 terminée |
 | 2026-12-12 | 2.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 2.2 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 2.3 | **Validée** (report du contexte campagne/scène en 5.2) ; fusion locale dans `main` autorisée (sans push) |
