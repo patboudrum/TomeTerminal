@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.4)_
+_Dernière mise à jour : 2026-12-12 (essai des phases 1.1 à 1.4 sous Windows 11)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 à 1.4 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -21,11 +21,21 @@ _Dernière mise à jour : 2026-12-12 (phase 1.4)_
 - WebKitGTK hors écran avec faux backend : sélecteurs, redémarrage, avertissements (illisible, non enregistré,
   inaccessible).
 
+## Vérifié (Windows 11, PC réel, 2026-12-12, `main` à `7716bb1`)
+- `pnpm check`, `lint`, `test` (101 tests TS) et `rust:fmt`, `rust:clippy`, `rust:test` (15 tests) verts ;
+  `tauri build --debug --no-bundle` + `--smoke-test` : OK.
+- `format:check` échouait à cause des fins de ligne CRLF (`core.autocrlf=true`) : corrigé par `.gitattributes` (LF partout).
+- Fenêtre WebView2 pilotée par DevTools (événements souris et clavier simulés), réglages jetables : 8 modules,
+  fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
+
 ## Pas testé / limites
-- Pas de clics ni de frappes réels dans la fenêtre Tauri ; parcours au clavier non vérifié à l'œil.
-- **Windows non essayé pour les phases 1.x** : la CI n'a pas tourné (rien de poussé).
+- Pas de clics ni de frappes à la main dans la fenêtre Tauri ; menus de la barre d'état essayés au clavier seulement ;
+  focus visible non vérifié à l'œil.
+- Phases 1.x sous Windows : avertissements de réglages (illisible, non enregistré) et `dataDir` non essayés dans l'app.
+- Fedora : rien de revérifié depuis l'ajout de `.gitattributes`.
 - La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
 - Les onglets ouverts ne sont pas conservés au redémarrage.
+- CI verte sur `main` à `7716bb1` (2026-12-12) ; sous Windows elle ne fait que compiler et ouvrir la fenêtre.
 - **Windows 11** : la CI de l'étape 0 et le spike sur PC réel (2026-12-11) sont OK (voir `spikes/README.md`).
 - **Saisie clavier réelle** (accents, touches mortes) : OK sous WebView2 et WebKitGTK Wayland (2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
