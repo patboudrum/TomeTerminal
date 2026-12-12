@@ -1,18 +1,22 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { formatChord, moduleChord } from '$lib/commands/keymap';
   import { t } from '$lib/i18n';
   import Icon from './Icon.svelte';
   import { MODULES, type ModuleId } from './modules';
 
   let { active }: { active: ModuleId | undefined } = $props();
+
+  const inRail = MODULES.filter((module) => module.section !== 'status');
 </script>
 
 <nav class="rail" aria-label={t('nav.modules')}>
-  {#each MODULES.filter((m) => m.section !== 'status') as module (module.id)}
+  {#each inRail as module, index (module.id)}
     <a
       class:footer={module.section === 'footer'}
       href={resolve(module.path)}
-      title={t(module.label)}
+      title={`${t(module.label)} (${formatChord(moduleChord(index + 1), t)})`}
+      aria-keyshortcuts={`Control+${index + 1}`}
       aria-label={t(module.label)}
       aria-current={module.id === active ? 'page' : undefined}
     >

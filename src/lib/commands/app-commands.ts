@@ -1,0 +1,162 @@
+/** The commands of the application, built from its current state. Pure, hence testable. */
+import type { MessageKey, MessageValues } from '$lib/i18n';
+import { HOME, MODULES, type ModuleId } from '$lib/shell/modules';
+import type { Tabs } from '$lib/shell/tabs';
+import type { Command } from './command';
+import { KEYMAP, moduleChord } from './keymap';
+
+export interface CommandContext {
+  readonly t: (key: MessageKey, values?: MessageValues) => string;
+  readonly tabs: Tabs;
+  readonly active: ModuleId | undefined;
+  /** Descriptions, already translated, of what undo and redo would do. */
+  readonly nextUndo: string | undefined;
+  readonly nextRedo: string | undefined;
+  readonly skins: readonly { id: string; name: string }[];
+  readonly skin: string;
+  readonly languages: readonly { id: string; name: string }[];
+  readonly language: string;
+  readonly tableMode: boolean;
+  readonly animations: boolean;
+  readonly textSizes: readonly number[];
+  readonly textSize: number;
+  openModule(id: ModuleId): void;
+  closeTab(id: ModuleId): void;
+  cycleTab(step: 1 | -1): void;
+  undo(): void;
+  redo(): void;
+  choose(changes: {
+    skin?: string;
+    locale?: string;
+    density?: string;
+    fontScale?: number;
+    animations?: boolean;
+  }): void;
+}
+
+function navigation(c: CommandContext): Command[] {
+  const inRail = MODULES.filter((module) => module.section !== 'status');
+  const modules = MODULES.map((module): Command => {
+    const position = inRail.indexOf(module) + 1;
+    const chords = [
+      ...(position ? [moduleChord(position)] : []),
+      ...(module.id === 'settings' ? KEYMAP.settings : [])
+    ];
+    return {
+      id: `open:${module.id}`,
+      group: 'navigation',
+      title: c.t('command.open', { name: c.t(module.label) }),
+      chords,
+      run: () => c.openModule(module.id)
+    };
+  });
+
+  const { active } = c;
+  const tabs: Command[] = [];
+  if (active && active !== HOME) {
+    tabs.push({
+      id: 'tab:close',
+      group: 'navigation',
+      title: c.t('shortcut.closeTab'),
+      chords: KEYMAP.closeTab,
+      run: () => c.closeTab(active)
+    });
+  }
+  if (c.tabs.length > 1) {
+    tabs.push(
+      {
+        id: 'tab:next',
+        group: 'navigation',
+        title: c.t('shortcut.nextTab'),
+        chords: KEYMAP.nextTab,
+        run: () => c.cycleTab(1)
+      },
+      {
+        id: 'tab:previous',
+        group: 'navigation',
+        title: c.t('shortcut.previousTab'),
+        chords: KEYMAP.previousTab,
+        run: () => c.cycleTab(-1)
+      }
+    );
+  }
+  return [...modules, ...tabs];
+}
+
+function edit(c: CommandContext): Command[] {
+  const commands: Command[] = [];
+  if (c.nextUndo) {
+    commands.push({
+      id: 'undo',
+      group: 'edit',
+      title: c.t('command.undo', { action: c.nextUndo }),
+      chords: KEYMAP.undo,
+      yieldsToText: true,
+      run: c.undo
+    });
+  }
+  if (c.nextRedo) {
+    commands.push({
+      id: 'redo',
+      group: 'edit',
+      title: c.t('command.redo', { action: c.nextRedo }),
+      chords: KEYMAP.redo,
+      yieldsToText: true,
+      run: c.redo
+    });
+  }
+  return commands;
+}
+
+function display(c: CommandContext): Command[] {
+  const skins = c.skins
+    .filter((skin) => skin.id !== c.skin)
+    .map((skin): Command => ({
+      id: `skin:${skin.id}`,
+      group: 'display',
+      title: c.t('command.skin', { name: skin.name }),
+      run: () => c.choose({ skin: skin.id })
+    }));
+  const languages = c.languages
+    .filter((language) => language.id !== c.language)
+    .map((language): Command => ({
+      id: `language:${language.id}`,
+      group: 'display',
+      title: c.t('command.language', { name: language.name }),
+      run: () => c.choose({ locale: language.id })
+    }));
+
+  const size = c.textSizes.indexOf(c.textSize);
+  const resize = (name: 'textBigger' | 'textSmaller' | 'textReset', scale: number): Command => ({
+    id: name,
+    group: 'display',
+    title: c.t(`shortcut.${name}`),
+    chords: KEYMAP[name],
+    run: () => c.choose({ fontScale: scale })
+  });
+
+  return [
+    ...skins,
+    {
+      id: 'density',
+      group: 'display',
+      title: c.t(c.tableMode ? 'command.density.standard' : 'command.density.table'),
+      run: () => c.choose({ density: c.tableMode ? 'standard' : 'table' })
+    },
+    // At either end the size stays put, and the shortcut is still ours.
+    resize('textBigger', c.textSizes[size + 1] ?? c.textSize),
+    resize('textSmaller', c.textSizes[size - 1] ?? c.textSize),
+    resize('textReset', 1),
+    ...languages,
+    {
+      id: 'animations',
+      group: 'display',
+      title: c.t(c.animations ? 'command.animations.off' : 'command.animations.on'),
+      run: () => c.choose({ animations: !c.animations })
+    }
+  ];
+}
+
+export function buildCommands(context: CommandContext): Command[] {
+  return [...navigation(context), ...edit(context), ...display(context)];
+}

@@ -57,7 +57,7 @@
 - [x] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable — **validée le 2026-12-12**
 - [x] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données) — **validée le 2026-12-12**
 - [x] 1.6 Corbeille et annulation à l'échelle de l'app — **validée le 2026-12-12**
-- [ ] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier
+- [~] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier — réalisée le 2026-12-12, en attente de validation
 - [ ] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres)
 
 ## Étape 2 — Dés

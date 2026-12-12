@@ -10,6 +10,13 @@ export function openTab(tabs: Tabs, id: ModuleId): Tabs {
   return tabs.includes(id) ? tabs : [...tabs, id];
 }
 
+/** The tab `step` places away from the active one, going round at both ends. */
+export function adjacentTab(tabs: Tabs, active: ModuleId, step: 1 | -1): ModuleId {
+  const index = tabs.indexOf(active);
+  if (index === -1) return HOME;
+  return tabs[(index + step + tabs.length) % tabs.length] ?? HOME;
+}
+
 /**
  * Closes a tab. When it was the active one, the right neighbour becomes active, else the left one.
  * The home tab and tabs that are not open are left untouched.

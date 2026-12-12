@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeTab, INITIAL_TABS, openTab, type Tabs } from './tabs';
+import { adjacentTab, closeTab, INITIAL_TABS, openTab, type Tabs } from './tabs';
 
 const open: Tabs = ['dashboard', 'dice', 'tables', 'oracles'];
 
@@ -46,5 +46,18 @@ describe('closeTab', () => {
 
   it('ignores a tab that is not open', () => {
     expect(closeTab(open, 'sheets', 'dice')).toEqual({ tabs: open, active: 'dice' });
+  });
+});
+
+describe('adjacentTab', () => {
+  it('goes to the next and previous tab, round the ends', () => {
+    expect(adjacentTab(open, 'dice', 1)).toBe('tables');
+    expect(adjacentTab(open, 'dice', -1)).toBe('dashboard');
+    expect(adjacentTab(open, 'oracles', 1)).toBe('dashboard');
+    expect(adjacentTab(open, 'dashboard', -1)).toBe('oracles');
+  });
+
+  it('goes home from a tab that is not open', () => {
+    expect(adjacentTab(open, 'sheets', 1)).toBe('dashboard');
   });
 });

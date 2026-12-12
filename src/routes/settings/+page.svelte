@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ShortcutList from '$lib/commands/ShortcutList.svelte';
   import { formatNumber, getLocale, languageName, LOCALES, systemLocale, t } from '$lib/i18n';
   import { choose, getChoices } from '$lib/settings/preferences.svelte';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
@@ -78,6 +79,11 @@
         onchange={(locale) => choose({ locale: locale || undefined })}
       />
     </SettingRow>
+  </section>
+
+  <section>
+    <h2>{t('settings.shortcuts')}</h2>
+    <ShortcutList />
   </section>
 
   <section>

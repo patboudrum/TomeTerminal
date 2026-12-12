@@ -1,10 +1,11 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.6)_
+_Dernière mise à jour : 2026-12-12 (phase 1.7)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 à 1.6 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- Phase en cours : **1.7 palette de commandes et raccourcis**, branche `feat/1-7-palette`.
+- **Phase 1.7 (palette de commandes et raccourcis) réalisée, en attente de validation**, branche `feat/1-7-palette`
+  (commit local, ni fusionnée ni poussée).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -15,9 +16,15 @@ _Dernière mise à jour : 2026-12-12 (phase 1.6)_
 - Écran Réglages (ADR-014) : thème, taille du texte, densité, animations, langue, dossier de données.
 - Annulation et corbeille (ADR-015) : `library.sqlite`, `src/lib/history/`, `src/lib/trash/`, écran Corbeille, liens dans
   la barre d'état. **Aucun module n'a encore de contenu supprimable** ; `pnpm tauri dev` offre un élément d'essai.
+- Palette Ctrl+K et raccourcis (ADR-016) : `src/lib/commands/`, liste des raccourcis dans Réglages, bouton à droite des
+  onglets. Tout nouveau module y déclare ses commandes (`app-commands.ts`).
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (142 tests TS, 18 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- 1.7 : WebKitGTK hors écran (900×600), **vraies frappes GTK** : ouverture, flèches, Entrée, Échap (focus rendu),
+  recherche sans accents, Ctrl+1 à 8, Ctrl+, , onglets (suivant, précédent, fermer), taille du texte, raccourcis
+  inactifs palette ouverte ; 2 skins, FR/EN, 150 %. Le pilote a révélé que Ctrl+Maj+Tab ne marchait pas (corrigé).
+- CI verte sous Linux et Windows pour `main` à `15ad754` (phases 1.1 à 1.6).
+- `pnpm verify` vert (158 tests TS, 18 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
 - Le smoke test crée aussi la bibliothèque et fait un aller-retour par la corbeille.
 - Écran Corbeille dans un WebKitGTK **hors écran** (900×600), SQL réellement exécuté, **vraies frappes GTK** : Ctrl+Z,
   Ctrl+Maj+Z, Ctrl+Y, Entrée sur la confirmation, champ de saisie non intercepté ; bouton d'essai absent en production.
@@ -30,7 +37,10 @@ _Dernière mise à jour : 2026-12-12 (phase 1.6)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
-- **Les phases 1.5 et 1.6 n'ont pas été essayées sous Windows.**
+- **Les phases 1.5 à 1.7 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
+- 1.7 : aucune frappe dans la vraie fenêtre (pilote hors écran seulement) ; AltGr n'est couvert que par Vitest.
+- 1.7 : les raccourcis ne sont pas personnalisables ; après une navigation, le focus revient à la page.
+- 1.7 : à 150 % en mode table, la barre de défilement du rail se dessine par-dessus la palette (WebKitGTK hors écran).
 - La boîte de sélection de dossier : aucun essai consigné à ce jour (KDE ni Windows).
 - Focus visible non vérifié à l'œil ; l'annulation native dans un champ de saisie n'a pas pu être observée avec le pilote.
 - Après restauration ou suppression définitive d'une ligne, le focus retombe sur la page.
@@ -51,6 +61,7 @@ _Dernière mise à jour : 2026-12-12 (phase 1.6)_
 
 ## Dette / idées (ne pas traiter hors phase)
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
+- Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
 - 1.8 : deux fenêtres qui migrent la même base en même temps (la seconde échouerait).
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).
 - Onglets identifiés par module ; prévoir des onglets « document » (une fiche, une scène) aux étapes 6 et 7.
@@ -66,5 +77,5 @@ _Dernière mise à jour : 2026-12-12 (phase 1.6)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Après validation de 1.6 : fusionner `feat/1-6-trash`, créer `feat/1-7-palette`, annoncer objectif / fichiers / critères / tests,
+3. Après validation de 1.7 : fusionner `feat/1-7-palette`, créer `feat/1-8-windows`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

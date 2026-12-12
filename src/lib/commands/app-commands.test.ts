@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import { setLocale, t } from '$lib/i18n';
+import { buildCommands, type CommandContext } from './app-commands';
+import { findByShortcut } from './command';
+
+function context(extra: Partial<CommandContext> = {}): CommandContext {
+  setLocale('fr-CA');
+  return {
+    t,
+    tabs: ['dashboard'],
+    active: 'dashboard',
+    nextUndo: undefined,
+    nextRedo: undefined,
+    skins: [
+      { id: 'fantasy', name: 'Fantasy' },
+      { id: 'parchment', name: 'Parchemin' }
+    ],
+    skin: 'fantasy',
+    languages: [
+      { id: 'en', name: 'English' },
+      { id: 'fr-CA', name: 'Français' }
+    ],
+    language: 'fr-CA',
+    tableMode: false,
+    animations: true,
+    textSizes: [0.9, 1, 1.15],
+    textSize: 1,
+    openModule: vi.fn(),
+    closeTab: vi.fn(),
+    cycleTab: vi.fn(),
+    undo: vi.fn(),
+    redo: vi.fn(),
+    choose: vi.fn(),
+    ...extra
+  };
+}
+
+const ids = (c: CommandContext) => buildCommands(c).map((command) => command.id);
+const run = (c: CommandContext, id: string) =>
+  buildCommands(c)
+    .find((command) => command.id === id)
+    ?.run();
+
+const digit = (n: number) => ({
+  key: String(n),
+  code: `Digit${n}`,
+  ctrlKey: true,
+  metaKey: false,
+  shiftKey: false,
+  altKey: false
+});
+
+describe('buildCommands', () => {
+  it('opens every module, the rail ones with Ctrl+1 to 8 in rail order', () => {
+    const c = context();
+    const commands = buildCommands(c);
+    findByShortcut(commands, digit(3), null)?.run();
+    expect(c.openModule).toHaveBeenCalledWith('dice');
+    findByShortcut(commands, digit(8), null)?.run();
+    expect(c.openModule).toHaveBeenLastCalledWith('settings');
+    expect(ids(c)).toContain('open:trash');
+  });
+
+  it('offers only what applies', () => {
+    expect(ids(context())).not.toEqual(expect.arrayContaining(['undo']));
+    expect(ids(context())).not.toContain('tab:close');
+    expect(ids(context())).not.toContain('tab:next');
+    expect(ids(context())).not.toContain('skin:fantasy');
+    expect(ids(context())).not.toContain('language:fr-CA');
+
+    const busy = context({ tabs: ['dashboard', 'dice'], active: 'dice', nextUndo: 'x' });
+    expect(ids(busy)).toEqual(expect.arrayContaining(['tab:close', 'tab:next', 'undo']));
+    expect(ids(busy)).not.toContain('redo');
+  });
+
+  it('steps the text size and stops at both ends', () => {
+    const c = context();
+    run(c, 'textBigger');
+    expect(c.choose).toHaveBeenLastCalledWith({ fontScale: 1.15 });
+    run(c, 'textSmaller');
+    expect(c.choose).toHaveBeenLastCalledWith({ fontScale: 0.9 });
+
+    const largest = context({ textSize: 1.15 });
+    run(largest, 'textBigger');
+    expect(largest.choose).toHaveBeenLastCalledWith({ fontScale: 1.15 });
+  });
+
+  it('toggles density and animations', () => {
+    const c = context({ tableMode: true, animations: false });
+    run(c, 'density');
+    expect(c.choose).toHaveBeenLastCalledWith({ density: 'standard' });
+    run(c, 'animations');
+    expect(c.choose).toHaveBeenLastCalledWith({ animations: true });
+  });
+});

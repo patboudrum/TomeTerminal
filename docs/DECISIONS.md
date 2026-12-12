@@ -113,3 +113,15 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   qui échoue est abandonnée. La suppression définitive retire les actions qui visaient l'élément.
 - Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y n'interceptent rien dans les champs de saisie (annulation native).
 - **Conséquences** : la table `trash` des bases de campagne sera ajoutée avec leur premier contenu supprimable (étape 5).
+
+## ADR-016 — Commandes et raccourcis clavier
+- **Décision** : une seule source de commandes (`src/lib/commands/app-commands.ts`) alimente la palette et les
+  raccourcis ; la table des touches est dans `keymap.ts`. Palette maison (`<dialog>` natif, motif combobox), sans
+  dépendance.
+- Tout raccourci exige Ctrl (ou Cmd) et jamais Alt : AltGr, vu comme Ctrl+Alt sous Windows, sert à écrire.
+- Chiffres et Tab sont reconnus par la touche physique (`KeyboardEvent.code`) : les chiffres exigent Maj en AZERTY, et
+  WebKitGTK annonce Maj+Tab comme `Unidentified`. Les lettres suivent le caractère tapé.
+- Annuler / rétablir restent au champ de saisie quand il a le focus.
+- **Conséquences** : raccourcis non personnalisables pour l'instant ; Ctrl+1 à 8 suivent l'ordre du rail et changent
+  donc si le rail change.
+
