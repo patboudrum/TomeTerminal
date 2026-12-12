@@ -55,7 +55,7 @@
 - [x] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque — **validée le 2026-12-12**
 - [x] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud — **validée le 2026-12-12**
 - [x] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable — **validée le 2026-12-12**
-- [ ] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données)
+- [~] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données) — **réalisée le 2026-12-12, en attente de validation**
 - [ ] 1.6 Corbeille et annulation à l'échelle de l'app
 - [ ] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier
 - [ ] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres)

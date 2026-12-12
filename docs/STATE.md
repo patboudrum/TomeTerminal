@@ -1,25 +1,25 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (essai des phases 1.1 à 1.4 sous Windows 11)_
+_Dernière mise à jour : 2026-12-12 (phase 1.5)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 à 1.4 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- Phase en cours : **1.5 réglages**, branche `feat/1-5-settings`.
+- **Phase 1.5 (réglages) réalisée, en attente de validation**, sur la branche `feat/1-5-settings` (non fusionnée).
+- Prochaine phase après le « go » : **1.6 corbeille et annulation** à l'échelle de l'app.
 
 ## Fait (étape 1)
-- Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
-- i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`, langue du système au démarrage.
+- Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
+- i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`.
 - Skins (ADR-012) : packs JSON validés, Fantasy médiéval et Parchemin, densité standard / table.
-- Stockage (ADR-013) : `settings.json` (thème, densité, langue conservés), une base SQLite par campagne avec migrations
-  (`src/lib/storage/`), dossier de données déplaçable par la clé `dataDir`. Aucune campagne n'est encore créée (étape 5).
+- Stockage (ADR-013) : `settings.json`, une base SQLite par campagne avec migrations (`src/lib/storage/`). Aucune
+  campagne n'est encore créée (étape 5).
+- Écran Réglages (ADR-014) : thème, taille du texte (90 à 150 %), densité, animations, langue (dont « système »),
+  dossier de données. La barre d'état n'a plus de sélecteurs.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (101 tests TS, 15 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
-- Le smoke test exerce maintenant le stockage, dans un dossier temporaire supprimé ensuite.
-- App Tauri réelle, dossiers jetables : base créée et relue ; base plus récente refusée et intacte ; `dataDir` respecté ;
-  dossier absent signalé sans être créé ; réglages appliqués au démarrage et réécrits (sonde temporaire + contre-test).
-- WebKitGTK hors écran avec faux backend : sélecteurs, redémarrage, avertissements (illisible, non enregistré,
-  inaccessible).
+- `pnpm verify` vert (111 tests TS, 17 tests Rust) ; `tauri build --debug` + `--smoke-test` (stockage inclus) : OK.
+- Écran Réglages dans un WebKitGTK **hors écran** à 900×600 avec faux backend : chaque contrôle, redémarrage, retour à
+  la langue système, dossier choisi / annulé / refusé / introuvable, réglages illisibles, 150 % en mode table.
 
 ## Vérifié (Windows 11, PC réel, 2026-12-12, `main` à `7716bb1`)
 - `pnpm check`, `lint`, `test` (101 tests TS) et `rust:fmt`, `rust:clippy`, `rust:test` (15 tests) verts ;
@@ -29,10 +29,12 @@ _Dernière mise à jour : 2026-12-12 (essai des phases 1.1 à 1.4 sous Windows 1
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
-- Pas de clics ni de frappes à la main dans la fenêtre Tauri ; menus de la barre d'état essayés au clavier seulement ;
-  focus visible non vérifié à l'œil.
+- **La boîte de sélection de dossier** : aucun essai consigné à ce jour (KDE ni Windows).
+- **La 1.5 (écran Réglages) n'a pas été essayée sous Windows.**
+- Pas de clics ni de frappes à la main dans la fenêtre Tauri lors des essais automatisés ; focus visible non vérifié à l'œil.
 - Phases 1.x sous Windows : avertissements de réglages (illisible, non enregistré) et `dataDir` non essayés dans l'app.
-- Fedora : rien de revérifié depuis l'ajout de `.gitattributes`.
+- Animations : le réglage existe, mais l'application n'a encore aucune animation à couper (dés : 2.5).
+- À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
 - La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
 - Les onglets ouverts ne sont pas conservés au redémarrage.
 - CI verte sur `main` à `7716bb1` (2026-12-12) ; sous Windows elle ne fait que compiler et ouvrir la fenêtre.
@@ -46,12 +48,9 @@ _Dernière mise à jour : 2026-12-12 (essai des phases 1.1 à 1.4 sous Windows 1
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
-- 1.5 : si `settings.json` est illisible, les bases sont refusées jusqu'à la prochaine écriture des réglages (le dossier
-  par défaut est alors repris ; l'ancien fichier reste en `settings.invalid.json`). L'écran Réglages devra proposer de
-  rechoisir le dossier, et dire quoi faire des données lors d'un changement de dossier.
+- Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - 1.8 : deux fenêtres qui migrent la même base en même temps (la seconde échouerait).
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).
-- Déplacer les sélecteurs de la barre d'état dans les Réglages (1.5).
 - Onglets identifiés par module ; prévoir des onglets « document » (une fiche, une scène) aux étapes 6 et 7.
 - Réévaluer SvelteKit 3 / TypeScript 7.1 quand ils seront stables (ADR-002).
 - Ajouter un job CI sur conteneur **Fedora** (cible principale) ; `rust-toolchain` épinglée plutôt que `stable`.
@@ -65,5 +64,5 @@ _Dernière mise à jour : 2026-12-12 (essai des phases 1.1 à 1.4 sous Windows 1
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Après validation de 1.4 : fusionner `feat/1-4-storage`, créer `feat/1-5-settings`, annoncer objectif / fichiers / critères / tests,
+3. Après validation de 1.5 : fusionner `feat/1-5-settings`, créer `feat/1-6-trash`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

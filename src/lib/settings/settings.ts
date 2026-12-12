@@ -5,13 +5,24 @@
  */
 export type SettingsDocument = Readonly<Record<string, unknown>>;
 
+/** `undefined` means "default": saving it removes the key from the file. */
 export interface Preferences {
-  readonly locale?: string;
-  readonly skin?: string;
-  readonly density?: string;
+  readonly locale?: string | undefined;
+  readonly skin?: string | undefined;
+  readonly density?: string | undefined;
+  readonly fontScale?: number | undefined;
+  readonly animations?: boolean | undefined;
+  readonly dataDir?: string | undefined;
 }
 
-const PREFERENCE_KEYS = ['locale', 'skin', 'density'] as const;
+const PREFERENCE_TYPES: Record<keyof Preferences, 'string' | 'number' | 'boolean'> = {
+  locale: 'string',
+  skin: 'string',
+  density: 'string',
+  fontScale: 'number',
+  animations: 'boolean',
+  dataDir: 'string'
+};
 
 export function parseSettings(text: string | null): {
   document: SettingsDocument;
@@ -31,9 +42,9 @@ export function parseSettings(text: string | null): {
 
 export function readPreferences(document: SettingsDocument): Preferences {
   return Object.fromEntries(
-    PREFERENCE_KEYS.flatMap((key) => {
+    Object.entries(PREFERENCE_TYPES).flatMap(([key, type]) => {
       const value = document[key];
-      return typeof value === 'string' ? [[key, value]] : [];
+      return typeof value === type ? [[key, value]] : [];
     })
   );
 }

@@ -9,8 +9,8 @@ export interface AppModule {
   readonly label: MessageKey;
   /** Where the module sits in the icon rail. */
   readonly section: 'main' | 'footer';
-  /** Roadmap entry that brings the real screen, shown on the placeholder page. */
-  readonly plannedIn: { readonly kind: 'phase' | 'stage'; readonly number: string };
+  /** Roadmap entry that brings the real screen; absent once the module has one. */
+  readonly plannedIn?: { readonly kind: 'phase' | 'stage'; readonly number: string };
 }
 
 /** The dashboard is always open: its tab cannot be closed. */
@@ -70,8 +70,7 @@ export const MODULES: readonly AppModule[] = [
     id: 'settings',
     path: '/settings',
     label: 'module.settings',
-    section: 'footer',
-    plannedIn: { kind: 'phase', number: '1.5' }
+    section: 'footer'
   }
 ];
 

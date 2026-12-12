@@ -93,3 +93,10 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - `TOMETERMINAL_HOME` remplace les deux dossiers (essais, future version portable).
 - **Conséquences** : Rust ≥ 1.89 (exigé par `rusqlite`) ; compilation C de SQLite à la première construction.
   `@types/node` (MIT) ajouté pour typer les tests.
+
+## ADR-014 — Sélecteur de dossier : `tauri-plugin-dialog`, ouvert côté Rust
+- **Décision** : `tauri-plugin-dialog` 2 (MIT/Apache-2.0, plugin officiel Tauri), appelé uniquement par la commande
+  `choose_data_folder`. Aucune permission de dialogue ni de système de fichiers n'est donnée à la webview.
+- **Linux** : `GTK_USE_PORTAL=1` est posé au démarrage s'il n'est pas défini (applique ADR-008).
+- **Changement de dossier** : aucun fichier n'est déplacé ; l'écran le dit. La copie assistée est reportée à l'étape 5,
+  quand il y aura des campagnes à déplacer.

@@ -3,6 +3,11 @@
  * (src/lib/skins/packs/*.json), written on the root at runtime.
  */
 :root {
+  /* Text size (set from the settings) times density: every rem follows. */
+  --font-scale: 1;
+  --density-scale: 1;
+  font-size: calc(100% * var(--font-scale) * var(--density-scale));
+
   --rail-width: 3.5rem;
   --rail-target: 2.75rem;
   --bar-height: 2.375rem;
@@ -12,7 +17,7 @@
 
 /* Table mode: every rem grows, and targets grow a bit more. */
 :root[data-density='table'] {
-  font-size: 118.75%;
+  --density-scale: 1.1875;
   --rail-width: 4rem;
   --rail-target: 3.25rem;
   --bar-height: 2.75rem;

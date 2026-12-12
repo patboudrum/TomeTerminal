@@ -20,14 +20,14 @@ const translators = Object.fromEntries(
   ])
 );
 
+/** The locale that follows the system languages. */
+export function systemLocale(): string {
+  const preferred = typeof navigator === 'undefined' ? [] : navigator.languages;
+  return pickLocale(preferred, LOCALES, UNSUPPORTED_SYSTEM_LOCALE);
+}
+
 // Reactive: every template or `$derived` calling t() or a formatter updates on setLocale().
-let current = $state(
-  pickLocale(
-    typeof navigator === 'undefined' ? [] : navigator.languages,
-    LOCALES,
-    UNSUPPORTED_SYSTEM_LOCALE
-  )
-);
+let current = $state(systemLocale());
 
 export function getLocale(): string {
   return current;

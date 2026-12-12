@@ -4,6 +4,7 @@
 //! native services (storage, keychain, file system) that are added phase by phase.
 
 mod commands;
+mod data_folder;
 mod database;
 mod paths;
 mod settings;
@@ -21,14 +22,24 @@ use crate::paths::Paths;
 const HOME_VARIABLE: &str = "TOMETERMINAL_HOME";
 
 pub fn run() {
+    // ADR-008: GTK file dialogs only go through the XDG desktop portal when asked to.
+    // Set before any thread exists.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GTK_USE_PORTAL").is_none() {
+        std::env::set_var("GTK_USE_PORTAL", "1");
+    }
+
     let smoke = smoke::requested();
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::settings_load,
             commands::settings_save,
             commands::db_query,
             commands::db_batch,
             commands::db_backup,
+            data_folder::data_folder,
+            data_folder::choose_data_folder,
             smoke::is_smoke_test,
             smoke::app_ready,
             smoke::app_failed

@@ -1,7 +1,7 @@
 //! Where the application reads and writes: `settings.json` in the configuration directory,
 //! campaigns in the data directory, which the settings may move (`dataDir`).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub struct Paths {
     config_dir: PathBuf,
@@ -14,6 +14,10 @@ impl Paths {
             config_dir,
             default_data_dir,
         }
+    }
+
+    pub fn default_data_dir(&self) -> &Path {
+        &self.default_data_dir
     }
 
     pub fn settings_file(&self) -> PathBuf {

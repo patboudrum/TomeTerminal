@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import type { ModuleId } from './modules';
 
-  export type IconName = ModuleId | 'close' | 'chevron';
+  export type IconName = ModuleId | 'close';
 
   // Hand-drawn for this project, on a 24×24 grid, stroke only.
   const PATHS: Record<IconName, string> = {
@@ -14,8 +14,7 @@
     campaigns: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
     sheets: 'M6 3h9l4 4v14H6z M15 3v4h4 M9 11h7 M9 15h7',
     settings: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
-    close: 'M7 7l10 10 M17 7L7 17',
-    chevron: 'M6 9l6 6 6-6'
+    close: 'M7 7l10 10 M17 7L7 17'
   };
 </script>
 

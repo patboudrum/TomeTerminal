@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { applyAppearance, getDensity, getSkin, setDensity, setSkin } from '.';
+import {
+  applyAppearance,
+  getDensity,
+  getFontScale,
+  getSkin,
+  setAnimations,
+  setDensity,
+  setFontScale,
+  setSkin
+} from '.';
 
 function fakeRoot() {
   const vars = new Map<string, string>();
@@ -27,6 +36,18 @@ describe('appearance', () => {
     expect(vars.get('--bg')).toBe(getSkin().colors.bg);
     expect(root.style.colorScheme).toBe('light');
     expect(root.dataset.density).toBe('table');
+  });
+
+  it('writes the text size and the animation choice', () => {
+    const { root, vars, element } = fakeRoot();
+    setFontScale(1.3);
+    setAnimations(false);
+    applyAppearance(element);
+    expect(vars.get('--font-scale')).toBe('1.3');
+    expect(root.dataset.motion).toBe('off');
+
+    setFontScale(7);
+    expect(getFontScale()).toBe(1.3);
   });
 
   it('ignores unknown values', () => {

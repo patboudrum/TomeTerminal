@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { SettingsIO } from '$lib/settings/store';
+import type { DataFolder, DataFolderService } from './data-folder';
 import type { Database, Row } from './database';
 
 export function tauriDatabase(campaign: string): Database {
@@ -14,4 +15,9 @@ export function tauriDatabase(campaign: string): Database {
 export const tauriSettingsIO: SettingsIO = {
   load: () => invoke<string | null>('settings_load'),
   save: (contents) => invoke('settings_save', { contents })
+};
+
+export const tauriDataFolder: DataFolderService = {
+  info: () => invoke<DataFolder>('data_folder'),
+  choose: (title) => invoke<string | null>('choose_data_folder', { title })
 };

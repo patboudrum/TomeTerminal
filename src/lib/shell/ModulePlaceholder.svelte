@@ -6,8 +6,10 @@
 </script>
 
 <section>
-  <h1>{t(module.label)}</h1>
-  <p>{t('placeholder.body', { ...module.plannedIn })}</p>
+  <h1 class="ornate">{t(module.label)}</h1>
+  {#if module.plannedIn}
+    <p>{t('placeholder.body', { ...module.plannedIn })}</p>
+  {/if}
 </section>
 
 <style>
@@ -23,14 +25,6 @@
     margin: 0 0 0.5rem;
     color: var(--accent);
     font-family: var(--font-head);
-  }
-
-  /* Skin ornament, decorative only: empty alternative text for screen readers. */
-  h1::before,
-  h1::after {
-    content: var(--ornament) / '';
-    margin: 0 0.4em;
-    font-size: 0.7em;
   }
 
   p {

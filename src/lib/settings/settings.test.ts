@@ -20,9 +20,19 @@ describe('parseSettings', () => {
     expect(parseSettings(text)).toEqual({ document: {}, invalid: true });
   });
 
-  it('keeps only textual preferences', () => {
-    expect(readPreferences({ skin: 'parchment', density: 3, extra: 'x' })).toEqual({
-      skin: 'parchment'
+  it('keeps only known preferences of the right type', () => {
+    const document = {
+      skin: 'parchment',
+      density: 3,
+      fontScale: 1.3,
+      animations: false,
+      dataDir: null,
+      extra: 'x'
+    };
+    expect(readPreferences(document)).toEqual({
+      skin: 'parchment',
+      fontScale: 1.3,
+      animations: false
     });
   });
 
@@ -35,7 +45,7 @@ describe('createSettingsStore', () => {
   it('merges changes and preserves unknown keys', async () => {
     const io = memoryIO('{"dataDir":"/synced","future":{"a":1},"skin":"fantasy"}');
     const store = createSettingsStore(io);
-    expect((await store.load()).preferences).toEqual({ skin: 'fantasy' });
+    expect((await store.load()).preferences).toEqual({ skin: 'fantasy', dataDir: '/synced' });
     await Promise.all([store.save({ skin: 'parchment' }), store.save({ locale: 'en' })]);
     expect(JSON.parse(io.writes.at(-1) ?? '')).toEqual({
       dataDir: '/synced',
@@ -43,6 +53,14 @@ describe('createSettingsStore', () => {
       skin: 'parchment',
       locale: 'en'
     });
+  });
+
+  it('removes a key set back to its default', async () => {
+    const io = memoryIO('{"locale":"en","dataDir":"/synced","future":1}');
+    const store = createSettingsStore(io);
+    await store.load();
+    await store.save({ locale: undefined, dataDir: undefined });
+    expect(JSON.parse(io.writes.at(-1) ?? '')).toEqual({ future: 1 });
   });
 
   it('writes nothing before the file was read', async () => {

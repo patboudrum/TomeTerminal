@@ -16,3 +16,30 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+/* Skin ornament around main headings, decorative only: empty alternative text. */
+.ornate::before,
+.ornate::after {
+  content: var(--ornament) / '';
+  margin: 0 0.4em;
+  font-size: 0.7em;
+}
+
+/* Animations off: by choice, or because the system asks to reduce motion. */
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

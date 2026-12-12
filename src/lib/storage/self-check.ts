@@ -1,5 +1,5 @@
 import { openCampaignDatabase } from './campaign';
-import { tauriSettingsIO } from './tauri';
+import { tauriDataFolder, tauriSettingsIO } from './tauri';
 
 /**
  * Exercises the whole storage path in the real application. Only run by the smoke test, which
@@ -7,6 +7,8 @@ import { tauriSettingsIO } from './tauri';
  */
 export async function runStorageSelfCheck(): Promise<void> {
   await tauriSettingsIO.load();
+  const folder = await tauriDataFolder.info();
+  if (!folder.current) throw new Error('storage self-check: no data folder');
   const db = await openCampaignDatabase('smoke-test');
   const written = 'é ✓';
   await db.batch([
