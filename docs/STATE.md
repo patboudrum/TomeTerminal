@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.3 codée, à valider)_
+_Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -11,8 +11,7 @@ _Dernière mise à jour : 2026-12-12 (phase 3.3 codée, à valider)_
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 3.3 (renvois et lancers multiples) codée, à valider**, sur la branche `feat/3-3-table-links` (ni fusionnée ni
-  poussée).
+- **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - Prochaine phase : **3.4 import / export**, à commencer au « go ».
 
 ## Fait (étape 1)
