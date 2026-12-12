@@ -7,8 +7,10 @@ import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
 import { clearOracleHistory, getOracleHistory } from '$lib/oracles/history/service.svelte';
+import { parsePack } from '$lib/oracles/pack';
+import { deletePack, getPacks } from '$lib/oracles/packs/service.svelte';
 import { deleteSceneItem, getSceneItems, saveSceneItem } from '$lib/oracles/scene/service.svelte';
-import { askQuestion, getLastEntry } from '$lib/oracles/ui/oracle.svelte';
+import { askQuestion, getLastEntry, runGenerator } from '$lib/oracles/ui/oracle.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { fromDraft, newDraft } from '$lib/tables/library/draft';
 import { deleteTable, getTables, saveTable } from '$lib/tables/library/service.svelte';
@@ -19,6 +21,15 @@ import { detachModule, getDetached } from './detached.svelte';
 import { smokeCallReceived } from './host';
 
 const MARK = 'detached window ✓';
+
+/** A pack as the detached window would read it from a file. */
+const SMOKE_PACK = parsePack({
+  format: 1,
+  id: 'smoke-test',
+  name: MARK,
+  language: 'en',
+  generators: [{ id: 'g', name: MARK, columns: [{ name: 'c', entries: [MARK] }] }]
+});
 
 /** In the main window. The native side gives up after its own timeout. */
 export async function runWindowSelfCheck(): Promise<void> {
@@ -31,6 +42,7 @@ export async function runWindowSelfCheck(): Promise<void> {
   await runHistorySelfCheck();
   await runMacroSelfCheck();
   await runTableSelfCheck();
+  await runPackSelfCheck();
   await runOracleSelfCheck();
   await runSceneSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
@@ -73,11 +85,25 @@ async function runTableSelfCheck(): Promise<void> {
 async function runOracleSelfCheck(): Promise<void> {
   const recorded = () => getOracleHistory()?.entries.some((entry) => entry.question === MARK);
   await until(recorded, 'the oracle entry was not recorded');
-  await until(() => getLastEntry()?.question === MARK, 'the oracle entry did not arrive');
   await clearOracleHistory();
   await until(() => getOracleHistory()?.total === 0, 'the oracle history was not cleared');
   await undo();
   await until(recorded, 'the cleared oracle history did not come back');
+}
+
+/** The pack imported by the detached window, and what it generated with it. */
+async function runPackSelfCheck(): Promise<void> {
+  const saved = () => getPacks()?.some((pack) => pack.name === MARK);
+  await until(saved, 'the pack was not saved');
+  await until(() => getLastEntry()?.generated?.name === MARK, 'the generation did not arrive');
+  await until(
+    () => getOracleHistory()?.entries.some((entry) => entry.generated?.name === MARK),
+    'what was generated was not recorded'
+  );
+  await deletePack(SMOKE_PACK.id);
+  await until(() => !saved(), 'the pack was not deleted');
+  await undo();
+  await until(saved, 'the deleted pack did not come back');
 }
 
 /** The thread added by the detached window: deleted to the trash, and back with undo. */
@@ -111,6 +137,9 @@ export async function runDetachedSelfCheck(): Promise<void> {
     if (!(await saveTable(table))) throw new Error('the table was not saved');
     draw(fromDraft(table).table);
     askQuestion(MARK, 'even');
+    await callMain('packs.save', SMOKE_PACK);
+    await until(() => getPacks()?.some((pack) => pack.name === MARK), 'the pack never came back');
+    runGenerator(SMOKE_PACK.id, 'g');
     await saveSceneItem({ kind: 'thread', name: MARK });
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(

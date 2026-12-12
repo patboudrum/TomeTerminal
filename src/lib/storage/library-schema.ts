@@ -74,5 +74,15 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
         created_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 7,
+    statements: [
+      `CREATE TABLE oracle_packs (
+        id TEXT PRIMARY KEY,
+        definition TEXT NOT NULL,
+        imported_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

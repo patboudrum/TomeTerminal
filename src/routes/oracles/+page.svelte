@@ -1,5 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
+  import GeneratorButtons from '$lib/oracles/ui/GeneratorButtons.svelte';
+  import PackList from '$lib/oracles/ui/PackList.svelte';
   import { oracleHistoryFailed } from '$lib/oracles/history/service.svelte';
   import OracleForm from '$lib/oracles/ui/OracleForm.svelte';
   import OracleHistory from '$lib/oracles/ui/OracleHistory.svelte';
@@ -19,6 +21,7 @@
 <div class="page">
   <h1 class="ornate">{t('module.oracles')}</h1>
   <OracleForm>
+    <GeneratorButtons />
     <!-- Always there, so that screen readers announce each new result. -->
     <div class="outcome" role="status" aria-atomic="true" bind:this={outcome}>
       {#if getLastEntry()}
@@ -41,6 +44,7 @@
       <SceneList {kind} ondraw={showOutcome} />
     {/each}
   </div>
+  <PackList />
   <OracleHistory />
 </div>
 

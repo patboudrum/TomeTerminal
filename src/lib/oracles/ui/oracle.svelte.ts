@@ -6,8 +6,11 @@ import { createDie } from '$lib/dice';
 import { getLocale } from '$lib/i18n';
 import { getChoices } from '$lib/settings/preferences.svelte';
 import { isDetached, tellMain } from '$lib/windows/client';
-import { consult, drawFocus, inspire } from '../entry';
+import { builtinPack } from '../builtin';
+import { consult, drawFocus, generate, inspire } from '../entry';
 import { recordEntry } from '../history/service.svelte';
+import type { OraclePack } from '../pack';
+import { getPacks } from '../packs/service.svelte';
 import { getSceneItems } from '../scene/service.svelte';
 import type { Likelihood, MeaningOracle, OracleEntry, SceneKind } from '../types';
 import { tensionLevel } from '../yes-no';
@@ -50,4 +53,16 @@ export function drawWords(question: string, oracle: MeaningOracle): void {
 export function drawFromScene(question: string, kind: SceneKind): void {
   const entry = drawFocus(question, kind, getSceneItems() ?? []);
   if (entry) keep(entry);
+}
+
+/** The built-in pack in the current language, then the imported ones. */
+export const getAllPacks = (): readonly OraclePack[] => [
+  builtinPack(getLocale()),
+  ...(getPacks() ?? [])
+];
+
+export function runGenerator(packId: string, generatorId: string): void {
+  const pack = getAllPacks().find(({ id }) => id === packId);
+  const generator = pack?.generators.find(({ id }) => id === generatorId);
+  if (pack && generator) keep(generate(oracleForm.question, pack, generator));
 }

@@ -25,6 +25,7 @@ import {
   recordEntry,
   showMoreEntries
 } from '$lib/oracles/history/service.svelte';
+import { deletePack, getPacks, packsFailed, savePack } from '$lib/oracles/packs/service.svelte';
 import {
   deleteSceneItem,
   getSceneItems,
@@ -89,7 +90,9 @@ export function takeSnapshot(): Snapshot {
     oracleHistory: getOracleHistory(),
     oracleFailed: oracleHistoryFailed(),
     scene: getSceneItems(),
-    sceneFailed: sceneFailed()
+    sceneFailed: sceneFailed(),
+    packs: getPacks(),
+    packsFailed: packsFailed()
   };
 }
 
@@ -155,6 +158,11 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'scene.save': saveSceneItem,
     'scene.toggle': toggleSceneItem,
     'scene.delete': deleteSceneItem,
+    'packs.save': async (pack) => {
+      // The window that imported says so when the reply fails.
+      if (!(await savePack(pack))) throw new Error('The pack was not saved');
+    },
+    'packs.delete': deletePack,
     smoke: () => smokeCall()
   };
 

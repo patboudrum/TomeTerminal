@@ -2,6 +2,7 @@
 import { createDie, type RollDie } from '$lib/dice';
 import { pickFocus } from './focus';
 import { drawMeaning } from './meaning';
+import type { Generator, OraclePack } from './pack';
 import {
   QUESTION_LIMIT,
   type Likelihood,
@@ -68,4 +69,22 @@ export function inspire(
   rollDie: RollDie = createDie()
 ): OracleEntry {
   return { ...newEntry(question), meaning: drawMeaning(oracle, locale, rollDie) };
+}
+
+/** One roll in each column of a generator. */
+export function generate(
+  question: string,
+  pack: OraclePack,
+  generator: Generator,
+  rollDie: RollDie = createDie()
+): OracleEntry {
+  const parts = generator.columns.map(({ name, entries }) => {
+    const roll = rollDie(entries.length);
+    return { name, text: entries[roll - 1]!, roll, outOf: entries.length };
+  });
+  const { name: packName, language } = pack;
+  return {
+    ...newEntry(question),
+    generated: { packName, name: generator.name, language, parts }
+  };
 }

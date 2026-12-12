@@ -20,10 +20,16 @@
     formatDate(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
 
   /** One line: the answer, or what was drawn. */
-  const summary = ({ answer, meaning, focus }: OracleEntry) =>
-    answer
-      ? t(`oracle.answer.${answer.answer}`)
-      : (focus?.name ?? meaning?.draws.map((draw) => draw.word).join(' · ') ?? '');
+  const summary = ({ answer, meaning, focus, generated }: OracleEntry) => {
+    if (answer) return t(`oracle.answer.${answer.answer}`);
+    if (generated) {
+      return t('scene.action.named', {
+        action: generated.name,
+        name: generated.parts[0]?.text ?? ''
+      });
+    }
+    return focus?.name ?? meaning?.draws.map((draw) => draw.word).join(' · ') ?? '';
+  };
 </script>
 
 <section aria-labelledby="oracle-history-title">

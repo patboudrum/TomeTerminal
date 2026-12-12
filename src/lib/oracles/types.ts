@@ -80,9 +80,24 @@ export interface OracleFocus {
   readonly outOf: number;
 }
 
+/** What a generator of a pack gave, with its own copy of the texts. */
+export interface Generated {
+  readonly packName: string;
+  /** Name of the generator. */
+  readonly name: string;
+  readonly language: string;
+  /** One per column: its name, what was drawn, and the die. */
+  readonly parts: readonly {
+    readonly name: string;
+    readonly text: string;
+    readonly roll: number;
+    readonly outOf: number;
+  }[];
+}
+
 export const QUESTION_LIMIT = 500;
 
-/** One consultation: a yes/no answer (with what its event brought), words, or a draw. */
+/** One consultation: an answer (with what its event brought), words, a draw or a generation. */
 export interface OracleEntry {
   readonly id: string;
   /** ISO 8601. */
@@ -94,4 +109,5 @@ export interface OracleEntry {
   readonly meaning?: MeaningResult;
   /** The thread or character asked for, or the one an event is about. */
   readonly focus?: OracleFocus;
+  readonly generated?: Generated;
 }

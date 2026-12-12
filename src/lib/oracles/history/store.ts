@@ -9,6 +9,7 @@ import {
   LIKELIHOODS,
   MEANING_ORACLES,
   SCENE_KINDS,
+  type Generated,
   type OracleEntry,
   type OracleFocus,
   type OracleResult
@@ -57,9 +58,19 @@ const isAnswer = ({ likelihood, answer, roll, chance, tension }: OracleResult) =
 const isFocus = ({ kind, name, roll, outOf }: OracleFocus) =>
   SCENE_KINDS.includes(kind) && typeof name === 'string' && isNumber(roll) && isNumber(outOf);
 
+const isText = (value: unknown) => typeof value === 'string';
+
+const isGenerated = ({ packName, name, language, parts }: Generated) =>
+  [packName, name, language].every(isText) &&
+  parts.length > 0 &&
+  parts.every(
+    (part) => isText(part.name) && isText(part.text) && isNumber(part.roll) && isNumber(part.outOf)
+  );
+
 /** Whether an entry has what the screen shows, with ids it can translate. */
-function isReadable({ question, answer, meaning, focus }: OracleEntry): boolean {
-  if (typeof question !== 'string' || !(answer || meaning || focus)) return false;
+function isReadable({ question, answer, meaning, focus, generated }: OracleEntry): boolean {
+  if (typeof question !== 'string' || !(answer || meaning || focus || generated)) return false;
+  if (generated && !isGenerated(generated)) return false;
   if (answer && !isAnswer(answer)) return false;
   if (focus && !isFocus(focus)) return false;
   return (

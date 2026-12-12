@@ -7,6 +7,7 @@
   const answer = $derived(entry.answer);
   const meaning = $derived(entry.meaning);
   const focus = $derived(entry.focus);
+  const generated = $derived(entry.generated);
 </script>
 
 {#if entry.question}
@@ -56,6 +57,24 @@
   <p class="focus" class:small={answer}>{focus.name}</p>
   <p class="detail">
     {t('oracle.focus.roll', { roll: formatNumber(focus.roll), count: formatNumber(focus.outOf) })}
+  </p>
+{/if}
+
+{#if generated}
+  <p class="detail">{generated.name}</p>
+  <dl class="generated" class:single={generated.parts.length === 1} lang={generated.language}>
+    {#each generated.parts as part, index (index)}
+      <!-- A lone column often bears the name of its generator: said once. -->
+      <dt class:visually-hidden={generated.parts.length === 1}>{part.name}</dt>
+      <dd>{part.text}</dd>
+    {/each}
+  </dl>
+  <p class="detail">
+    {generated.parts
+      .map((part) =>
+        t('oracle.die', { sides: formatNumber(part.outOf), roll: formatNumber(part.roll) })
+      )
+      .join(' · ')}
   </p>
 {/if}
 
@@ -118,6 +137,38 @@
 
   .subject {
     margin-top: 0.5rem;
+  }
+
+  /* Name and result side by side: a generator of several columns stays short. */
+  .generated {
+    display: grid;
+    grid-template-columns: auto minmax(0, auto);
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    margin: 0.25rem 0 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .generated.single {
+    display: block;
+  }
+
+  dt {
+    color: var(--muted);
+    text-align: right;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--accent);
+    font-family: var(--font-head);
+    font-size: 1.5rem;
+    text-align: left;
+  }
+
+  .single dd {
+    text-align: center;
   }
 
   .event {

@@ -9,6 +9,7 @@
 | Icônes de l'interface | `src/lib/shell/Icon.svelte` | Dessinées pour le projet (tracés SVG) | GPL-3.0-or-later | — |
 | Échelle de l'oracle Oui/Non (niveaux, réponses, événements, tension) | `src/lib/oracles/yes-no.ts` | Créée pour le projet | GPL-3.0-or-later | — |
 | Mots d'inspiration (4 listes de 100 mots, FR et EN) | `src/lib/oracles/words/*.json` | Rédigés pour le projet (Claude), sans reprise d'un jeu publié | GPL-3.0-or-later | — |
+| Générateurs PNJ, lieu, accroche, rebondissement (FR et EN) | `src/lib/oracles/builtin/*.json` | Rédigés pour le projet (Claude), sans reprise d'un jeu publié | GPL-3.0-or-later | Auteur et licence affichés avec le pack |
 | Skins « Fantasy médiéval » et « Parchemin » | `src/lib/skins/packs/*.json` | Créés pour le projet (maquettes 0.4) ; polices du système, ornements Unicode | GPL-3.0-or-later | — |
 
 ## Hors livraison (ne pas distribuer)

@@ -32,6 +32,13 @@ export interface CommandContext {
   readonly macros: readonly { id: string; name: string; notation: string }[];
   /** The lists of the scene that have something to draw. */
   readonly sceneKinds: readonly SceneKind[];
+  /** Every generator of every pack; `pack` names those that are imported. */
+  readonly generators: readonly {
+    readonly packId: string;
+    readonly id: string;
+    readonly name: string;
+    readonly pack?: string;
+  }[];
   /** Favorites first. */
   readonly tables: readonly { id: string; name: string }[];
   /** Absent outside the desktop app, where there is only one window. */
@@ -48,6 +55,7 @@ export interface CommandContext {
   consultOracle(likelihood: Likelihood): void;
   suggestWords(oracle: MeaningOracle): void;
   drawFromScene(kind: SceneKind): void;
+  runGenerator(packId: string, generatorId: string): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -183,6 +191,12 @@ const oracles = (c: CommandContext): Command[] => [
     group: 'oracles',
     title: c.t(`scene.${kind}.draw`),
     run: () => c.drawFromScene(kind)
+  })),
+  ...c.generators.map(({ packId, id, name, pack }): Command => ({
+    id: `generator:${packId}:${id}`,
+    group: 'oracles',
+    title: pack ? c.t('command.generate.pack', { name, pack }) : c.t('command.generate', { name }),
+    run: () => c.runGenerator(packId, id)
   }))
 ];
 

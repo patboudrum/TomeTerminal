@@ -1,0 +1,329 @@
+{
+  "format": 1,
+  "id": "tome-generators",
+  "name": "Générateurs de base",
+  "language": "fr-CA",
+  "author": "Tome & Terminal",
+  "license": "GPL-3.0-or-later",
+  "generators": [
+    {
+      "id": "npc",
+      "name": "PNJ",
+      "columns": [
+        {
+          "name": "Rôle",
+          "entries": [
+            "aubergiste",
+            "guide",
+            "marchande ambulante",
+            "garde",
+            "médecin",
+            "scribe",
+            "fermier",
+            "artisane",
+            "prêtre",
+            "contrebandier",
+            "messagère",
+            "capitaine",
+            "archiviste",
+            "mercenaire",
+            "mendiant",
+            "notable",
+            "pêcheuse",
+            "forgeron",
+            "étudiante",
+            "fossoyeur"
+          ]
+        },
+        {
+          "name": "Trait",
+          "entries": [
+            "aimable",
+            "austère",
+            "volubile",
+            "brave",
+            "calme",
+            "cupide",
+            "tête en l’air",
+            "drôle",
+            "fébrile",
+            "honnête",
+            "hostile",
+            "humble",
+            "méthodique",
+            "sceptique",
+            "candide",
+            "pragmatique",
+            "romanesque",
+            "sévère",
+            "timide",
+            "snob"
+          ]
+        },
+        {
+          "name": "Veut",
+          "entries": [
+            "venger un proche",
+            "rembourser une dette",
+            "quitter la région",
+            "retrouver une personne disparue",
+            "gagner le respect des siens",
+            "faire fortune",
+            "protéger sa famille",
+            "découvrir la vérité",
+            "réparer une faute ancienne",
+            "prendre la place d’un rival",
+            "vivre en paix",
+            "récupérer un objet perdu",
+            "être enfin reconnu",
+            "empêcher un malheur",
+            "tenir une promesse",
+            "apprendre un savoir interdit",
+            "obtenir le pardon",
+            "voir le monde",
+            "sauver son commerce",
+            "faire libérer quelqu’un"
+          ]
+        },
+        {
+          "name": "Cache",
+          "entries": [
+            "une ancienne identité",
+            "une dette énorme",
+            "un lien avec les autorités",
+            "une blessure qui s’aggrave",
+            "un crime resté impuni",
+            "une carte incomplète",
+            "une liaison secrète",
+            "un don inhabituel",
+            "une lettre jamais remise",
+            "une grande peur",
+            "un trésor modeste",
+            "une allégeance à un groupe fermé",
+            "une parenté avec un ennemi",
+            "une promesse impossible à tenir",
+            "un mensonge sur son métier",
+            "un témoignage capital",
+            "une maladie",
+            "une complicité ancienne",
+            "une clé dont personne ne sait rien",
+            "un remords tenace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location",
+      "name": "Lieu",
+      "columns": [
+        {
+          "name": "Type",
+          "entries": [
+            "une auberge",
+            "un moulin",
+            "un marché",
+            "une tour de guet",
+            "un pont couvert",
+            "une carrière",
+            "un sanctuaire",
+            "un entrepôt",
+            "une ferme isolée",
+            "un port",
+            "une bibliothèque",
+            "un cimetière",
+            "une mine",
+            "un relais de voyageurs",
+            "une serre",
+            "un manoir",
+            "un atelier",
+            "une caverne",
+            "un poste frontière",
+            "des ruines"
+          ]
+        },
+        {
+          "name": "Ambiance",
+          "entries": [
+            "silence pesant",
+            "agitation fébrile",
+            "odeur de fumée",
+            "lumière rare",
+            "chaleur étouffante",
+            "froid humide",
+            "air de fête",
+            "méfiance générale",
+            "abandon récent",
+            "ordre impeccable",
+            "désordre complet",
+            "brouillard tenace",
+            "vacarme continu",
+            "calme trompeur",
+            "parfum de résine",
+            "vent qui siffle",
+            "pénurie visible",
+            "opulence affichée",
+            "impression d’être observé",
+            "tristesse diffuse"
+          ]
+        },
+        {
+          "name": "Particularité",
+          "entries": [
+            "une porte que personne n’ouvre",
+            "des traces fraîches au sol",
+            "une inscription effacée",
+            "un passage dissimulé",
+            "un animal qui ne devrait pas être là",
+            "une pièce encore meublée",
+            "un puits bouché",
+            "des marques de lutte",
+            "une cloche qui sonne seule",
+            "un registre ouvert",
+            "une réserve intacte",
+            "un symbole répété partout",
+            "une fenêtre murée",
+            "un feu encore tiède",
+            "un guetteur immobile",
+            "des portraits retournés",
+            "une échelle retirée",
+            "une eau anormalement claire",
+            "un accès condamné depuis peu",
+            "une offrande récente"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "name": "Accroche",
+      "columns": [
+        {
+          "name": "Qui demande",
+          "entries": [
+            "une veuve",
+            "un enfant",
+            "un notable inquiet",
+            "une guilde",
+            "un vieil ami",
+            "un inconnu blessé",
+            "une capitaine sans équipage",
+            "un prêtre",
+            "une marchande ruinée",
+            "un ancien ennemi",
+            "une messagère essoufflée",
+            "un village entier",
+            "une savante",
+            "un prisonnier",
+            "un héritier",
+            "une garde en civil",
+            "un fermier",
+            "une personne masquée",
+            "un tribunal",
+            "une mourante"
+          ]
+        },
+        {
+          "name": "La demande",
+          "entries": [
+            "retrouver une personne disparue",
+            "escorter un convoi",
+            "récupérer un objet volé",
+            "porter un message sans le lire",
+            "enquêter sur une mort",
+            "garder un lieu toute une nuit",
+            "négocier une trêve",
+            "cartographier un secteur",
+            "faire sortir quelqu’un discrètement",
+            "chasser une bête",
+            "authentifier un document",
+            "ramener un remède",
+            "témoigner en justice",
+            "saboter un projet",
+            "protéger un témoin",
+            "percer un code",
+            "réclamer une dette",
+            "retrouver une source d’eau",
+            "ouvrir une chambre scellée",
+            "rétablir une réputation"
+          ]
+        },
+        {
+          "name": "Le problème",
+          "entries": [
+            "le temps est compté",
+            "quelqu’un d’autre est déjà sur l’affaire",
+            "la récompense n’existe pas",
+            "les autorités l’interdisent",
+            "la personne qui demande ment",
+            "le chemin habituel est coupé",
+            "un proche est impliqué",
+            "il faut agir sans être vu",
+            "personne ne veut parler",
+            "le prix à payer est élevé",
+            "une tempête approche",
+            "deux camps réclament le même service",
+            "la cible n’est pas consentante",
+            "une preuve a disparu",
+            "un serment s’y oppose",
+            "le lieu est réputé maudit",
+            "les fonds manquent",
+            "il faut un guide introuvable",
+            "une erreur serait irréparable",
+            "tout s’est déjà produit une fois"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twist",
+      "name": "Rebondissement",
+      "columns": [
+        {
+          "name": "Rebondissement",
+          "entries": [
+            "Un allié ment depuis le début",
+            "L’adversaire avait une bonne raison",
+            "Ce qu’on cherche a déjà été déplacé",
+            "Une personne tenue pour morte reparaît",
+            "Le commanditaire change d’avis",
+            "Les deux affaires n’en font qu’une",
+            "Une aide arrive d’où on ne l’attendait pas",
+            "Le lieu sûr ne l’est plus",
+            "Quelqu’un vous prend pour une autre personne",
+            "Une ancienne décision a des conséquences",
+            "L’objet précieux est une copie",
+            "Le temps disponible est réduit de moitié",
+            "Un témoin accepte enfin de parler",
+            "La loi vient de changer",
+            "Un accident isole le groupe",
+            "La victime est la coupable",
+            "Un marché est proposé par l’adversaire",
+            "Une ressource essentielle vient à manquer",
+            "La rumeur vous précède",
+            "Un proche demande de tout abandonner",
+            "Un troisième camp entre en scène",
+            "La carte ou le plan est faux",
+            "Une promesse faite à la légère est réclamée",
+            "Le danger principal était ailleurs",
+            "Quelqu’un a tout observé depuis le début",
+            "La récompense devient un fardeau",
+            "Un message arrive trop tard",
+            "L’ennemi a besoin de votre aide",
+            "Une blessure ou une fatigue se rappelle à vous",
+            "La foule prend parti",
+            "Un document contredit la version admise",
+            "Une trahison est évitée de justesse",
+            "Le guide ne connaît pas le chemin",
+            "Ce qui semblait fini recommence",
+            "Un objet anodin prend de l’importance",
+            "Une ancienne connaissance réclame justice",
+            "Le prix a augmenté",
+            "Quelqu’un d’autre est accusé à votre place",
+            "Le silence des autres cache une entente",
+            "La sortie prévue est gardée"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -34,6 +34,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     suggestWords: vi.fn(),
     drawFromScene: vi.fn(),
     sceneKinds: [],
+    generators: [],
+    runGenerator: vi.fn(),
     closeTab: vi.fn(),
     cycleTab: vi.fn(),
     undo: vi.fn(),
@@ -139,6 +141,24 @@ describe('scene commands', () => {
     expect(command!.title).toBe('Tirer un personnage');
     command!.run();
     expect(current.drawFromScene).toHaveBeenCalledWith('character');
+  });
+});
+
+describe('generator commands', () => {
+  it('runs each generator, naming the pack of the imported ones', () => {
+    const current = context({
+      generators: [
+        { packId: 'tome-generators', id: 'npc', name: 'PNJ' },
+        { packId: 'mine', id: 'npc', name: 'PNJ', pack: 'Mes PNJ' }
+      ]
+    });
+    const commands = buildCommands(current).filter(({ id }) => id.startsWith('generator:'));
+    expect(commands.map(({ title }) => title)).toEqual([
+      'Générer\u00a0: PNJ',
+      'Générer\u00a0: PNJ (Mes PNJ)'
+    ]);
+    commands[1]!.run();
+    expect(current.runGenerator).toHaveBeenCalledWith('mine', 'npc');
   });
 });
 

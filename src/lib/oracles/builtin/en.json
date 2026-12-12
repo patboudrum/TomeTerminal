@@ -1,0 +1,329 @@
+{
+  "format": 1,
+  "id": "tome-generators",
+  "name": "Core generators",
+  "language": "en",
+  "author": "Tome & Terminal",
+  "license": "GPL-3.0-or-later",
+  "generators": [
+    {
+      "id": "npc",
+      "name": "NPC",
+      "columns": [
+        {
+          "name": "Role",
+          "entries": [
+            "innkeeper",
+            "guide",
+            "traveling trader",
+            "guard",
+            "doctor",
+            "scribe",
+            "farmer",
+            "craftswoman",
+            "priest",
+            "smuggler",
+            "messenger",
+            "captain",
+            "archivist",
+            "mercenary",
+            "beggar",
+            "local dignitary",
+            "fisherwoman",
+            "smith",
+            "student",
+            "gravedigger"
+          ]
+        },
+        {
+          "name": "Trait",
+          "entries": [
+            "kind",
+            "austere",
+            "talkative",
+            "brave",
+            "calm",
+            "greedy",
+            "absent-minded",
+            "funny",
+            "feverish",
+            "honest",
+            "hostile",
+            "humble",
+            "methodical",
+            "skeptical",
+            "naive",
+            "practical",
+            "romantic",
+            "stern",
+            "shy",
+            "snobbish"
+          ]
+        },
+        {
+          "name": "Wants",
+          "entries": [
+            "to avenge someone close",
+            "to repay a debt",
+            "to leave the region",
+            "to find a missing person",
+            "to earn the respect of their own",
+            "to get rich",
+            "to protect their family",
+            "to learn the truth",
+            "to make up for an old wrong",
+            "to take a rival’s place",
+            "to live in peace",
+            "to recover a lost object",
+            "to be recognized at last",
+            "to prevent a disaster",
+            "to keep a promise",
+            "to learn forbidden knowledge",
+            "to be forgiven",
+            "to see the world",
+            "to save their business",
+            "to get someone released"
+          ]
+        },
+        {
+          "name": "Hides",
+          "entries": [
+            "a former identity",
+            "a huge debt",
+            "a tie to the authorities",
+            "a worsening wound",
+            "an unpunished crime",
+            "an incomplete map",
+            "a secret affair",
+            "an unusual gift",
+            "a letter never delivered",
+            "a great fear",
+            "a modest hoard",
+            "allegiance to a closed group",
+            "kinship with an enemy",
+            "a promise that cannot be kept",
+            "a lie about their trade",
+            "vital testimony",
+            "an illness",
+            "an old complicity",
+            "a key nobody knows about",
+            "a lingering regret"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location",
+      "name": "Location",
+      "columns": [
+        {
+          "name": "Type",
+          "entries": [
+            "an inn",
+            "a mill",
+            "a market",
+            "a watchtower",
+            "a covered bridge",
+            "a quarry",
+            "a shrine",
+            "a warehouse",
+            "a lonely farm",
+            "a harbor",
+            "a library",
+            "a cemetery",
+            "a mine",
+            "a coaching post",
+            "a greenhouse",
+            "a manor",
+            "a workshop",
+            "a cave",
+            "a border post",
+            "some ruins"
+          ]
+        },
+        {
+          "name": "Mood",
+          "entries": [
+            "heavy silence",
+            "feverish bustle",
+            "a smell of smoke",
+            "scarce light",
+            "stifling heat",
+            "damp cold",
+            "a festive air",
+            "general distrust",
+            "recent desertion",
+            "spotless order",
+            "utter disorder",
+            "clinging fog",
+            "unceasing din",
+            "deceptive calm",
+            "a scent of resin",
+            "whistling wind",
+            "visible shortage",
+            "flaunted wealth",
+            "a sense of being watched",
+            "a diffuse sadness"
+          ]
+        },
+        {
+          "name": "Feature",
+          "entries": [
+            "a door nobody opens",
+            "fresh tracks on the ground",
+            "a half-erased inscription",
+            "a hidden passage",
+            "an animal that should not be there",
+            "a room still furnished",
+            "a blocked well",
+            "signs of a struggle",
+            "a bell that rings by itself",
+            "an open ledger",
+            "an untouched store",
+            "a symbol repeated everywhere",
+            "a bricked-up window",
+            "a fire still warm",
+            "a motionless lookout",
+            "portraits turned to the wall",
+            "a ladder taken away",
+            "unnaturally clear water",
+            "an entrance recently sealed",
+            "a recent offering"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "name": "Hook",
+      "columns": [
+        {
+          "name": "Who asks",
+          "entries": [
+            "a widow",
+            "a child",
+            "a worried dignitary",
+            "a guild",
+            "an old friend",
+            "a wounded stranger",
+            "a captain without a crew",
+            "a priest",
+            "a ruined trader",
+            "a former enemy",
+            "a breathless messenger",
+            "a whole village",
+            "a scholar",
+            "a prisoner",
+            "an heir",
+            "an off-duty guard",
+            "a farmer",
+            "a masked person",
+            "a court",
+            "a dying woman"
+          ]
+        },
+        {
+          "name": "The request",
+          "entries": [
+            "find a missing person",
+            "escort a convoy",
+            "recover a stolen object",
+            "carry a message without reading it",
+            "investigate a death",
+            "guard a place for a night",
+            "negotiate a truce",
+            "map an area",
+            "smuggle someone out",
+            "hunt a beast",
+            "authenticate a document",
+            "bring back a remedy",
+            "testify in court",
+            "sabotage a project",
+            "protect a witness",
+            "break a code",
+            "collect a debt",
+            "find a water source",
+            "open a sealed chamber",
+            "restore a reputation"
+          ]
+        },
+        {
+          "name": "The catch",
+          "entries": [
+            "time is running out",
+            "someone else is already on it",
+            "there is no reward",
+            "the authorities forbid it",
+            "whoever is asking is lying",
+            "the usual road is cut off",
+            "someone close is involved",
+            "it must be done unseen",
+            "nobody will talk",
+            "the price is high",
+            "a storm is coming",
+            "two sides want the same service",
+            "the target is unwilling",
+            "a piece of evidence has vanished",
+            "an oath stands in the way",
+            "the place is said to be cursed",
+            "there is no money for it",
+            "the only guide cannot be found",
+            "a mistake could not be undone",
+            "all this has happened once before"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twist",
+      "name": "Twist",
+      "columns": [
+        {
+          "name": "Twist",
+          "entries": [
+            "An ally has been lying from the start",
+            "The opponent had a good reason",
+            "What is sought has already been moved",
+            "Someone presumed dead returns",
+            "The patron changes their mind",
+            "The two matters are one and the same",
+            "Help arrives from an unexpected quarter",
+            "The safe place is no longer safe",
+            "Someone mistakes you for another",
+            "A past choice comes due",
+            "The precious object is a copy",
+            "The time available is cut in half",
+            "A witness finally agrees to talk",
+            "The law has just changed",
+            "An accident cuts you off",
+            "The victim is the culprit",
+            "The opponent offers a deal",
+            "A vital resource runs out",
+            "Word of you travels ahead",
+            "Someone dear asks you to give it all up",
+            "A third side enters the scene",
+            "The map or plan is wrong",
+            "A promise lightly made is called in",
+            "The real danger lay elsewhere",
+            "Someone has watched everything from the start",
+            "The reward turns into a burden",
+            "A message arrives too late",
+            "The enemy needs your help",
+            "A wound or weariness catches up with you",
+            "The crowd takes sides",
+            "A document contradicts the accepted account",
+            "A betrayal is narrowly avoided",
+            "The guide does not know the way",
+            "What seemed over starts again",
+            "A trivial object turns out to matter",
+            "An old acquaintance demands justice",
+            "The price has gone up",
+            "Someone else is blamed in your stead",
+            "The others’ silence hides an agreement",
+            "The planned way out is watched"
+          ]
+        }
+      ]
+    }
+  ]
+}

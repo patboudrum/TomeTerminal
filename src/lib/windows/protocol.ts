@@ -6,6 +6,7 @@ import type { Page, Roll } from '$lib/dice/history/store';
 import type { Macro, MacroDraft } from '$lib/dice/macros/store';
 import type { Description, Notice } from '$lib/history/undo.svelte';
 import type { Page as OraclePage } from '$lib/oracles/history/store';
+import type { OraclePack } from '$lib/oracles/pack';
 import type { SceneDraft } from '$lib/oracles/scene/store';
 import type { OracleEntry, SceneItem } from '$lib/oracles/types';
 import type { SettingsWarning } from '$lib/settings/preferences.svelte';
@@ -55,6 +56,8 @@ export interface Operations {
   'scene.save': SceneDraft;
   'scene.toggle': string;
   'scene.delete': string;
+  'packs.save': OraclePack;
+  'packs.delete': string;
   smoke: undefined;
 }
 
@@ -79,6 +82,8 @@ export interface Snapshot {
   readonly oracleFailed: boolean;
   readonly scene: readonly SceneItem[] | null;
   readonly sceneFailed: boolean;
+  readonly packs: readonly OraclePack[] | null;
+  readonly packsFailed: boolean;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

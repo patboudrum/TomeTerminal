@@ -4,7 +4,8 @@ import { migrate } from '$lib/storage/migrations';
 import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { KINDS } from '$lib/trash/kinds';
 import { createTrash } from '$lib/trash/trash';
-import { consult, drawFocus, inspire } from '../entry';
+import { builtinPack } from '../builtin';
+import { consult, drawFocus, generate, inspire } from '../entry';
 import type { OracleEntry } from '../types';
 import { createOracleStore, ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from './store';
 
@@ -39,10 +40,11 @@ describe('oracle history', () => {
         consult('b', 'likely', 'en', () => 22)
       ),
       made(1, inspire('', 'traitSubject', 'fr-CA')),
-      made(0, drawFocus('', 'thread', [scene])!)
+      made(0, drawFocus('', 'thread', [scene])!),
+      made(-1, generate('', builtinPack('en'), builtinPack('en').generators[0]!))
     ];
     for (const entry of entries) await store.add(entry);
-    expect(await store.page(10)).toEqual({ entries, total: 4 });
+    expect(await store.page(10)).toEqual({ entries, total: 5 });
   });
 
   it('lists the latest first, counts those not shown, and records an entry once', async () => {
@@ -58,6 +60,7 @@ describe('oracle history', () => {
     const good = consult('', 'even', 'en', () => 40);
     const words = inspire('', 'actionTheme', 'en');
     const drawn = drawFocus('', 'thread', [scene])!;
+    const made = generate('', builtinPack('en'), builtinPack('en').generators[3]!);
     const damaged = [
       'not JSON',
       'null',
@@ -69,7 +72,9 @@ describe('oracle history', () => {
       JSON.stringify({ ...words, meaning: { ...words.meaning, draws: [{ roll: 1 }] } }),
       JSON.stringify({ ...good, answer: { ...good.answer, tension: { level: 2 } } }),
       JSON.stringify({ ...drawn, focus: { ...drawn.focus, kind: 'faction' } }),
-      JSON.stringify({ ...drawn, focus: { ...drawn.focus, name: 3 } })
+      JSON.stringify({ ...drawn, focus: { ...drawn.focus, name: 3 } }),
+      JSON.stringify({ ...made, generated: { ...made.generated, parts: [] } }),
+      JSON.stringify({ ...made, generated: { ...made.generated, parts: [{ name: 'a' }] } })
     ];
     await db.batch(
       damaged.map((entry, index) => ({

@@ -18,6 +18,7 @@
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { mirrorOracleHistory } from '$lib/oracles/history/service.svelte';
+  import { mirrorPacks } from '$lib/oracles/packs/service.svelte';
   import { mirrorScene } from '$lib/oracles/scene/service.svelte';
   import type { Likelihood, MeaningOracle, SceneKind } from '$lib/oracles/types';
   import {
@@ -25,6 +26,7 @@
     drawFromScene,
     drawWords,
     oracleForm,
+    runGenerator,
     showEntry
   } from '$lib/oracles/ui/oracle.svelte';
   import { reportReady } from '$lib/report-ready';
@@ -135,6 +137,7 @@
       consultOracle,
       suggestWords,
       drawFromScene: showSceneDraw,
+      runGenerator: showGenerated,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -173,6 +176,12 @@
   function showSceneDraw(kind: SceneKind) {
     oracleForm.question = '';
     drawFromScene('', kind);
+    openModule('oracles');
+  }
+
+  function showGenerated(packId: string, generatorId: string) {
+    oracleForm.question = '';
+    runGenerator(packId, generatorId);
     openModule('oracles');
   }
 
@@ -215,6 +224,7 @@
     showEntry(snapshot.oracle);
     mirrorOracleHistory(snapshot.oracleHistory, snapshot.oracleFailed);
     mirrorScene(snapshot.scene, snapshot.sceneFailed);
+    mirrorPacks(snapshot.packs, snapshot.packsFailed);
   }
 
   async function startDetached() {

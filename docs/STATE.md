@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 4.3 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 4.4 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -17,7 +17,8 @@ _Dernière mise à jour : 2026-12-12 (phase 4.3 validée)_
 - **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
 - **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main`, non poussée.
 - **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- Prochaine phase : **4.4** (générateurs et packs d'oracles), à commencer au « go ».
+- **Phase 4.4 (générateurs et packs d'oracles) faite, à valider** : branche `feat/4-4-generators`, ni fusionnée ni
+  poussée. Elle termine l'étape 4. Ensuite : 5.1 (campagnes).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -61,6 +62,16 @@ _Dernière mise à jour : 2026-12-12 (phase 4.3 validée)_
   détachée.
 - 4.3 : tension et listes de la scène (ADR-029), `src/lib/oracles/{focus.ts,scene/}`, `ui/SceneList.svelte`,
   migration 6.
+- 4.4 : générateurs et packs (ADR-030), `src/lib/oracles/{pack,builtin}.ts`, `builtin/`, `packs/`,
+  `ui/{GeneratorButtons,PackList}.svelte`, migration 7.
+
+## Vérifié (Fedora, 4.4, 2026-12-12)
+- **Vraie application** : le smoke test enregistre un pack depuis la fenêtre détachée, génère avec, le supprime et le
+  fait revenir par annulation. Bibliothèque au schéma 6 passée au schéma 7 : `library.v6.bak` créé, ancien jet conservé.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, **boîtes de fichier simulées** : les quatre générateurs, export,
+  import, remplacement, six refus, suppression, annulation, rechargement, palette, fenêtre détachée, Parchemin, anglais,
+  420×500. Scénarios 4.2 et 4.3 rejoués : OK. Aucun avertissement Svelte.
+- `pnpm verify` vert (705 tests TS, 22 tests Rust), couverture 100 % des moteurs et du validateur.
 
 ## Vérifié (Fedora, 4.3, 2026-12-12)
 - **Vraie application** : le smoke test ajoute un fil depuis la fenêtre détachée, le supprime et le fait revenir par
@@ -172,6 +183,10 @@ _Dernière mise à jour : 2026-12-12 (phase 4.3 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 4.4 : **les vraies boîtes « Ouvrir » et « Enregistrer » n'ont jamais été ouvertes** pour un pack ; rien essayé à la
+  main, ni sous Windows, ni au lecteur d'écran. Gros packs non mesurés. Les contenus n'ont été éprouvés par personne.
+- 4.4 : un pack s'écrit à la main dans un éditeur de texte (pas d'éditeur dans l'application) ; la page des oracles
+  est longue, et chaque pack importé y ajoute une rangée de boutons.
 - 4.3 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Le dosage de la tension (5 à 25 %)
   n'a pas été éprouvé en jeu.
 - 4.3 : pas de note sur un fil ou un personnage, ni de réordonnancement ; avec beaucoup d'éléments, la page s'allonge

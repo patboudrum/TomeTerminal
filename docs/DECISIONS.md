@@ -313,3 +313,19 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   listes. La consultation garde sa copie du nom.
 - **Portée** : une seule paire de listes et une seule tension pour toute l'application, les campagnes n'arrivant qu'à
   l'étape 5 ; il faudra alors les leur rattacher.
+
+## ADR-030 — Générateurs et packs d'oracles
+- **Pack** : un fichier **JSON** (`format: 1`, `id`, `name`, `language`, `author` et `license` facultatifs,
+  `generators`). Un générateur a un `id`, un nom et 1 à 8 colonnes ; une colonne, un nom et une liste de textes, tous
+  aussi probables. Un dé par colonne, à la taille de la liste. Pour des poids ou des plages, il y a les tables.
+- **Schéma** : validé par `parsePack` (TypeScript, comme les tables), sans dépendance ; le refus nomme le champ fautif.
+  YAML écarté (dépendance). Aucun fichier JSON Schema publié : le validateur fait foi.
+- **Bornes** : 50 générateurs, 1000 textes par colonne de 500 caractères au plus, fichier de 5 Mo (ADR-026).
+- **Intégrés** : PNJ, lieu, accroche, rebondissement, un fichier par langue (`src/lib/oracles/builtin/`), contenu
+  original. Ils ne sont pas dans la base. Leur `id` (`tome-generators`) est réservé ; les exporter donne une copie sous
+  `my-tome-generators`, modèle à modifier puis à importer.
+- **Importés** : table `oracle_packs` (migration 7). Le même `id` **remplace** (annulable) ; suppression par la
+  corbeille. Une restauration échoue, sans rien écraser, si le même `id` a été réimporté depuis.
+- **Attribution** : nom, langue, auteur et licence (« non précisée » sinon) affichés avec chaque pack.
+- **Résultat** : gardé dans l'historique avec sa copie des textes, pour survivre au pack.
+- **Reporté** : éditeur de générateurs ; mots d'inspiration au format pack ; poids.

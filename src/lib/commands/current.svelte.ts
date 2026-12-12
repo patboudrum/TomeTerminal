@@ -13,6 +13,7 @@ import {
   SKINS
 } from '$lib/skins';
 import { getSceneItems } from '$lib/oracles/scene/service.svelte';
+import { getAllPacks } from '$lib/oracles/ui/oracle.svelte';
 import { SCENE_KINDS } from '$lib/oracles/types';
 import { getTables } from '$lib/tables/library/service.svelte';
 import { filterByTags, sortTables } from '$lib/tables/library/view';
@@ -30,6 +31,7 @@ type ShellActions = Pick<
   | 'consultOracle'
   | 'suggestWords'
   | 'drawFromScene'
+  | 'runGenerator'
   | 'closeTab'
   | 'cycleTab'
 >;
@@ -43,6 +45,14 @@ export function currentCommands(shell: ShellActions): Command[] {
     ...shell,
     t,
     macros: getMacros() ?? [],
+    generators: getAllPacks().flatMap((pack, index) =>
+      pack.generators.map(({ id, name }) => ({
+        packId: pack.id,
+        id,
+        name,
+        ...(index > 0 && { pack: pack.name })
+      }))
+    ),
     sceneKinds: SCENE_KINDS.filter((kind) =>
       getSceneItems()?.some((item) => item.kind === kind && item.active)
     ),
