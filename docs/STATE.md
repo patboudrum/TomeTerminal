@@ -1,11 +1,10 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.8)_
+_Dernière mise à jour : 2026-12-12 (étape 1 validée)_
 
 ## Où on en est
-- Étape 0 terminée ; **phases 1.1 à 1.7 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- **Phase 1.8 (fenêtre détachable) réalisée, en attente de validation**, branche `feat/1-8-windows` (commit local, ni
-  fusionnée ni poussée). C'est la dernière phase de l'étape 1.
+- Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
+- Prochaine phase : **2.1 moteur de dés**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -89,5 +88,5 @@ _Dernière mise à jour : 2026-12-12 (phase 1.8)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Après validation de 1.8 (fin de l'étape 1) : fusionner `feat/1-8-windows`, créer `feat/2-1-dice`, annoncer objectif / fichiers / critères / tests,
+3. Au « go » pour la 2.1 : créer `feat/2-1-dice`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».
