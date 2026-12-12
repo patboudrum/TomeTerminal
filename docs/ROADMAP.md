@@ -37,7 +37,7 @@
   - [x] Saisie clavier réelle dans WebKitGTK Wayland (Fedora KDE, agencement `ca`) : accents et touches mortes OK (2026-12-11)
   - [ ] Reste : appel OpenRouter avec une vraie clé (à tester en étape 8)
 - [x] **0.4** Maquettes de l'interface (voir `design/mockups/`) → **choix : mélange recommandé** (base B « Console » + rail d'icônes et mode table de C + ornements de A)
-- [~] **0.5** Échafaudage du dépôt ⛔ **terminé côté code, en attente de ta validation** (branche `chore/0-5-scaffold`, PR #1 ouverte, non fusionnée)
+- [x] **0.5** Échafaudage du dépôt — **validé le 2026-12-11** ; PR #1 fusionnée dans `main`
   - [x] Dépôt Git local, `.gitignore`, licence GPL-3.0 (texte officiel), README, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
   - [x] `CLAUDE.md`, `docs/STATE.md`, `docs/DECISIONS.md`, `docs/CONTENT_LICENSES.md`
   - [x] Structure Tauri 2 + SvelteKit 2 + Svelte 5 ; lint / format / tests (ESLint, Prettier, svelte-check, Vitest, clippy, `cargo test`)
@@ -153,4 +153,5 @@
 | 2026-12-11 | 0.3 | Spike Windows 11 / WebView2 : suite automatique verte et test clavier OK |
 | 2026-12-11 | 0.3 | Test clavier WebKitGTK Wayland (Fedora) : accents et touches mortes OK ; spike 0.3 entièrement validé |
 | 2026-12-11 | 0.4 | Mélange recommandé choisi (B + emprunts C et A) |
-| 2026-12-11 | 0.5 | Échafaudage réalisé ; licence `GPL-3.0-or-later` et identifiant d'app confirmés ; push et PR #1 autorisés ; CI verte ; **en attente de validation finale** |
+| 2026-12-11 | 0.5 | Échafaudage réalisé ; licence `GPL-3.0-or-later` et identifiant d'app confirmés ; push et PR #1 autorisés ; CI verte |
+| 2026-12-11 | 0.5 | **Validée** ; push du dernier commit et fusion de la PR #1 autorisés ; étape 0 terminée |

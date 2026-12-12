@@ -1,11 +1,11 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-11_
+_Dernière mise à jour : 2026-12-11 (fin de l'étape 0)_
 
 ## Où on en est
-- **Étape 0 (cadrage)** : 0.1 à 0.4 validées ; **0.5 (échafaudage) terminée, en attente de ta validation**.
-- Branche de travail : `chore/0-5-scaffold` (base : `main`), poussée avec `main` (accord du 2026-12-11). **PR #1 ouverte, non fusionnée.**
-- Prochaine phase après validation : **1.1 Coquille** (routage, rail d'icônes, onglets, barre d'état).
+- **Étape 0 (cadrage) terminée** : 0.1 à 0.5 validées (2026-12-11). PR #1 fusionnée dans `main`.
+- Branche de travail : `main`. Aucune branche de phase en cours.
+- Prochaine phase : **1.1 Coquille** (routage, rail d'icônes, onglets, barre d'état).
 
 ## Fait (0.5)
 - Dépôt Git local + remote `origin` configuré (non poussé). Licence GPL-3.0 officielle, README, CONTRIBUTING, CODE_OF_CONDUCT.
