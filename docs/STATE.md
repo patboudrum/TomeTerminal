@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 4.2 à valider)_
+_Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -15,8 +15,8 @@ _Dernière mise à jour : 2026-12-12 (phase 4.2 à valider)_
 - **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
 - **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- **Phase 4.2 (écran d'oracle et mots d'inspiration) faite, à valider** : branche `feat/4-2-oracle-ui`, ni fusionnée
-  ni poussée. Ensuite : 4.3 (tension, fils et personnages).
+- **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main`, non poussée.
+- Prochaine phase : **4.3** (tension, fils narratifs et personnages), à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
