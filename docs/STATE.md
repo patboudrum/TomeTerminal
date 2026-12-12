@@ -37,8 +37,8 @@ _Dernière mise à jour : 2026-12-12 (phase 1.5)_
 - À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
 - La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
 - Les onglets ouverts ne sont pas conservés au redémarrage.
-- CI verte sur `main` à `7716bb1` (2026-12-12) ; sous Windows elle ne fait que compiler et ouvrir la fenêtre.
-- **Windows 11** : la CI de l'étape 0 et le spike sur PC réel (2026-12-11) sont OK (voir `spikes/README.md`).
+- **Windows 11** : phases 1.1 à 1.4 essayées sur PC réel et en CI (vertes) le 2026-12-12 ; la CI n'y fait que compiler,
+  ouvrir la fenêtre et exercer le stockage. Spike du 2026-12-11 OK (voir `spikes/README.md`).
 - **Saisie clavier réelle** (accents, touches mortes) : OK sous WebView2 et WebKitGTK Wayland (2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
 
