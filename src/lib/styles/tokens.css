@@ -1,0 +1,24 @@
+/*
+ * Design tokens. Components only use these variables, never literal colours.
+ * Single set for now (fantasy, from mockup B); phase 1.3 turns this into switchable skins.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: #14110c;
+  --panel: #1c1810;
+  --raised: #262016;
+  --fg: #ece1c8;
+  --muted: #a09070;
+  --accent: #d4a43a;
+  --on-accent: #181004;
+  --line: #41351f;
+
+  --radius: 3px;
+  --font-head: Georgia, 'Palatino Linotype', serif;
+  --font-ui: system-ui, 'Segoe UI', sans-serif;
+
+  --rail-width: 3.5rem;
+  --bar-height: 2.375rem;
+  --status-height: 1.5rem;
+}

@@ -51,7 +51,7 @@
 
 > Interface : direction B + emprunts (voir `docs/DECISIONS.md`, ADR-006).
 
-- [ ] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état
+- [~] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état — **réalisée le 2026-12-12, en attente de validation**
 - [ ] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque
 - [ ] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud
 - [ ] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable
