@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "parchment",
+  "name": { "fr-CA": "Parchemin", "en": "Parchment" },
+  "scheme": "light",
+  "colors": {
+    "bg": "#e9dfc8",
+    "panel": "#f6efdc",
+    "raised": "#fffaf0",
+    "fg": "#2c2418",
+    "muted": "#645539",
+    "accent": "#8a2f1c",
+    "onAccent": "#fff7ea",
+    "line": "#cbbb94"
+  },
+  "fonts": {
+    "head": "Georgia, 'Palatino Linotype', serif",
+    "ui": "system-ui, 'Segoe UI', sans-serif"
+  },
+  "radius": "4px",
+  "ornament": "✥"
+}

@@ -1,29 +1,29 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.2)_
+_Dernière mise à jour : 2026-12-12 (phase 1.3)_
 
 ## Où on en est
-- Étape 0 terminée ; **phase 1.1 (coquille) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
-- **Phase 1.2 (i18n) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
-- Phase en cours : **1.3 design tokens + 2 skins**, branche `feat/1-3-tokens`.
+- Étape 0 terminée ; **phases 1.1 et 1.2 validées** (2026-12-12), fusionnées en local dans `main` (non poussé).
+- **Phase 1.3 (tokens et skins) réalisée, en attente de validation**, sur la branche `feat/1-3-tokens` (non fusionnée).
+- Prochaine phase après le « go » : **1.4 stockage** (SQLite par campagne, migrations, réglages JSON, dossier de données).
 
-## Fait (1.1 et 1.2)
+## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
-- i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`, langue du système au démarrage, sélecteur dans la
-  barre d'état, `<html lang>` à jour, `formatDate` / `formatNumber`. Ajouter une langue = ajouter un JSON.
-- `src/lib/styles/tokens.css` : **un seul** jeu de tokens (fantasy).
-- Tests de garde : ni couleur ni texte en dur dans les composants ; mêmes clés et variables dans toutes les langues.
+- i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`, langue du système au démarrage.
+- Skins (ADR-012) : packs JSON validés, **Fantasy médiéval** et **Parchemin**, densité standard / table ; thème, densité
+  et langue se choisissent dans la barre d'état. Ajouter un skin ou une langue = ajouter un JSON.
+- Tests de garde : ni couleur ni texte en dur ; parité des langues ; contraste WCAG AA de chaque skin.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (59 tests TS, 1 test Rust) ; `tauri build --debug` + `--smoke-test` : OK.
-- Version compilée dans un WebKitGTK **hors écran** (900×600) : `fr_FR` → fr-CA, `en_US` et `de_DE` → anglais ; bascule
-  fr/en sans rechargement, onglets conservés ; onglets, fermeture, 404 et tokens clairs forcés.
+- `pnpm verify` vert (84 tests TS, 1 test Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- App Tauri réelle : sonde temporaire prouvant que le skin s'applique sous la CSP (avec contre-test en échec).
+- Version compilée dans un WebKitGTK **hors écran** (900×600 et 1280×800) : 2 skins × 2 densités sans rechargement,
+  onglets conservés, ornements affichés, rien ne déborde.
 
 ## Pas testé / limites
 - Pas de clics ni de frappes réels dans la fenêtre Tauri (événements simulés en JavaScript) ; parcours au clavier et
-  anneau de focus non vérifiés à l'œil ; liste déroulante de langue jamais ouverte ; détection de langue non essayée
-  sous Windows (WebView2).
-- La langue choisie et les onglets ne sont pas conservés au redémarrage (stockage : 1.4) ; 2e skin : 1.3.
+  anneau de focus non vérifiés à l'œil ; listes déroulantes jamais ouvertes ; skins et langue non essayés sous Windows.
+- Thème, densité, langue et onglets ne sont pas conservés au redémarrage (stockage : 1.4).
 - **Windows 11** : la CI de l'étape 0 et le spike sur PC réel (2026-12-11) sont OK (voir `spikes/README.md`).
 - **Saisie clavier réelle** (accents, touches mortes) : OK sous WebView2 et WebKitGTK Wayland (2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
@@ -34,6 +34,8 @@ _Dernière mise à jour : 2026-12-12 (phase 1.2)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).
+- Déplacer les sélecteurs de la barre d'état dans les Réglages (1.5).
 - Onglets identifiés par module ; prévoir des onglets « document » (une fiche, une scène) aux étapes 6 et 7.
 - Réévaluer SvelteKit 3 / TypeScript 7.1 quand ils seront stables (ADR-002).
 - Ajouter un job CI sur conteneur **Fedora** (cible principale) ; `rust-toolchain` épinglée plutôt que `stable`.
@@ -46,5 +48,5 @@ _Dernière mise à jour : 2026-12-12 (phase 1.2)_
 ## Comment reprendre
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app.
-3. Après validation de 1.2 : fusionner `feat/1-2-i18n`, créer `feat/1-3-tokens`, annoncer objectif / fichiers / critères / tests,
+3. Après validation de 1.3 : fusionner `feat/1-3-tokens`, créer `feat/1-4-storage`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

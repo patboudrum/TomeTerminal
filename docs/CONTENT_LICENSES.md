@@ -7,6 +7,7 @@
 |---|---|---|---|---|
 | Icône d'application provisoire | `design/app-icon-placeholder.png`, `src-tauri/icons/*` | Créée pour le projet (formes simples) | GPL-3.0-or-later | — |
 | Icônes de l'interface | `src/lib/shell/Icon.svelte` | Dessinées pour le projet (tracés SVG) | GPL-3.0-or-later | — |
+| Skins « Fantasy médiéval » et « Parchemin » | `src/lib/skins/packs/*.json` | Créés pour le projet (maquettes 0.4) ; polices du système, ornements Unicode | GPL-3.0-or-later | — |
 
 ## Hors livraison (ne pas distribuer)
 

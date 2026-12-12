@@ -15,5 +15,9 @@
   "status.language": "Language",
   "placeholder.body": "This module is not available yet (planned: {kind, select, phase {phase} other {stage}} {number}).",
   "error.notFound": "Page not found",
-  "error.back": "Back to the dashboard"
+  "error.back": "Back to the dashboard",
+  "status.skin": "Theme",
+  "status.density": "Density",
+  "density.standard": "Standard display",
+  "density.table": "Table mode"
 }

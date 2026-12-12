@@ -15,5 +15,9 @@
   "status.language": "Langue",
   "placeholder.body": "Ce module n’est pas encore disponible (prévu : {kind, select, phase {phase} other {étape}} {number}).",
   "error.notFound": "Page introuvable",
-  "error.back": "Retour au tableau de bord"
+  "error.back": "Retour au tableau de bord",
+  "status.skin": "Thème",
+  "status.density": "Densité",
+  "density.standard": "Affichage standard",
+  "density.table": "Mode table"
 }

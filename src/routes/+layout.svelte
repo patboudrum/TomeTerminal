@@ -13,6 +13,7 @@
   import StatusBar from '$lib/shell/StatusBar.svelte';
   import TabBar from '$lib/shell/TabBar.svelte';
   import { closeTab, INITIAL_TABS, openTab } from '$lib/shell/tabs';
+  import { applyAppearance } from '$lib/skins';
 
   let { children } = $props();
 
@@ -28,6 +29,9 @@
   $effect(() => {
     document.documentElement.lang = getLocale();
   });
+
+  // Re-runs whenever the skin or the density changes.
+  $effect(() => applyAppearance(document.documentElement));
 
   async function close(id: ModuleId) {
     const next = closeTab(tabs, id, active ?? HOME);

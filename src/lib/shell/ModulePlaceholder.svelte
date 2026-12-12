@@ -25,6 +25,14 @@
     font-family: var(--font-head);
   }
 
+  /* Skin ornament, decorative only: empty alternative text for screen readers. */
+  h1::before,
+  h1::after {
+    content: var(--ornament) / '';
+    margin: 0 0.4em;
+    font-size: 0.7em;
+  }
+
   p {
     margin: 0;
     color: var(--muted);

@@ -102,7 +102,7 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 1.75rem;
+    width: var(--close-target);
     padding: 0;
     background: none;
     border: 0;

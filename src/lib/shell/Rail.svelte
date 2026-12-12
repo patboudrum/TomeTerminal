@@ -37,8 +37,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: var(--rail-target);
+    height: var(--rail-target);
     border-radius: var(--radius);
     color: var(--muted);
   }

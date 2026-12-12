@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "fantasy",
+  "name": { "fr-CA": "Fantasy médiéval", "en": "Medieval fantasy" },
+  "scheme": "dark",
+  "colors": {
+    "bg": "#14110c",
+    "panel": "#1c1810",
+    "raised": "#262016",
+    "fg": "#ece1c8",
+    "muted": "#a09070",
+    "accent": "#d4a43a",
+    "onAccent": "#181004",
+    "line": "#41351f"
+  },
+  "fonts": {
+    "head": "Georgia, 'Palatino Linotype', serif",
+    "ui": "system-ui, 'Segoe UI', sans-serif"
+  },
+  "radius": "3px",
+  "ornament": "❦"
+}

@@ -68,3 +68,12 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Conséquences** : les clés sont typées d'après `fr-CA.json` ; la complétude et les variables des autres langues sont
   garanties par les tests, pas par le compilateur. Langue au démarrage : celle du système (`navigator.languages`),
   anglais si elle n'est pas livrée. fr-CA sert de repli pour un message manquant.
+
+## ADR-012 — Format des skins et densité
+- **Décision** : un skin est un fichier JSON (`src/lib/skins/packs/`), `format: 1` : `id`, `name` par langue, `scheme`
+  (clair/sombre), 8 couleurs `#rrggbb`, 2 listes de polices, `radius`, `ornament`. Il est validé strictement avant d'atteindre
+  le CSS (les packs seront importables en 9.2), puis écrit en variables CSS sur la racine.
+- **Validation** : maison, sans dépendance de schéma. Aucune valeur ne peut contenir `url()`, `;` ou de guillemet échappant
+  la chaîne CSS. Le contraste WCAG AA des skins livrés est vérifié par un test.
+- **Densité** (standard / table) : séparée du skin (ADR-006), portée par des tokens CSS et la taille de police racine.
+- **Conséquences** : ombres, textures et couleur secondaire s'ajouteront au format quand un composant s'en servira.
