@@ -3,9 +3,8 @@
 _Dernière mise à jour : 2026-12-12 (phase 1.5)_
 
 ## Où on en est
-- Étape 0 terminée ; **phases 1.1 à 1.4 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- **Phase 1.5 (réglages) réalisée, en attente de validation**, sur la branche `feat/1-5-settings` (non fusionnée).
-- Prochaine phase après le « go » : **1.6 corbeille et annulation** à l'échelle de l'app.
+- Étape 0 terminée ; **phases 1.1 à 1.5 validées** (2026-12-12). 1.1 à 1.4 poussées ; 1.5 fusionnée en local dans `main`.
+- Phase en cours : **1.6 corbeille et annulation**, branche `feat/1-6-trash`.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.

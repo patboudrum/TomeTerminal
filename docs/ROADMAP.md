@@ -55,7 +55,7 @@
 - [x] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque — **validée le 2026-12-12**
 - [x] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud — **validée le 2026-12-12**
 - [x] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable — **validée le 2026-12-12**
-- [~] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données) — **réalisée le 2026-12-12, en attente de validation**
+- [x] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données) — **validée le 2026-12-12**
 - [ ] 1.6 Corbeille et annulation à l'échelle de l'app
 - [ ] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier
 - [ ] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres)
@@ -159,3 +159,5 @@
 | 2026-12-12 | 1.2 | **Validée** (dont le repli en anglais) ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 1.3 | **Validée** (skins Fantasy et Parchemin) ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 1.4 | **Validée** ; fusion dans `main` et push de `main` autorisés |
+| 2026-12-12 | 1.x | Essai des phases 1.1 à 1.4 sous Windows 11 sur PC réel : OK (fins de ligne CRLF corrigées) |
+| 2026-12-12 | 1.5 | **Validée** ; fusionnée en local dans `main` |
