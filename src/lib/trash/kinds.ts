@@ -1,4 +1,5 @@
 import { HISTORY_KIND, historyTrashKind } from '$lib/dice/history/store';
+import { MACRO_KIND, macroTrashKind } from '$lib/dice/macros/store';
 import type { MessageKey } from '$lib/i18n';
 import type { TrashKinds } from './trash';
 
@@ -6,10 +7,12 @@ import type { TrashKinds } from './trash';
 export const KINDS: TrashKinds = {
   // Test item of development builds: it lives nowhere but in the trash.
   sample: { remove: () => [], restore: () => [] },
-  [HISTORY_KIND]: historyTrashKind
+  [HISTORY_KIND]: historyTrashKind,
+  [MACRO_KIND]: macroTrashKind
 };
 
 export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   sample: 'trash.kind.sample',
-  [HISTORY_KIND]: 'trash.kind.rolls'
+  [HISTORY_KIND]: 'trash.kind.rolls',
+  [MACRO_KIND]: 'trash.kind.macro'
 };

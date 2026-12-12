@@ -182,3 +182,13 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Ligne illisible** (abîmée, ou écrite par une autre version) : non affichée, mais conservée.
 - **Contexte campagne / scène** : reporté à l'étape 5, faute de campagne et de scène à rattacher. Les jets d'une campagne
   pourront aller dans sa propre base (ADR-004), ce qui décidera des colonnes.
+
+## ADR-021 — Macros et favoris
+- **Décision** : « macro » et « préréglage » sont une seule chose : un nom et une notation (table `macros`, migration 3 de
+  la bibliothèque). Un **favori** est une macro épinglée, affichée en bouton près des dés rapides. La notation est
+  vérifiée à l'enregistrement et gardée telle que saisie.
+- **Palette** : chaque macro est une commande, trouvée par son nom ou sa notation.
+- **Annulation** : création et modification sont annulables ; la suppression passe par la corbeille (ADR-015) ;
+  l'épingle ne l'est pas (le même bouton la retire).
+- **Écartés** : des macros à plusieurs jets successifs (la notation a déjà les groupes) ; le nom de la macro dans
+  l'historique (à ajouter si le besoin se confirme).

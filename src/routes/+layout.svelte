@@ -13,6 +13,7 @@
   import { formatChord, KEYMAP, matches } from '$lib/commands/keymap';
   import Palette from '$lib/commands/Palette.svelte';
   import { mirrorRolls } from '$lib/dice/history/service.svelte';
+  import { mirrorMacros } from '$lib/dice/macros/service.svelte';
   import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
@@ -116,17 +117,19 @@
       active,
       windows,
       openModule,
+      rollNotation,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
   );
 
-  // A notation typed in the palette is rolled from anywhere, and shown in its module.
-  const suggest = (query: string) =>
-    rollCommand(query, t, (notation) => {
-      roll(notation);
-      openModule('dice');
-    });
+  // From the palette, a roll is made from anywhere and shown in its module.
+  function rollNotation(notation: string) {
+    roll(notation);
+    openModule('dice');
+  }
+
+  const suggest = (query: string) => rollCommand(query, t, rollNotation);
 
   function onkeydown(event: KeyboardEvent) {
     if (KEYMAP.palette.some((chord) => matches(chord, event))) {
@@ -159,6 +162,7 @@
     mirrorTrash(snapshot.trash, snapshot.trashFailed);
     showRoll(snapshot.roll);
     mirrorRolls(snapshot.history, snapshot.historyFailed);
+    mirrorMacros(snapshot.macros, snapshot.macrosFailed);
   }
 
   async function startDetached() {

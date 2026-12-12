@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { t } from '$lib/i18n';
   import type { DiceError } from '../errors';
+  import { getMacros } from '../macros/service.svelte';
   import { errorKey } from './present';
   import { getLastRoll, roll } from './roller.svelte';
 
@@ -14,6 +15,8 @@
   let notation = $derived(getLastRoll()?.input ?? '');
   let failure = $state.raw<DiceError | null>(null);
   let field: HTMLInputElement;
+
+  const favorites = $derived(getMacros()?.filter((macro) => macro.favorite) ?? []);
 
   // After each roll, on arrival too, typing replaces the notation and Enter rolls it again.
   // Delayed, so that the field already has the focus and shows the notation that was rolled.
@@ -74,6 +77,22 @@
 
 {@render children()}
 
+{#if favorites.length}
+  <div class="quick favorites" role="group" aria-label={t('dice.favorites')}>
+    {#each favorites as macro (macro.id)}
+      <button
+        type="button"
+        class="button die favorite"
+        aria-label={t('dice.macro.roll', { name: macro.name })}
+        title={macro.notation}
+        onclick={() => quick(macro.notation)}
+      >
+        {macro.name}
+      </button>
+    {/each}
+  </div>
+{/if}
+
 <div class="quick" role="group" aria-label={t('dice.quick')}>
   {#each QUICK as die (die)}
     <button type="button" class="button die" onclick={() => quick(die)}>{die}</button>
@@ -127,6 +146,18 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .favorites {
+    margin-bottom: 0.5rem;
+  }
+
+  .favorite {
+    max-width: 16rem;
+    overflow: hidden;
+    border-color: var(--accent);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .die {

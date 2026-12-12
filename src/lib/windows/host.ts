@@ -8,6 +8,13 @@ import {
   recordRoll,
   showMoreRolls
 } from '$lib/dice/history/service.svelte';
+import {
+  deleteMacro,
+  getMacros,
+  macrosFailed,
+  saveMacro,
+  toggleFavorite
+} from '$lib/dice/macros/service.svelte';
 import { getLastRoll, showRoll } from '$lib/dice/ui/roller.svelte';
 import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
 import { choose, getChoices, getSettingsWarning } from '$lib/settings/preferences.svelte';
@@ -46,7 +53,9 @@ export function takeSnapshot(): Snapshot {
     trashFailed: hasFailed(),
     roll: getLastRoll(),
     history: getHistory(),
-    historyFailed: historyFailed()
+    historyFailed: historyFailed(),
+    macros: getMacros(),
+    macrosFailed: macrosFailed()
   };
 }
 
@@ -88,6 +97,9 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     },
     'dice.more': showMoreRolls,
     'dice.clear': clearRolls,
+    'dice.macro.save': saveMacro,
+    'dice.macro.favorite': toggleFavorite,
+    'dice.macro.delete': deleteMacro,
     smoke: () => smokeCall()
   };
 

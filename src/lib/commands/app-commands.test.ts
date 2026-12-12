@@ -25,7 +25,9 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     animations: true,
     textSizes: [0.9, 1, 1.15],
     textSize: 1,
+    macros: [],
     openModule: vi.fn(),
+    rollNotation: vi.fn(),
     closeTab: vi.fn(),
     cycleTab: vi.fn(),
     undo: vi.fn(),
@@ -91,6 +93,16 @@ describe('buildCommands', () => {
     expect(c.choose).toHaveBeenLastCalledWith({ density: 'standard' });
     run(c, 'animations');
     expect(c.choose).toHaveBeenLastCalledWith({ animations: true });
+  });
+});
+
+describe('macro commands', () => {
+  it('rolls each macro, found by its name or notation', () => {
+    const c = context({ macros: [{ id: 'a', name: 'Fouille', notation: '2d6+3' }] });
+    const command = buildCommands(c).find((item) => item.id === 'macro:a');
+    expect(command?.title).toBe('Lancer « Fouille » (2d6+3)');
+    command?.run();
+    expect(c.rollNotation).toHaveBeenCalledWith('2d6+3');
   });
 });
 

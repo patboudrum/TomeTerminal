@@ -65,7 +65,7 @@
 - [x] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé** — **validée le 2026-12-12**
 - [x] 2.2 Interface de jet — **validée le 2026-12-12**
 - [x] 2.3 Historique (horodatage, détail des dés) — **validée le 2026-12-12** ; contexte campagne/scène reporté en 5.2
-- [ ] 2.4 Macros, préréglages, favoris
+- [~] 2.4 Macros, préréglages, favoris (codée, à valider)
 - [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
 
 ## Étape 3 — Tables aléatoires

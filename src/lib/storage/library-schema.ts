@@ -25,5 +25,17 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
       ) STRICT`,
       'CREATE INDEX rolls_by_date ON rolls (rolled_at)'
     ]
+  },
+  {
+    version: 3,
+    statements: [
+      `CREATE TABLE macros (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        notation TEXT NOT NULL,
+        favorite INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

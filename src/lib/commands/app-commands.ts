@@ -22,6 +22,7 @@ export interface CommandContext {
   readonly animations: boolean;
   readonly textSizes: readonly number[];
   readonly textSize: number;
+  readonly macros: readonly { id: string; name: string; notation: string }[];
   /** Absent outside the desktop app, where there is only one window. */
   readonly windows?: {
     /** True in a window that shows a single module. */
@@ -31,6 +32,7 @@ export interface CommandContext {
     close(): void;
   };
   openModule(id: ModuleId): void;
+  rollNotation(notation: string): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -117,6 +119,14 @@ function navigation(c: CommandContext): Command[] {
   }
   return [...modules, ...tabs];
 }
+
+const macros = (c: CommandContext): Command[] =>
+  c.macros.map(({ id, name, notation }) => ({
+    id: `macro:${id}`,
+    group: 'dice',
+    title: c.t('command.macro', { name, notation }),
+    run: () => c.rollNotation(notation)
+  }));
 
 function edit(c: CommandContext): Command[] {
   const commands: Command[] = [];
@@ -213,5 +223,5 @@ export function rollCommand(
 }
 
 export function buildCommands(context: CommandContext): Command[] {
-  return [...navigation(context), ...edit(context), ...display(context)];
+  return [...navigation(context), ...macros(context), ...edit(context), ...display(context)];
 }

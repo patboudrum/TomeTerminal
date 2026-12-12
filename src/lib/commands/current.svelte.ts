@@ -1,4 +1,5 @@
 /** Feeds `buildCommands` with the live state of the application. */
+import { getMacros } from '$lib/dice/macros/service.svelte';
 import { getNextRedo, getNextUndo, redo, undo } from '$lib/history/undo.svelte';
 import { getLocale, languageName, LOCALES, t } from '$lib/i18n';
 import { choose } from '$lib/settings/preferences.svelte';
@@ -16,7 +17,7 @@ import type { Command } from './command';
 
 type ShellActions = Pick<
   CommandContext,
-  'tabs' | 'active' | 'windows' | 'openModule' | 'closeTab' | 'cycleTab'
+  'tabs' | 'active' | 'windows' | 'openModule' | 'rollNotation' | 'closeTab' | 'cycleTab'
 >;
 
 /** Call from a `$derived`: every piece of state read here is reactive. */
@@ -27,6 +28,7 @@ export function currentCommands(shell: ShellActions): Command[] {
   return buildCommands({
     ...shell,
     t,
+    macros: getMacros() ?? [],
     nextUndo: nextUndo && t(nextUndo.key, nextUndo.values),
     nextRedo: nextRedo && t(nextRedo.key, nextRedo.values),
     skins: SKINS.map((skin) => ({ id: skin.id, name: skinName(skin, locale) })),

@@ -4,7 +4,10 @@
   import { clearRolls, getHistory, showMoreRolls } from '../history/service.svelte';
   import RollDetail from './RollDetail.svelte';
 
-  let { onreroll }: { onreroll: (input: string) => void } = $props();
+  let {
+    onreroll,
+    onsavemacro
+  }: { onreroll: (input: string) => void; onsavemacro: (input: string) => void } = $props();
 
   const history = $derived(getHistory());
 
@@ -55,6 +58,9 @@
               <div class="entry">
                 <button type="button" class="button" onclick={() => onreroll(roll.input)}>
                   {t('dice.history.again')}
+                </button>
+                <button type="button" class="button" onclick={() => onsavemacro(roll.input)}>
+                  {t('dice.history.save')}
                 </button>
                 <RollDetail {roll} />
               </div>

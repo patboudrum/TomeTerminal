@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MacroList from '$lib/dice/ui/MacroList.svelte';
   import NotationHelp from '$lib/dice/ui/NotationHelp.svelte';
   import RollDetail from '$lib/dice/ui/RollDetail.svelte';
   import RollForm from '$lib/dice/ui/RollForm.svelte';
@@ -9,6 +10,7 @@
   import { t } from '$lib/i18n';
 
   let form: RollForm;
+  let macros: MacroList;
 </script>
 
 <div class="page">
@@ -21,8 +23,12 @@
     {/if}
   </RollForm>
   <RollDetail roll={getLastRoll()} />
+  <MacroList bind:this={macros} onroll={(notation) => form.reroll(notation)} />
   <NotationHelp />
-  <RollHistory onreroll={(input) => form.reroll(input)} />
+  <RollHistory
+    onreroll={(input) => form.reroll(input)}
+    onsavemacro={(input) => macros.create(input)}
+  />
 </div>
 
 <style>

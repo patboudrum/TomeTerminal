@@ -1,13 +1,14 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.3 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 2.4 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- En cours : **2.4 macros, préréglages, favoris**.
+- **Phase 2.4 (macros et favoris) codée, à valider**, sur la branche `feat/2-4-macros` (ni fusionnée ni poussée).
+- Prochaine phase : **2.5 animation des dés**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -17,8 +18,8 @@ _Dernière mise à jour : 2026-12-12 (phase 2.3 validée)_
   campagne n'est encore créée (étape 5).
 - Écran Réglages (ADR-014) : thème, taille du texte, densité, animations, langue, dossier de données.
 - Annulation et corbeille (ADR-015) : `library.sqlite`, `src/lib/history/`, `src/lib/trash/`, écran Corbeille, liens dans
-  la barre d'état. Seul contenu supprimable à ce jour : l'historique des jets (2.3) ;
-  `pnpm tauri dev` offre aussi un élément d'essai.
+  la barre d'état. Contenus supprimables : l'historique des jets (2.3) et les
+  macros (2.4) ; `pnpm tauri dev` offre aussi un élément d'essai.
 - Palette Ctrl+K et raccourcis (ADR-016) : `src/lib/commands/`, liste des raccourcis dans Réglages, bouton à droite des
   onglets. Tout nouveau module y déclare ses commandes (`app-commands.ts`).
 - Fenêtres détachées (ADR-017) : `src-tauri/src/windows.rs`, `src/lib/windows/`. **La fenêtre principale détient l'état
@@ -30,8 +31,15 @@ _Dernière mise à jour : 2026-12-12 (phase 2.3 validée)_
   erreurs FR/EN, jet tapé dans Ctrl+K, dernier jet partagé entre fenêtres. Code d'erreur ajouté au moteur : `incomplete`.
 - 2.3 : historique (ADR-020), `src/lib/dice/history/`, migration 2 de la bibliothèque. Contexte campagne / scène reporté
   à l'étape 5.
+- 2.4 : macros et favoris (ADR-021), `src/lib/dice/macros/`, migration 3 de la bibliothèque.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 2.4, **vraie application** : le smoke test enregistre une macro depuis la fenêtre détachée, la supprime et la fait
+  revenir par annulation. Bibliothèque au schéma 2 avec 5 002 jets : passée au schéma 3, `library.v2.bak` créé.
+- 2.4, compositeur virtuel et faux pont Tauri : création, saisie refusée, Échap, épingle, lancement (liste, favori,
+  palette), modification, Ctrl+Z / Ctrl+Y, corbeille, enregistrement depuis l'historique, redémarrage de la page,
+  fenêtre détachée, bibliothèque inaccessible, 2 skins, FR/EN, 150 %.
+- 2.4 : `pnpm verify` vert (349 tests TS, 20 tests Rust).
 - 2.3, **vraie application** : le smoke test enregistre un jet venu de la fenêtre détachée, efface l'historique et le
   fait revenir par annulation. Sur une bibliothèque au schéma 1 créée par la 2.2 : migration en 2, `library.v1.bak`
   créé, corbeille conservée. Avec 5 000 jets ajoutés : tout effacé puis rendu, smoke test entier en 1,3 s.
@@ -71,6 +79,9 @@ _Dernière mise à jour : 2026-12-12 (phase 2.3 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 2.4 : **aucune manipulation à la main**, rien sous Windows / WebView2.
+- 2.4 : ordre des macros imposé (favoris puis alphabétique) ; pas de raccourci clavier dédié aux favoris ; pas
+  d'import ni d'export ; l'historique montre la notation, pas le nom de la macro.
 - 2.3 : **aucune manipulation à la main**, rien sous Windows / WebView2.
 - 2.3 : pas de suppression d'un seul jet, ni de recherche ou de filtre. Un jet fait alors que la bibliothèque est
   inaccessible n'est pas enregistré (l'écran le dit).

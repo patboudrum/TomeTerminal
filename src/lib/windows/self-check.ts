@@ -4,6 +4,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
+import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
@@ -22,6 +23,7 @@ export async function runWindowSelfCheck(): Promise<void> {
     throw new Error('window self-check: the roll of the detached window did not arrive');
   }
   await runHistorySelfCheck();
+  await runMacroSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -35,6 +37,16 @@ async function runHistorySelfCheck(): Promise<void> {
   await until(() => getHistory()?.total === 0, 'the history was not cleared');
   await undo();
   await until(recorded, 'the cleared history did not come back');
+}
+
+/** The macro saved by the detached window is deleted to the trash, and undo brings it back. */
+async function runMacroSelfCheck(): Promise<void> {
+  const saved = () => getMacros()?.find((macro) => macro.name === MARK);
+  await until(() => saved() !== undefined, 'the macro was not saved');
+  await deleteMacro(saved()!.id);
+  await until(() => saved() === undefined, 'the macro was not deleted');
+  await undo();
+  await until(() => saved() !== undefined, 'the deleted macro did not come back');
 }
 
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
@@ -52,6 +64,7 @@ export async function runDetachedSelfCheck(): Promise<void> {
     // Sent before the report below, so the main window has it by then.
     const rejected = roll('2d6');
     if (rejected) throw rejected;
+    await saveMacro({ name: MARK, notation: '1d6' });
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),
