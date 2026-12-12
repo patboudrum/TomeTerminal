@@ -13,5 +13,17 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
         deleted_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 2,
+    statements: [
+      `CREATE TABLE rolls (
+        id TEXT PRIMARY KEY,
+        rolled_at TEXT NOT NULL,
+        input TEXT NOT NULL,
+        result TEXT NOT NULL
+      ) STRICT`,
+      'CREATE INDEX rolls_by_date ON rolls (rolled_at)'
+    ]
   }
 ];

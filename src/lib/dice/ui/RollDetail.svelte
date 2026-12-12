@@ -2,7 +2,7 @@
   import { formatNumber, t } from '$lib/i18n';
   import { LIMITS } from '../types';
   import { face, marks, termNotation, type Mark } from './present';
-  import type { Roll } from './roller.svelte';
+  import type { Roll } from '../history/store';
 
   let { roll }: { roll: Roll | null } = $props();
 

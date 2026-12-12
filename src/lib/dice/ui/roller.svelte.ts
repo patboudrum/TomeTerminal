@@ -4,15 +4,10 @@
  */
 import { isDetached, tellMain } from '$lib/windows/client';
 import { DiceError } from '../errors';
+import { recordRoll } from '../history/service.svelte';
+import { newRoll, type Roll } from '../history/store';
 import { rollDice } from '../roll';
 import type { RollResult } from '../types';
-
-export interface Roll {
-  readonly id: string;
-  /** As typed, so that it can be shown again and rolled again. */
-  readonly input: string;
-  readonly result: RollResult;
-}
 
 let last = $state.raw<Roll | null>(null);
 
@@ -34,8 +29,10 @@ export function roll(input: string): DiceError | null {
     if (error instanceof DiceError) return error;
     throw error;
   }
-  const made: Roll = { id: crypto.randomUUID(), input: input.trim(), result };
+  const made = newRoll(input.trim(), result);
   last = made;
+  // Only the main window writes the history.
   if (isDetached()) void tellMain('dice.roll', made);
+  else void recordRoll(made);
   return null;
 }

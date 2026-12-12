@@ -1,12 +1,13 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 2.3 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- En cours : **2.3 historique**.
+- **Phase 2.3 (historique) codée, à valider**, sur la branche `feat/2-3-history` (ni fusionnée ni poussée).
+- Prochaine phase : **2.4 macros, préréglages, favoris**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -16,7 +17,8 @@ _Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
   campagne n'est encore créée (étape 5).
 - Écran Réglages (ADR-014) : thème, taille du texte, densité, animations, langue, dossier de données.
 - Annulation et corbeille (ADR-015) : `library.sqlite`, `src/lib/history/`, `src/lib/trash/`, écran Corbeille, liens dans
-  la barre d'état. **Aucun module n'a encore de contenu supprimable** ; `pnpm tauri dev` offre un élément d'essai.
+  la barre d'état. Seul contenu supprimable à ce jour : l'historique des jets (2.3) ;
+  `pnpm tauri dev` offre aussi un élément d'essai.
 - Palette Ctrl+K et raccourcis (ADR-016) : `src/lib/commands/`, liste des raccourcis dans Réglages, bouton à droite des
   onglets. Tout nouveau module y déclare ses commandes (`app-commands.ts`).
 - Fenêtres détachées (ADR-017) : `src-tauri/src/windows.rs`, `src/lib/windows/`. **La fenêtre principale détient l'état
@@ -26,8 +28,17 @@ _Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
 - 2.1 : moteur de dés (ADR-018), `src/lib/dice/` (`parseDice`, `rollDice`, `formatDice`).
 - 2.2 : écran Dés (ADR-019), `src/lib/dice/ui/` et `src/routes/dice/` : saisie, dés rapides, total, détail de chaque dé,
   erreurs FR/EN, jet tapé dans Ctrl+K, dernier jet partagé entre fenêtres. Code d'erreur ajouté au moteur : `incomplete`.
+- 2.3 : historique (ADR-020), `src/lib/dice/history/`, migration 2 de la bibliothèque. Contexte campagne / scène reporté
+  à l'étape 5.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 2.3, **vraie application** : le smoke test enregistre un jet venu de la fenêtre détachée, efface l'historique et le
+  fait revenir par annulation. Sur une bibliothèque au schéma 1 créée par la 2.2 : migration en 2, `library.v1.bak`
+  créé, corbeille conservée. Avec 5 000 jets ajoutés : tout effacé puis rendu, smoke test entier en 1,3 s.
+- 2.3, compositeur virtuel et faux pont Tauri (SQL réellement exécuté, mais par le SQLite de Python) : redémarrage de
+  la page, relance, effacement, Ctrl+Z / Ctrl+Y réels, restauration par la corbeille, « Afficher plus », fenêtre
+  détachée, bibliothèque inaccessible, 2 skins, FR/EN, 150 %.
+- 2.3 : `pnpm verify` vert (333 tests TS, 20 tests Rust).
 - 2.2, **vraie application** : le smoke test lance un jet dans la fenêtre détachée et vérifie que la principale le
   reçoit (essai temporaire : il échoue si ce n'est pas le cas).
 - 2.2, WebKitGTK dans un compositeur virtuel (`kwin_wayland --virtual`, fenêtre réellement active), faux pont Tauri,
@@ -60,11 +71,13 @@ _Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 2.3 : **aucune manipulation à la main**, rien sous Windows / WebView2.
+- 2.3 : pas de suppression d'un seul jet, ni de recherche ou de filtre. Un jet fait alors que la bibliothèque est
+  inaccessible n'est pas enregistré (l'écran le dit).
 - 2.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran, rien sous Windows / WebView2.
 - 2.2 : à 420×360 et 150 %, seuls le champ et « Lancer » sont visibles sans défiler ; en mode table à 150 % (900×600),
   les dés rapides dépassent sous le total.
-- 2.2 : le dernier jet est perdu à la fermeture de l'application (historique : 2.3) ; rien ne bouge si un nouveau jet
-  donne le même résultat (animation : 2.5).
+- 2.2 : rien ne bouge si un nouveau jet donne le même résultat (animation : 2.5).
 - **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
 - 1.8 : **aucune manipulation à la main des vraies fenêtres**. Sous Wayland, la mise au premier plan d'une fenêtre
   existante peut être refusée par le gestionnaire : à essayer.
@@ -81,7 +94,6 @@ _Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
 - Essais d'écran : un WebKitGTK **hors écran** n'a jamais le focus (`document.hasFocus()` faux) et fausse la sélection de
   texte ; préférer le compositeur virtuel.
 - À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
-- La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
 - Les onglets ouverts ne sont pas conservés au redémarrage.
 - **Windows 11** : phases 1.1 à 1.4 essayées sur PC réel et en CI (vertes) le 2026-12-12 ; la CI n'y fait que compiler,
   ouvrir la fenêtre et exercer le stockage. Spike du 2026-12-11 OK (voir `spikes/README.md`).
@@ -112,5 +124,7 @@ _Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
+- Après un `pnpm tauri dev`, reconstruire (`pnpm tauri build --debug --no-bundle`) avant `--smoke-test` : le binaire
+  de développement attend le serveur Vite.
 3. Au « go » d'une phase : créer `feat/<étape>-<phase>-<nom>`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

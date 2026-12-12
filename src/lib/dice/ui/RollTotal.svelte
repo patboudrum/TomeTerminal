@@ -1,6 +1,6 @@
 <script lang="ts">
   import { formatNumber, t } from '$lib/i18n';
-  import type { Roll } from './roller.svelte';
+  import type { Roll } from '../history/store';
 
   let { roll }: { roll: Roll | null } = $props();
 </script>

@@ -12,6 +12,7 @@
   import { currentCommands } from '$lib/commands/current.svelte';
   import { formatChord, KEYMAP, matches } from '$lib/commands/keymap';
   import Palette from '$lib/commands/Palette.svelte';
+  import { mirrorRolls } from '$lib/dice/history/service.svelte';
   import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
@@ -157,6 +158,7 @@
     mirrorHistory(snapshot);
     mirrorTrash(snapshot.trash, snapshot.trashFailed);
     showRoll(snapshot.roll);
+    mirrorRolls(snapshot.history, snapshot.historyFailed);
   }
 
   async function startDetached() {

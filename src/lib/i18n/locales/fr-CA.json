@@ -148,5 +148,14 @@
   "command.group.dice": "Dés",
   "command.roll": "Lancer {notation}",
   "dice.none": "Aucun jet pour l’instant.",
-  "dice.error.incomplete": "La notation est incomplète."
+  "dice.error.incomplete": "La notation est incomplète.",
+  "dice.history": "Historique",
+  "dice.history.count": "{count, plural, one {# jet} other {# jets}}",
+  "dice.history.clear": "Effacer l’historique",
+  "dice.history.more": "Afficher plus",
+  "dice.history.again": "Relancer",
+  "dice.history.empty": "Aucun jet enregistré.",
+  "dice.history.unavailable": "Historique indisponible. Vérifier le dossier de données dans les Réglages.",
+  "dice.history.failed": "L’historique n’a pas pu être mis à jour.",
+  "trash.kind.rolls": "Historique des jets"
 }

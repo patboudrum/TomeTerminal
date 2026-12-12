@@ -26,6 +26,12 @@
     return () => clearTimeout(timer);
   });
 
+  /** From elsewhere on the page: the field takes the focus, which scrolls back to the result. */
+  export function reroll(value: string) {
+    failure = roll(value);
+    field.focus();
+  }
+
   function onsubmit(event: SubmitEvent) {
     event.preventDefault();
     failure = roll(notation);

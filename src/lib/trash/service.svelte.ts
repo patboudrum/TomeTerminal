@@ -21,6 +21,13 @@ export function hasFailed(): boolean {
   return failed;
 }
 
+const followers: (() => unknown)[] = [];
+
+/** For the modules whose items come and go with the trash: runs after each of its operations. */
+export function afterTrashRefresh(follower: () => unknown): void {
+  followers.push(follower);
+}
+
 export async function refreshTrash(): Promise<void> {
   if (!isTauri()) return;
   if (isDetached()) return tellMain('trash.refresh');
@@ -30,6 +37,7 @@ export async function refreshTrash(): Promise<void> {
     console.error(error);
     entries = null;
   }
+  followers.forEach((follower) => void follower());
 }
 
 async function attempt(operation: () => Promise<void>): Promise<void> {

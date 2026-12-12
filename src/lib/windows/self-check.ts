@@ -3,6 +3,8 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
+import { undo } from '$lib/history/undo.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
 import { callMain } from './client';
@@ -19,9 +21,20 @@ export async function runWindowSelfCheck(): Promise<void> {
   if (getLastRoll()?.result.notation !== '2d6') {
     throw new Error('window self-check: the roll of the detached window did not arrive');
   }
+  await runHistorySelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
+}
+
+/** The roll above was recorded; clearing it goes to the trash, and undo brings it back. */
+async function runHistorySelfCheck(): Promise<void> {
+  const recorded = () => getHistory()?.rolls.some((entry) => entry.result.notation === '2d6');
+  await until(recorded, 'the roll was not recorded');
+  await clearRolls();
+  await until(() => getHistory()?.total === 0, 'the history was not cleared');
+  await undo();
+  await until(recorded, 'the cleared history did not come back');
 }
 
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {

@@ -173,3 +173,12 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   dans le module Dés, ouvert au besoin.
 - **Lecture sans la couleur** : écarté, relancé, explosion et réussite diffèrent par le trait, le barré ou le fond, avec
   une légende et un texte pour les lecteurs d'écran.
+
+## ADR-020 — Historique des jets
+- **Décision** : table `rolls` dans `library.sqlite` (migration 2) : horodatage ISO, saisie, résultat complet en JSON.
+  Chaque jet est enregistré par la fenêtre principale (ADR-017). Rien n'est purgé ; l'écran en montre 50 de plus à la fois.
+- **Effacement** : tout l'historique part à la corbeille en une entrée qui contient les lignes (ADR-015) : annulable,
+  restaurable, et supprimé pour de bon seulement depuis la corbeille. Les autres fenêtres ne reçoivent pas ce contenu.
+- **Ligne illisible** (abîmée, ou écrite par une autre version) : non affichée, mais conservée.
+- **Contexte campagne / scène** : reporté à l'étape 5, faute de campagne et de scène à rattacher. Les jets d'une campagne
+  pourront aller dans sa propre base (ADR-004), ce qui décidera des colonnes.

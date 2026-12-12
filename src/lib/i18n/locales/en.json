@@ -148,5 +148,14 @@
   "command.group.dice": "Dice",
   "command.roll": "Roll {notation}",
   "dice.none": "No roll yet.",
-  "dice.error.incomplete": "The notation is incomplete."
+  "dice.error.incomplete": "The notation is incomplete.",
+  "dice.history": "History",
+  "dice.history.count": "{count, plural, one {# roll} other {# rolls}}",
+  "dice.history.clear": "Clear history",
+  "dice.history.more": "Show more",
+  "dice.history.again": "Roll again",
+  "dice.history.empty": "No roll recorded.",
+  "dice.history.unavailable": "History unavailable. Check the data folder in Settings.",
+  "dice.history.failed": "The history could not be updated.",
+  "trash.kind.rolls": "Roll history"
 }

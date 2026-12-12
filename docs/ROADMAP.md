@@ -64,7 +64,7 @@
 
 - [x] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé** — **validée le 2026-12-12**
 - [x] 2.2 Interface de jet — **validée le 2026-12-12**
-- [ ] 2.3 Historique (horodatage, détail des dés, contexte campagne/scène)
+- [~] 2.3 Historique (horodatage, détail des dés) — codée, à valider ; contexte campagne/scène reporté en 5.2
 - [ ] 2.4 Macros, préréglages, favoris
 - [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
 
@@ -85,7 +85,7 @@
 ## Étape 5 — Campagnes
 
 - [ ] 5.1 Campagnes et scénarios/chapitres (genre, skin associé, langue, prompt IA)
-- [ ] 5.2 Sessions et scènes
+- [ ] 5.2 Sessions et scènes — dont le contexte campagne/scène des jets (reporté de 2.3)
 - [ ] 5.3 Éléments : personnages, lieux, factions, objets, fils, notes
 - [ ] 5.4 Horloges et jauges de progression
 - [ ] 5.5 Médias : images et cartes, dossier par campagne
