@@ -11,7 +11,7 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 ## ADR-002 — Stack : Tauri 2 + SvelteKit 2 + Svelte 5 + TypeScript 5.9
 - **Contexte** : rendu riche (skins CSS, éditeur Markdown, éditeur de zones PDF), poids léger, Fedora Wayland + Windows.
 - **Décision** : Tauri 2 (Rust) ; frontend SvelteKit en SPA statique. Logique métier en TypeScript pur (sans Tauri) pour garder
-  Electron comme repli. Validé par les spikes (`spikes/README.md`) sur Fedora KDE Wayland ; **Windows non encore testé**.
+  Electron comme repli. Validé par les spikes (`spikes/README.md`) sur Fedora KDE Wayland **et sur Windows 11 / WebView2 (2026-12-11, clavier inclus)**.
 - **Pin** : SvelteKit **2.70** + adapter-static 3 + TypeScript **5.9**, car SvelteKit 3 exige TypeScript ≥ 7.1 (encore en version
   candidate) et `typescript-eslint` n'accepte pas TS ≥ 6.1. À réévaluer quand TS 7.1 sera stable.
 

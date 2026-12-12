@@ -18,8 +18,31 @@ Run on Fedora 44 / KDE Plasma / Wayland, WebKitGTK 2.54.3, Tauri 2.x, pdfjs-dist
 | Ollama | detect 3 ms, list models, streaming + cancel OK (cold model load ~5 s) |
 | OpenRouter | reachable (466 models listed), 401 path OK. NOT tested with a real key |
 
-Not tested: Windows/WebView2, real keyboard typing (dead keys / compose in WebKitGTK Wayland),
+Not tested: real keyboard typing (dead keys / compose) in WebKitGTK Wayland,
 drag/resize of zones, Flatpak packaging, memory under repeated page changes (docs were not destroyed in the spike).
+
+### Windows 11 / WebView2 (2026-12-11) — PASSES
+
+Run on Windows 11 Pro, WebView2 (Chromium/Edge 158), Tauri 2.13, Node 24, Rust 1.98 (`stable-x86_64-pc-windows-msvc`), debug build.
+Automatic suite: all green. Raw output: `out/report.json` (git-ignored).
+
+| Area | Result |
+|---|---|
+| pdf.js render in Tauri/WebView2 | OK on 3 sheets; page 1 renders in 42 ms (5e), 88 ms (CPR), 350 ms (2024, 16 MB) |
+| AcroForm widgets → starting zones | OK: 106 (5e, page 1) / 289 (CPR, page 1); 2024 sheet has no form → manual zones |
+| Typed values with accents (`Élodie Gagné`, number, checkbox) | OK, read back identically |
+| Export overlay with pdf-lib | OK on all 3 (193–290 ms for 5e/CPR, 82 ms for 2024); 0 widgets left in the exported file |
+| CSP restrictive (worker blob:) | pdf.js worker OK |
+| Detached 2nd window | OK |
+| Keychain (keyring 4.2, Windows Credential Manager) | OK set/get/delete round trip, 4 ms |
+| OpenRouter | reachable (466 models listed), 401 path OK. NOT tested with a real key |
+| Ollama | not installed/running on the test machine (`localhost:11434` unreachable): not tested |
+| **Real keyboard typing (interactive “Test clavier”)** | **OK** — accents and dead keys typed correctly in the keyboard-test box (reported by the tester, not part of `report.json`) |
+
+Windows-specific notes:
+- `src-tauri/icons/icon.ico` is required by `tauri-build` on Windows (committed; generated from `icon.png` with `npx tauri icon`).
+- `src/assets/NotoSans-Regular.ttf` is imported at build time, so it must exist before `npx tauri build` (Arial copied from `C:\Windows\Fonts` is enough for a test).
+- Vite warns `IMPORT_IS_UNDEFINED` for `fk.default` (fontkit browser build); the `?? fk` fallback works, export is unaffected.
 
 ## Rejouer le spike Tauri (Linux ou Windows)
 

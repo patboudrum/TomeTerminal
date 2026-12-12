@@ -15,9 +15,9 @@ _Dernière mise à jour : 2026-12-11_
 - CI GitHub Actions (`.github/workflows/ci.yml`) : **premier run vert** (PR #1) : qualité (Linux) ; build + fenêtre sur Linux (xvfb) et sur **Windows** (`SMOKE_OK` dans les deux logs).
 
 ## Pas testé / limites
-- **Windows 11** : la CI prouve que l'app compile, ouvre sa fenêtre (WebView2) et que l'IPC répond. **Non testé** : pdf.js et export PDF sous WebView2, trousseau Windows, ton PC réel.
-- **Saisie clavier réelle** fr-CA (touches mortes, composition) dans WebKitGTK Wayland et WebView2 : non testée (voir `spikes/README.md`).
-- OpenRouter avec une vraie clé : non testé. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
+- **Windows 11** : la CI prouve que l'app compile, ouvre sa fenêtre (WebView2) et que l'IPC répond. **Spike testé sur PC réel le 2026-12-11 : OK** (pdf.js, zones AcroForm, export PDF incrusté, fenêtre détachée, CSP, trousseau Windows ; voir `spikes/README.md`).
+- **Saisie clavier réelle** (accents, touches mortes) sous **WebView2 / Windows : OK** (2026-12-11). Reste à tester dans **WebKitGTK Wayland** (Fedora).
+- OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
 
 ## Problèmes connus
 - CI : avertissement GitHub « Node.js 20 is deprecated » sur `checkout@v4`, `setup-node@v4`, `pnpm/action-setup@v4` (tournent de force sur Node 24). À mettre à jour quand des versions plus récentes existent.

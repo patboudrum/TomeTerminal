@@ -33,7 +33,8 @@
   - [x] (a) PDF : affichage, zones, saisie, export incrusté (avec et sans AcroForm), sur 3 feuilles réelles
   - [x] (b) Fedora KDE Wayland : rendu, fenêtre détachable, portail de fichiers (`GTK_USE_PORTAL=1`)
   - [x] (c) Trousseau (Secret Service/KWallet), Ollama (détection, streaming, annulation), OpenRouter (accès, erreur 401)
-  - [~] Windows : fenêtre + IPC validés par la CI (0.5). Reste : pdf.js/export PDF et trousseau sous Windows, **saisie clavier réelle** fr-CA (touches mortes), appel OpenRouter avec une vraie clé
+  - [x] Windows 11 / WebView2 : fenêtre + IPC (CI 0.5) ; **spike complet OK sur PC réel (2026-12-11)** : pdf.js, zones, export PDF, trousseau, **saisie clavier réelle** (accents, touches mortes)
+  - [ ] Reste : saisie clavier réelle dans WebKitGTK Wayland (Fedora), appel OpenRouter avec une vraie clé
 - [x] **0.4** Maquettes de l'interface (voir `design/mockups/`) → **choix : mélange recommandé** (base B « Console » + rail d'icônes et mode table de C + ornements de A)
 - [~] **0.5** Échafaudage du dépôt ⛔ **terminé côté code, en attente de ta validation** (branche `chore/0-5-scaffold`, PR #1 ouverte, non fusionnée)
   - [x] Dépôt Git local, `.gitignore`, licence GPL-3.0 (texte officiel), README, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
@@ -101,7 +102,7 @@
 
 ## Étape 7 — Feuilles de personnage PDF (templates)
 
-> Risque réduit par le spike 0.3 : l'étape reste à sa place. Si le test Windows échoue, on la reconsidère.
+> Risque réduit par le spike 0.3 : l'étape reste à sa place. Le test Windows a réussi (2026-12-11) : pas de reconsidération nécessaire.
 
 - [ ] 7.1 Import et affichage du PDF (multi-pages, zoom, libération mémoire, empreinte et nombre de pages)
 - [ ] 7.2 Modèle de données : templates versionnés, zones, variables, bibliothèque de templates
@@ -148,5 +149,6 @@
 | 2026-12-11 | 0.1 | Réponses reçues (IA b, fr-CA, GPL-3.0, etc.) |
 | 2026-12-11 | 0.2 | Stack A (Tauri 2 + Svelte 5) ; versions de template acceptées |
 | 2026-12-11 | 0.3 | Spikes lancés ; résultats présentés (Linux OK, Windows et clavier à valider) |
+| 2026-12-11 | 0.3 | Spike Windows 11 / WebView2 : suite automatique verte et test clavier OK (reste le clavier WebKitGTK Wayland) |
 | 2026-12-11 | 0.4 | Mélange recommandé choisi (B + emprunts C et A) |
 | 2026-12-11 | 0.5 | Échafaudage réalisé ; licence `GPL-3.0-or-later` et identifiant d'app confirmés ; push et PR #1 autorisés ; CI verte ; **en attente de validation finale** |
