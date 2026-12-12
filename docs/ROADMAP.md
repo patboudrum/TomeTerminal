@@ -66,7 +66,7 @@
 - [x] 2.2 Interface de jet — **validée le 2026-12-12**
 - [x] 2.3 Historique (horodatage, détail des dés) — **validée le 2026-12-12** ; contexte campagne/scène reporté en 5.2
 - [x] 2.4 Macros, préréglages, favoris — **validée le 2026-12-12**
-- [~] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`) (codée, à valider)
+- [x] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`) — **validée le 2026-12-12**
 
 ## Étape 3 — Tables aléatoires
 
@@ -168,3 +168,4 @@
 | 2026-12-12 | 2.2 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 2.3 | **Validée** (report du contexte campagne/scène en 5.2) ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 2.4 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 2.5 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 2 terminée |

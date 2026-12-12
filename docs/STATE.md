@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.5 à valider)_
+_Dernière mise à jour : 2026-12-12 (étape 2 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -8,8 +8,7 @@ _Dernière mise à jour : 2026-12-12 (phase 2.5 à valider)_
 - **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 2.5 (animation des dés) codée, à valider**, sur la branche `feat/2-5-dice-animation` (ni fusionnée ni poussée).
-  C'est la dernière phase de l'étape 2.
+- **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
 - Prochaine phase : **3.1 modèle des tables aléatoires et tirage**, à commencer au « go ».
 
 ## Fait (étape 1)
