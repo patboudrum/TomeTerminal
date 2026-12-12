@@ -4,7 +4,7 @@ import { DiceError } from '$lib/dice/errors';
 import type { MessageKey, MessageValues } from '$lib/i18n';
 import type { TableError, TableErrorCode } from '../errors';
 import type { DraftProblem } from '../library/draft';
-import type { RangeEntry } from '../types';
+import type { DrawResult, RangeEntry } from '../types';
 
 export const rangeLabel = ({ from, to }: Pick<RangeEntry, 'from' | 'to'>): string =>
   from === to ? String(from) : `${from}–${to}`;
@@ -14,7 +14,7 @@ export interface Message {
   readonly values?: MessageValues;
 }
 
-const FIELDS = ['name', 'weight', 'from', 'to', 'text', 'dice'] as const;
+const FIELDS = ['name', 'weight', 'from', 'to', 'text', 'links', 'dice'] as const;
 type Field = (typeof FIELDS)[number];
 const isField = (field: string | undefined): field is Field =>
   FIELDS.some((known) => known === field);
@@ -27,7 +27,8 @@ const CODES: Partial<Record<TableErrorCode, MessageKey>> = {
   tooManyValues: 'tables.error.tooManyValues',
   invalidRange: 'tables.error.invalidRange',
   overlap: 'tables.error.overlap',
-  gap: 'tables.error.gap'
+  gap: 'tables.error.gap',
+  endlessReroll: 'tables.error.endlessReroll'
 };
 
 function tableMessage({ code, field, entry, value, cause }: TableError): Message {
@@ -44,9 +45,29 @@ function tableMessage({ code, field, entry, value, cause }: TableError): Message
 }
 
 export function problemMessage(problem: DraftProblem): Message {
-  return problem.kind === 'table'
-    ? tableMessage(problem.error)
-    : { key: `tables.error.${problem.kind}` };
+  if (problem.kind === 'table') return tableMessage(problem.error);
+  if (problem.kind === 'loop') {
+    return { key: 'tables.error.loop', values: { path: problem.path.join(' → ') } };
+  }
+  return { key: `tables.error.${problem.kind}` };
+}
+
+/** Places of the entries of a table that a draw picked, links included. */
+export function drawnEntries(
+  results: readonly DrawResult[],
+  tableId: string,
+  texts: readonly string[]
+): Set<number> {
+  const found = new Set<number>();
+  const visit = (result: DrawResult) => {
+    // Marked only while the entry drawn is still the one at that place.
+    if (result.tableId === tableId && texts[result.entry] === result.text) {
+      found.add(result.entry);
+    }
+    for (const item of result.followed) if (item.kind === 'drawn') visit(item.result);
+  };
+  results.forEach(visit);
+  return found;
 }
 
 /** The `data-field` of the form to put right, when there is one. */

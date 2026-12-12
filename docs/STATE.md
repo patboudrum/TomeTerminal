@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.2 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 3.3 codée, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -11,7 +11,9 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 validée)_
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- Prochaine phase : **3.3 sous-tables et renvois**, à commencer au « go ».
+- **Phase 3.3 (renvois et lancers multiples) codée, à valider**, sur la branche `feat/3-3-table-links` (ni fusionnée ni
+  poussée).
+- Prochaine phase : **3.4 import / export**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -38,11 +40,19 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 validée)_
 - 2.5 : animation d'un nouveau jet (ADR-022).
 
 ## Fait (étape 3)
+- 3.3 : renvois entre tables et lancers multiples (ADR-025), `src/lib/tables/{links,draw}.ts`, `ui/LinkEditor.svelte`.
 - 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`).
 - 3.2 : écran Tables (ADR-024), `src/lib/tables/library/`, `src/lib/tables/ui/`, `src/routes/tables/`, migration 4 :
   création, modification, duplication, corbeille, dossiers, étiquettes, favoris, recherche, tirage (écran et Ctrl+K).
 - Retours d'essai à la main (2026-12-12) : filtre par cases à cocher sur les étiquettes, conservé dans les réglages ; une
   table filtrée n'est plus montrée à droite de la liste.
+
+## Vérifié (Fedora, 3.3, 2026-12-12)
+- **Vraie application** : smoke test OK (un tirage simple ; il n'exerce pas les renvois).
+- WebKitGTK sous compositeur virtuel, faux pont Tauri : saisie et affichage des renvois, arbre de résultats, 1 à 20
+  tirages, relance, boucle refusée, table supprimée puis rétablie, duplication, rechargement, fenêtre détachée, Parchemin,
+  420×500. Aucun avertissement Svelte avec le serveur de développement. Scénarios de la 3.2 rejoués : OK.
+- `pnpm verify` vert (522 tests TS, 20 tests Rust), couverture 100 % des moteurs.
 
 ## Vérifié (Fedora, 3.2, 2026-12-12)
 - **Vraie application** : le smoke test enregistre une table depuis la fenêtre détachée, tire dessus, la supprime et la
@@ -116,6 +126,9 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 3.3 : **rien essayé à la main**, ni sous Windows, ni au lecteur d'écran. Écran essayé en français seulement.
+- 3.3 : un long résultat pousse la table vers le bas, et le bouton « Tirer » avec elle. La table ne dit pas quelles autres
+  renvoient vers elle (utile avant de la supprimer).
 - 3.2 : suppression, annulation, édition et fenêtre détachée non essayées à la main ; aucun lecteur d'écran ; écran non
   essayé sous Windows.
 - 3.2 : fermer l'application perd sans avertir une table en cours de saisie. Détacher ou rattacher le module ne transporte

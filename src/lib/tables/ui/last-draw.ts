@@ -1,15 +1,15 @@
 import type { DrawResult } from '../types';
 
-/** A draw as the application shows it. */
+/** Draws asked for at once from one table, as the application shows them. */
 export interface LastDraw {
   readonly id: string;
   /** ISO 8601. */
   readonly drawnAt: string;
-  readonly result: DrawResult;
+  readonly results: readonly DrawResult[];
 }
 
-export const newDraw = (result: DrawResult): LastDraw => ({
+export const newDraw = (results: readonly DrawResult[]): LastDraw => ({
   id: crypto.randomUUID(),
   drawnAt: new Date().toISOString(),
-  result
+  results
 });

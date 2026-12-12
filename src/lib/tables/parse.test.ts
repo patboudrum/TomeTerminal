@@ -177,3 +177,59 @@ describe('parseTable', () => {
     );
   });
 });
+
+describe('parseTable links', () => {
+  const linked = (entry: object, ...more: object[]) => ({
+    ...weighted,
+    entries: [entry, ...more]
+  });
+
+  it('keeps links, with one draw by default, and allows no text beside them', () => {
+    const entry = { links: [{ table: 'foe' }, { table: 'place', times: 3, extra: 1 }] };
+    expect(parseTable(linked(entry)).entries[0]).toEqual({
+      weight: 1,
+      text: '',
+      links: [
+        { table: 'foe', times: 1 },
+        { table: 'place', times: 3 }
+      ]
+    });
+  });
+
+  it('leaves out an empty list', () => {
+    expect(parseTable(linked({ text: 'x', links: [] })).entries[0]).toEqual({
+      weight: 1,
+      text: 'x'
+    });
+  });
+
+  it.each([
+    ['links', 'x'],
+    ['links', [null]],
+    ['links', [{ table: 3 }]],
+    ['links', [{ table: 'a b' }]],
+    ['links', [{ table: 'foe', times: 0 }]],
+    ['links', [{ table: 'foe', times: 1.5 }]],
+    ['links', [{ table: 'foe', times: TABLE_LIMITS.times + 1 }]],
+    ['links', Array.from({ length: TABLE_LIMITS.links + 1 }, () => ({ table: 'foe' }))]
+  ])('refuses bad %s: %j', (field, links) => {
+    expect(failure(linked({ text: 'x', links }))).toMatchObject({
+      code: 'invalidField',
+      field,
+      entry: 0
+    });
+  });
+
+  it('refuses a text too long beside links', () => {
+    const entry = { text: 'a'.repeat(TABLE_LIMITS.text + 1), links: [{ table: 'foe' }] };
+    expect(failure(linked(entry))).toMatchObject({ code: 'invalidField', field: 'text' });
+  });
+
+  it('refuses a table whose every entry rerolls on itself', () => {
+    const again = { links: [{ table: weighted.id }] };
+    expect(failure(linked(again, again)).code).toBe('endlessReroll');
+    expect(() => parseTable(linked(again, { text: 'x' }))).not.toThrow();
+    const entries = [{ from: 1, to: 6, links: [{ table: ranged.id }] }];
+    expect(failure({ ...ranged, entries }).code).toBe('endlessReroll');
+  });
+});

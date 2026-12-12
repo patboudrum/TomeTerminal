@@ -4,11 +4,13 @@
  */
 import { tableDie } from './die';
 import { TableError } from './errors';
+import { rerolls } from './links';
 import {
   TABLE_FORMAT,
   TABLE_LIMITS,
   type RangeEntry,
   type Table,
+  type TableLink,
   type WeightedEntry
 } from './types';
 
@@ -35,13 +37,44 @@ function wholeNumber(value: unknown, field: string, entry: number): number {
   return value as number;
 }
 
+function link(data: unknown, index: number): TableLink {
+  const fields = object(data, 'links', index);
+  const { table, times = 1 } = fields;
+  if (
+    typeof table !== 'string' ||
+    !ID.test(table) ||
+    !Number.isSafeInteger(times) ||
+    (times as number) < 1 ||
+    (times as number) > TABLE_LIMITS.times
+  ) {
+    throw new TableError('invalidField', { field: 'links', entry: index });
+  }
+  return { table, times: times as number };
+}
+
+/** The text and the links of an entry: one of the two at least. */
+function content(fields: Fields, index: number): { text: string; links?: TableLink[] } {
+  const { links = [] } = fields;
+  if (!Array.isArray(links) || links.length > TABLE_LIMITS.links) {
+    throw new TableError('invalidField', { field: 'links', entry: index });
+  }
+  if (links.length === 0) {
+    return { text: text(fields.text, TABLE_LIMITS.text, 'text', index) };
+  }
+  const blank = typeof fields.text !== 'string' || !fields.text.trim();
+  return {
+    text: blank ? '' : text(fields.text, TABLE_LIMITS.text, 'text', index),
+    links: links.map((data) => link(data, index))
+  };
+}
+
 function weightedEntry(data: unknown, index: number): WeightedEntry {
   const fields = object(data, 'entries', index);
   const weight = wholeNumber(fields.weight ?? 1, 'weight', index);
   if (weight < 1 || weight > TABLE_LIMITS.weight) {
     throw new TableError('invalidField', { field: 'weight', entry: index });
   }
-  return { weight, text: text(fields.text, TABLE_LIMITS.text, 'text', index) };
+  return { weight, ...content(fields, index) };
 }
 
 function rangeEntry(data: unknown, index: number): RangeEntry {
@@ -49,7 +82,7 @@ function rangeEntry(data: unknown, index: number): RangeEntry {
   const from = wholeNumber(fields.from, 'from', index);
   // A single result may be written with `from` alone.
   const to = wholeNumber(fields.to ?? from, 'to', index);
-  return { from, to, text: text(fields.text, TABLE_LIMITS.text, 'text', index) };
+  return { from, to, ...content(fields, index) };
 }
 
 /** Each result of the die belongs to exactly one entry. */
@@ -70,6 +103,14 @@ function checkCoverage(entries: readonly RangeEntry[], values: readonly number[]
   if (value !== undefined) throw new TableError('gap', { value });
 }
 
+/** A reroll draws again among the entries that do not reroll: there has to be one. */
+function checkRerolls(table: Table): Table {
+  if (table.entries.every((entry) => rerolls(entry, table.id))) {
+    throw new TableError('endlessReroll');
+  }
+  return table;
+}
+
 /** Validates untrusted data; throws `TableError` on the first problem. */
 export function parseTable(data: unknown): Table {
   const table = object(data, 'table');
@@ -88,11 +129,11 @@ export function parseTable(data: unknown): Table {
 
   const base = { format: TABLE_FORMAT, id, name } as const;
   if (mode === 'weighted') {
-    return { ...base, mode, entries: entries.map(weightedEntry) };
+    return checkRerolls({ ...base, mode, entries: entries.map(weightedEntry) });
   }
   if (typeof table.dice !== 'string') throw new TableError('invalidField', { field: 'dice' });
   const die = tableDie(table.dice);
   const ranges = entries.map(rangeEntry);
   checkCoverage(ranges, die.values);
-  return { ...base, mode, dice: die.notation, entries: ranges };
+  return checkRerolls({ ...base, mode, dice: die.notation, entries: ranges });
 }

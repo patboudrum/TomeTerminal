@@ -2,10 +2,17 @@
   import { tick } from 'svelte';
   import { getLocale, t } from '$lib/i18n';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
-  import { checkDraft, FILING_LIMITS, nextEntry, type DraftProblem } from '../library/draft';
+  import {
+    checkDraft,
+    FILING_LIMITS,
+    newLink,
+    nextEntry,
+    type DraftProblem
+  } from '../library/draft';
   import { getTables, saveTable } from '../library/service.svelte';
   import { folderNames } from '../library/view';
   import { TABLE_LIMITS } from '../types';
+  import LinkEditor from './LinkEditor.svelte';
   import { problemField, problemMessage } from './present';
   import { isDraftChanged, screen } from './screen.svelte';
 
@@ -42,6 +49,13 @@
     field(`text-${draft.entries.length - 1}`)?.focus();
   }
 
+  async function addLink(index: number) {
+    const { links } = draft.entries[index]!;
+    links.push(newLink());
+    await tick();
+    form.querySelector<HTMLElement>(`[data-link="${index}-${links.length - 1}"]`)?.focus();
+  }
+
   async function removeEntry(index: number) {
     draft.entries.splice(index, 1);
     // The problem pointed at a row by its place.
@@ -54,7 +68,8 @@
   async function onsubmit(event: SubmitEvent) {
     event.preventDefault();
     if (saving) return;
-    problem = checkDraft(draft);
+    const others = getTables()?.map((stored) => stored.table);
+    problem = checkDraft(draft, others);
     if (problem) {
       await tick();
       field(problemField(problem) ?? 'add')?.focus();
@@ -193,15 +208,29 @@
           aria-label={label('result', index)}
           data-field="text-{index}"
           aria-invalid={bad(`text-${index}`)}></textarea>
-        <button
-          type="button"
-          class="button"
-          aria-label={t('tables.entry.remove', { number: index + 1 })}
-          title={t('tables.entry.remove', { number: index + 1 })}
-          onclick={() => removeEntry(index)}
-        >
-          ×
-        </button>
+        <!-- Together, so that a narrow window does not separate them. -->
+        <span class="row-actions">
+          <button
+            type="button"
+            class="button"
+            aria-label={t('tables.link.add.named', { number: index + 1 })}
+            title={t('tables.link.add.named', { number: index + 1 })}
+            disabled={entry.links.length >= TABLE_LIMITS.links}
+            onclick={() => addLink(index)}
+          >
+            {t('tables.link.add')}
+          </button>
+          <button
+            type="button"
+            class="button"
+            aria-label={t('tables.entry.remove', { number: index + 1 })}
+            title={t('tables.entry.remove', { number: index + 1 })}
+            onclick={() => removeEntry(index)}
+          >
+            ×
+          </button>
+        </span>
+        <LinkEditor {index} invalid={invalid === `links-${index}`} />
       </li>
     {/each}
   </ol>
@@ -296,6 +325,11 @@
 
   .number {
     width: 4.5rem;
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 0.5rem;
   }
 
   /* In a narrow window the text goes under its numbers. */

@@ -9,7 +9,14 @@ import {
   hasFailed as trashFailed
 } from '$lib/trash/service.svelte';
 import { callMain, isDetached, tellMain } from '$lib/windows/client';
-import { copyOf, FILING_LIMITS, fromDraft, type StoredTable, type TableDraft } from './draft';
+import {
+  checkDraft,
+  copyOf,
+  FILING_LIMITS,
+  fromDraft,
+  type StoredTable,
+  type TableDraft
+} from './draft';
 import { createTableStore, TABLE_KIND } from './store';
 
 const store = createTableStore(openLibrary);
@@ -88,6 +95,9 @@ export function saveTable(draft: TableDraft): Promise<boolean> {
     );
   }
   return attempt(async () => {
+    // Checked against the tables as they are now, whatever the window that asks has seen.
+    const others = (await store.list()).map((stored) => stored.table);
+    if (checkDraft(draft, others)) throw new Error('The table cannot be saved');
     if (draft.isNew) return addition(fromDraft(draft));
     const before = await store.find(draft.id);
     // Deleted meanwhile: writing it again would clash with its entry in the trash.

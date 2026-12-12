@@ -1,10 +1,10 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
   import { draftFrom, type StoredTable } from '../library/draft';
-  import { deleteTable, duplicateTable } from '../library/service.svelte';
-  import { TABLE_LIMITS } from '../types';
+  import { deleteTable, duplicateTable, getTables } from '../library/service.svelte';
+  import { TABLE_LIMITS, type TableLink } from '../types';
   import { draw, getLastDraw } from './drawer.svelte';
-  import { rangeLabel } from './present';
+  import { drawnEntries, rangeLabel } from './present';
   import { openEditor, screen } from './screen.svelte';
 
   let { stored, ondeleted }: { stored: StoredTable; ondeleted: () => void } = $props();
@@ -12,15 +12,31 @@
   const table = $derived(stored.table);
   const rows = $derived(
     table.mode === 'range'
-      ? table.entries.map((entry) => ({ key: rangeLabel(entry), text: entry.text }))
-      : table.entries.map((entry) => ({ key: String(entry.weight), text: entry.text }))
+      ? table.entries.map((entry) => ({ ...entry, key: rangeLabel(entry) }))
+      : table.entries.map((entry) => ({ ...entry, key: String(entry.weight) }))
   );
-  // Marked only while the entry drawn is still the one at that place.
-  const drawn = $derived.by(() => {
-    const result = getLastDraw()?.result;
-    if (result?.tableId !== table.id || rows[result.entry]?.text !== result.text) return -1;
-    return result.entry;
-  });
+  const drawn = $derived(
+    drawnEntries(
+      getLastDraw()?.results ?? [],
+      table.id,
+      rows.map((row) => row.text)
+    )
+  );
+  const names = $derived(new Map(getTables()?.map((other) => [other.table.id, other.table.name])));
+
+  function linkLabel({ table: id, times }: TableLink): string {
+    const name =
+      id === table.id ? t('tables.link.self') : (names.get(id) ?? t('tables.link.missing'));
+    return times > 1 ? `${name} × ${times}` : name;
+  }
+
+  let times = $state(1);
+
+  function drawSeveral() {
+    // An emptied or out of range field still draws.
+    times = Math.min(TABLE_LIMITS.times, Math.max(1, Math.trunc(times || 1)));
+    draw(table, times);
+  }
 
   /** Room left in the name for the mention of a copy. */
   const COPY_ROOM = 20;
@@ -47,7 +63,11 @@
     {#if stored.tags.length}· {stored.tags.join(', ')}{/if}
   </p>
   <div class="actions">
-    <button type="button" class="button" onclick={() => draw(table)}>{t('tables.draw')}</button>
+    <button type="button" class="button" onclick={drawSeveral}>{t('tables.draw')}</button>
+    <label>
+      <input type="number" min="1" max={TABLE_LIMITS.times} bind:value={times} />
+      {t('tables.times')}
+    </label>
     <button type="button" class="button" onclick={() => openEditor(draftFrom(stored))}>
       {t('tables.edit')}
     </button>
@@ -63,17 +83,26 @@
       </tr>
     </thead>
     <tbody>
-      {#each rows as { key, text }, index (index)}
+      {#each rows as { key, text, links }, index (index)}
         <!-- A marker and a heavier line, not only a colour. -->
-        <tr aria-current={index === drawn ? 'true' : undefined}>
+        <tr aria-current={drawn.has(index) ? 'true' : undefined}>
           <td class="key">
-            {#if index === drawn}
+            {#if drawn.has(index)}
               <span aria-hidden="true">▶</span>
               <span class="visually-hidden">{t('tables.drawn')}</span>
             {/if}
             {key}
           </td>
-          <td class="text">{text}</td>
+          <td class="text">
+            {#if text}<div class="result">{text}</div>{/if}
+            {#each links ?? [] as link, position (position)}
+              <div class="link">
+                <span aria-hidden="true">↳</span>
+                <span class="visually-hidden">{t('tables.link.then')}</span>
+                {linkLabel(link)}
+              </div>
+            {/each}
+          </td>
         </tr>
       {/each}
     </tbody>
@@ -127,7 +156,31 @@
 
   .text {
     overflow-wrap: anywhere;
+  }
+
+  .result {
     white-space: pre-wrap;
+  }
+
+  .link {
+    color: var(--muted);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--muted);
+  }
+
+  input {
+    width: 4rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    color: var(--fg);
+    font: inherit;
   }
 
   tr[aria-current='true'] td {

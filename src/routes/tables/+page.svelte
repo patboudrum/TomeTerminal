@@ -70,7 +70,10 @@
       </div>
       <div class="detail" bind:this={detail}>
         {#if selected && listed}
-          <TableView stored={selected} ondeleted={onDeleted} />
+          <!-- Made anew for each table: what was typed beside "draw" is not for the next one. -->
+          {#key selected.table.id}
+            <TableView stored={selected} ondeleted={onDeleted} />
+          {/key}
         {:else if selected}
           <p class="empty">{t('tables.hidden', { name: selected.table.name })}</p>
         {:else if tables.length > 0}

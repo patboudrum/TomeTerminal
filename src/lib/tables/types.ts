@@ -13,13 +13,25 @@ export const TABLE_LIMITS = {
   entries: 1000,
   weight: 1000,
   /** Different results the die of a range table may give. */
-  values: 1000
+  values: 1000,
+  /** Links of one entry, and draws one link may ask for. */
+  links: 10,
+  times: 20
 } as const;
+
+/** "Then draw from that table", `times` times. A table linking to itself rerolls. */
+export interface TableLink {
+  /** Id of the table; it may not exist (deleted, or not imported yet). */
+  readonly table: string;
+  readonly times: number;
+}
 
 export interface WeightedEntry {
   /** Chances relative to the other entries: 3 comes up three times as often as 1. */
   readonly weight: number;
+  /** May be empty when the entry has links. */
   readonly text: string;
+  readonly links?: readonly TableLink[];
 }
 
 /** Covers every result of the die from `from` to `to`, both included. */
@@ -27,6 +39,7 @@ export interface RangeEntry {
   readonly from: number;
   readonly to: number;
   readonly text: string;
+  readonly links?: readonly TableLink[];
 }
 
 interface TableBase {
@@ -65,4 +78,13 @@ export interface DrawResult {
   readonly entry: number;
   readonly text: string;
   readonly draw: Draw;
+  /** What the links of the entry gave, one item per draw asked for. */
+  readonly followed: readonly Followed[];
 }
+
+export type Followed =
+  | { readonly kind: 'drawn'; readonly result: DrawResult }
+  /** The table linked to does not exist. */
+  | { readonly kind: 'missing' }
+  /** Not drawn from: it would loop, or one draw asked for too many others. */
+  | { readonly kind: 'loop' | 'limit'; readonly tableName: string };

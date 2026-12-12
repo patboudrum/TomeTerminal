@@ -57,7 +57,7 @@ async function runMacroSelfCheck(): Promise<void> {
 async function runTableSelfCheck(): Promise<void> {
   const saved = () => getTables()?.find((stored) => stored.table.name === MARK);
   await until(() => saved() !== undefined, 'the table was not saved');
-  await until(() => getLastDraw()?.result.tableName === MARK, 'the draw did not arrive');
+  await until(() => getLastDraw()?.results[0]?.tableName === MARK, 'the draw did not arrive');
   await deleteTable(saved()!.table.id);
   await until(() => saved() === undefined, 'the table was not deleted');
   await undo();

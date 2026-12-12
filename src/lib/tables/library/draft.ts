@@ -4,8 +4,9 @@
  */
 import { tableDie } from '../die';
 import { TableError } from '../errors';
+import { findLoop } from '../links';
 import { parseTable } from '../parse';
-import { TABLE_FORMAT, type Table } from '../types';
+import { TABLE_FORMAT, type Table, type TableLink } from '../types';
 
 /** A table of the library: the table itself, which can be shared, and how the player files it. */
 export interface StoredTable {
@@ -28,6 +29,14 @@ export interface DraftEntry {
   from: string;
   to: string;
   text: string;
+  links: DraftLink[];
+}
+
+export interface DraftLink {
+  readonly key: string;
+  /** Id of the table linked to; empty while none is chosen. */
+  table: string;
+  times: string;
 }
 
 export interface TableDraft {
@@ -43,14 +52,24 @@ export interface TableDraft {
 }
 
 export type DraftProblem =
-  { readonly kind: 'folder' | 'tags' } | { readonly kind: 'table'; readonly error: TableError };
+  | { readonly kind: 'folder' | 'tags' }
+  /** Names of the tables of a loop, from this one back to itself. */
+  | { readonly kind: 'loop'; readonly path: readonly string[] }
+  | { readonly kind: 'table'; readonly error: TableError };
+
+export const newLink = (table = '', times = 1): DraftLink => ({
+  key: crypto.randomUUID(),
+  table,
+  times: String(times)
+});
 
 const emptyEntry = (): DraftEntry => ({
   key: crypto.randomUUID(),
   weight: '1',
   from: '',
   to: '',
-  text: ''
+  text: '',
+  links: []
 });
 
 export function newDraft(): TableDraft {
@@ -66,6 +85,9 @@ export function newDraft(): TableDraft {
   };
 }
 
+const draftLinks = (links: readonly TableLink[] = []): DraftLink[] =>
+  links.map(({ table, times }) => newLink(table, times));
+
 export function draftFrom({ table, folder, tags }: StoredTable): TableDraft {
   return {
     id: table.id,
@@ -77,16 +99,18 @@ export function draftFrom({ table, folder, tags }: StoredTable): TableDraft {
     dice: table.mode === 'range' ? table.dice : '1d6',
     entries:
       table.mode === 'range'
-        ? table.entries.map(({ from, to, text }) => ({
+        ? table.entries.map(({ from, to, text, links }) => ({
             ...emptyEntry(),
             from: String(from),
             to: to === from ? '' : String(to),
-            text
+            text,
+            links: draftLinks(links)
           }))
-        : table.entries.map(({ weight, text }) => ({
+        : table.entries.map(({ weight, text, links }) => ({
             ...emptyEntry(),
             weight: String(weight),
-            text
+            text,
+            links: draftLinks(links)
           }))
   };
 }
@@ -130,21 +154,28 @@ const definition = ({ id, name, mode, dice, entries }: TableDraft) => ({
   name,
   mode,
   dice,
-  entries: entries.map(({ weight, from, to, text }) =>
-    mode === 'range'
-      ? { from: typedNumber(from), to: typedNumber(to), text }
-      : { weight: typedNumber(weight), text }
-  )
+  entries: entries.map(({ weight, from, to, text, links }) => {
+    const content = {
+      text,
+      links: links.map(({ table, times }) => ({ table, times: typedNumber(times) }))
+    };
+    return mode === 'range'
+      ? { from: typedNumber(from), to: typedNumber(to), ...content }
+      : { weight: typedNumber(weight), ...content };
+  })
 });
 
-/** The first reason why a draft cannot be saved. */
-export function checkDraft(draft: TableDraft): DraftProblem | null {
+/** The first reason why a draft cannot be saved; `others` are the tables it may link to. */
+export function checkDraft(draft: TableDraft, others: readonly Table[] = []): DraftProblem | null {
+  let table: Table;
   try {
-    parseTable(definition(draft));
+    table = parseTable(definition(draft));
   } catch (error) {
     if (!(error instanceof TableError)) throw error;
     return { kind: 'table', error };
   }
+  const path = findLoop(table, others);
+  if (path) return { kind: 'loop', path };
   if (draft.folder.trim().length > FILING_LIMITS.folder) return { kind: 'folder' };
   const tags = splitTags(draft.tags);
   if (tags.length > FILING_LIMITS.tags || tags.some((tag) => tag.length > FILING_LIMITS.tag)) {
@@ -177,8 +208,19 @@ export function copyOf(
   name: string,
   now: Date = new Date()
 ): StoredTable {
+  // Rerolls of the original become rerolls of the copy.
+  const entries = table.entries.map((entry) =>
+    entry.links
+      ? {
+          ...entry,
+          links: entry.links.map((link) =>
+            link.table === table.id ? { ...link, table: id } : link
+          )
+        }
+      : entry
+  );
   return {
-    table: parseTable({ ...table, id, name }),
+    table: parseTable({ ...table, id, name, entries }),
     folder,
     tags,
     favorite: false,

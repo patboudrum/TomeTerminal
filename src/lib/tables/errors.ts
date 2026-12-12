@@ -8,6 +8,7 @@ export type TableErrorCode =
   | 'tooManyValues'
   | 'invalidRange'
   | 'overlap'
+  | 'endlessReroll'
   | 'gap';
 
 export interface TableErrorDetail {

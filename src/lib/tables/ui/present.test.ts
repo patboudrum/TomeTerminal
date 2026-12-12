@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { setLocale, t } from '$lib/i18n';
 import { checkDraft, newDraft, type TableDraft } from '../library/draft';
-import { problemField, problemMessage, rangeLabel } from './present';
+import type { DrawResult } from '../types';
+import { drawnEntries, problemField, problemMessage, rangeLabel } from './present';
 
 const draft = (values: Partial<TableDraft>, ...rows: [string, string, string][]): TableDraft => ({
   ...newDraft(),
   name: 'x',
   ...values,
-  entries: rows.map(([from, to, text]) => ({ key: from + to, weight: from, from, to, text }))
+  entries: rows.map(([from, to, text]) => ({
+    key: from + to,
+    weight: from,
+    from,
+    to,
+    text,
+    links: []
+  }))
 });
 
 const ranged = (dice: string, ...rows: [string, string, string][]) =>
@@ -38,5 +46,36 @@ describe('table presentation', () => {
     expect(problemField(problem)).toBe(field);
     const { key, values } = problemMessage(problem);
     expect(t(key, values)).toContain(text);
+  });
+});
+
+describe('drawn entries', () => {
+  const result = (tableId: string, entry: number, ...inside: DrawResult[]): DrawResult => ({
+    tableId,
+    tableName: tableId,
+    entry,
+    text: `e${entry}`,
+    draw: { kind: 'weighted', value: 1, outOf: 1 },
+    followed: [{ kind: 'missing' }, ...inside.map((r) => ({ kind: 'drawn' as const, result: r }))]
+  });
+
+  it('finds them in every draw and through links', () => {
+    const results = [result('a', 0, result('b', 1, result('a', 2))), result('a', 1)];
+    expect([...drawnEntries(results, 'a', ['e0', 'e1', 'e2'])]).toEqual([0, 2, 1]);
+  });
+
+  it('forgets an entry that has changed since', () => {
+    expect(drawnEntries([result('a', 0)], 'a', ['other']).size).toBe(0);
+  });
+});
+
+describe('problems with links', () => {
+  it('gives the path of a loop, and points at the links of an entry', () => {
+    setLocale('fr-CA');
+    const { key, values } = problemMessage({ kind: 'loop', path: ['A', 'B', 'A'] });
+    expect(t(key, values)).toBe('Ces renvois forment une boucle : A → B → A.');
+    const value = draft({}, ['1', '', 'a']);
+    value.entries[0]!.links.push({ key: 'l', table: '', times: '1' });
+    expect(problemField(checkDraft(value)!)).toBe('links-0');
   });
 });

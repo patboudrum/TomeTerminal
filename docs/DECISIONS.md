@@ -237,3 +237,18 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   aucune table ne porte est ignorée. La palette ne propose que les tables retenues. Une table que les filtres retirent de
   la liste n'est plus montrée à côté.
 
+## ADR-025 — Renvois entre tables et lancers multiples
+- **Décision** (choisie par l'utilisateur) : un renvoi est une donnée de l'entrée, `links: [{ table, times }]`, choisie
+  dans une liste ; les résultats s'affichent sous le texte. La table est désignée par son `id`, donc la renommer ne casse
+  rien. Une « sous-table » est une table ordinaire vers laquelle on renvoie.
+- **Écarté** : un renvoi écrit dans la phrase (`{Monstres}`) : noms à taper juste, homonymes à distinguer.
+- **Texte** : facultatif pour une entrée qui a un renvoi.
+- **Boucles** : entre tables, refusées à l'enregistrement avec leur chemin ; au tirage, une table déjà dans la chaîne n'est
+  pas retirée (cas d'une restauration depuis la corbeille). Un renvoi vers **sa propre table** est une relance : elle ignore
+  les entrées qui relancent, et une table doit garder au moins une entrée sans relance.
+- **Table absente** : le renvoi est gardé et annoncé « introuvable » ; restaurer la table le répare.
+- **Bornes** : 10 renvois par entrée, 1 à 20 tirages par renvoi et depuis l'écran (indépendants, avec remise), 10 niveaux
+  et 100 tirages induits par tirage.
+- **Format** : `links` est ajouté au format 1, aucune version n'ayant été publiée. Une version d'avant la 3.3 l'ignorerait
+  et le perdrait en réenregistrant la table.
+

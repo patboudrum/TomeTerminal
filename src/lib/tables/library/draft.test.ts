@@ -6,6 +6,7 @@ import {
   FILING_LIMITS,
   fromDraft,
   newDraft,
+  newLink,
   nextEntry,
   splitTags,
   type TableDraft
@@ -117,5 +118,51 @@ describe('table drafts', () => {
 
   it('splits tags on commas', () => {
     expect(splitTags(' , a ,B,b')).toEqual(['a', 'B']);
+  });
+});
+
+describe('table drafts with links', () => {
+  const linking = (table: string, times = '2') =>
+    draft({
+      entries: [row({ text: '', links: [{ ...newLink(table), times }] }), row({ text: 'Rien' })]
+    });
+
+  it('keeps links through saving and reopening, and allows no text beside them', () => {
+    const before = fromDraft(linking('foe'));
+    expect(before.table.entries[0]).toMatchObject({
+      text: '',
+      links: [{ table: 'foe', times: 2 }]
+    });
+    const reopened = draftFrom(before);
+    expect(reopened.entries[0]!.links).toMatchObject([{ table: 'foe', times: '2' }]);
+    expect(fromDraft(reopened, before).table).toEqual(before.table);
+  });
+
+  it('draws once when the number is left blank', () => {
+    expect(fromDraft(linking('foe', '')).table.entries[0]!.links).toEqual([
+      { table: 'foe', times: 1 }
+    ]);
+  });
+
+  it.each(['', 'foe'])('refuses a link to "%s" with a bad number or table', (table) => {
+    expect(code(linking(table, 'x'))).toBe('invalidField');
+  });
+
+  it('refuses links that would loop through other tables', () => {
+    const value = linking('b');
+    const b = fromDraft({ ...linking(value.id), name: 'B' }).table;
+    const other = { ...b, id: 'b' };
+    expect(checkDraft(value)).toBeNull();
+    expect(checkDraft(value, [other])).toEqual({ kind: 'loop', path: ['Météo', 'B', 'Météo'] });
+  });
+
+  it('makes a copy reroll on itself, not on the original', () => {
+    const value = linking('x');
+    value.entries[0]!.links.unshift(newLink(value.id));
+    const copy = copyOf(fromDraft(value), 'copy-1', 'Copie');
+    expect(copy.table.entries[0]!.links).toEqual([
+      { table: 'copy-1', times: 1 },
+      { table: 'x', times: 2 }
+    ]);
   });
 });
