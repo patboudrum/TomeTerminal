@@ -4,8 +4,8 @@ _Dernière mise à jour : 2026-12-12 (phase 1.2)_
 
 ## Où on en est
 - Étape 0 terminée ; **phase 1.1 (coquille) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
-- **Phase 1.2 (i18n) réalisée, en attente de validation**, sur la branche `feat/1-2-i18n` (non poussée, non fusionnée).
-- Prochaine phase après le « go » : **1.3 design tokens + 2 skins**.
+- **Phase 1.2 (i18n) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
+- Phase en cours : **1.3 design tokens + 2 skins**, branche `feat/1-3-tokens`.
 
 ## Fait (1.1 et 1.2)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
