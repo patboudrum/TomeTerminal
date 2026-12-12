@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 4.4 à valider)_
+_Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -17,8 +17,9 @@ _Dernière mise à jour : 2026-12-12 (phase 4.4 à valider)_
 - **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
 - **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main`, non poussée.
 - **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- **Phase 4.4 (générateurs et packs d'oracles) faite, à valider** : branche `feat/4-4-generators`, ni fusionnée ni
-  poussée. Elle termine l'étape 4. Ensuite : 5.1 (campagnes).
+- **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`,
+  non poussée.
+- Prochaine phase : **5.1** (campagnes et scénarios), à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
