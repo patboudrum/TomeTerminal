@@ -10,7 +10,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       // The dice and table engines must stay fully covered; other folders are not measured.
-      include: ['src/lib/dice/*.ts', 'src/lib/tables/*.ts'],
+      include: ['src/lib/dice/*.ts', 'src/lib/tables/*.ts', 'src/lib/tables/exchange/*.ts'],
       exclude: ['**/*.test.ts'],
       thresholds: { 100: true }
     }

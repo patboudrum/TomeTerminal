@@ -33,6 +33,7 @@ import {
   deleteTable,
   duplicateTable,
   getTables,
+  importTables,
   renameFolder,
   saveTable,
   tablesFailed,
@@ -116,6 +117,9 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'tables.save': async (draft) => {
       // The form keeps what was typed when the reply says it failed.
       if (!(await saveTable(draft))) throw new Error('The table was not saved');
+    },
+    'tables.import': async (request) => {
+      if (!(await importTables(request))) throw new Error('The tables were not imported');
     },
     'tables.duplicate': ({ id, copyId, name }) => duplicateTable(id, copyId, name),
     'tables.favorite': toggleTableFavorite,

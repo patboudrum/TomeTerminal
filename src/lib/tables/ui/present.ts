@@ -2,7 +2,8 @@
 import { errorKey as diceErrorKey } from '$lib/dice/ui/present';
 import { DiceError } from '$lib/dice/errors';
 import type { MessageKey, MessageValues } from '$lib/i18n';
-import type { TableError, TableErrorCode } from '../errors';
+import { TableError, type TableErrorCode } from '../errors';
+import { ExchangeError } from '../exchange/types';
 import type { DraftProblem } from '../library/draft';
 import type { DrawResult, RangeEntry } from '../types';
 
@@ -50,6 +51,21 @@ export function problemMessage(problem: DraftProblem): Message {
     return { key: 'tables.error.loop', values: { path: problem.path.join(' → ') } };
   }
   return { key: `tables.error.${problem.kind}` };
+}
+
+/** Why a file, or a table of it, cannot be imported. */
+export function importMessage(error: unknown): Message {
+  if (error instanceof TableError) return tableMessage(error);
+  if (error instanceof ExchangeError) {
+    return {
+      key: `tables.import.error.${error.code}`,
+      // A file read by the line says which one.
+      ...(error.line === undefined ? {} : { values: { line: error.line } })
+    };
+  }
+  // What the system says when the file cannot be opened.
+  if (error === 'tooLarge') return { key: 'tables.import.error.tooLarge' };
+  return { key: 'tables.import.error.system' };
 }
 
 /** Places of the entries of a table that a draw picked, links included. */

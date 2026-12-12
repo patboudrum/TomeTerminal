@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 3.4 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -12,7 +12,7 @@ _Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- Prochaine phase : **3.4 import / export**, à commencer au « go ».
+- **Phase 3.4 (import / export) codée, à valider** : branche `feat/3-4-table-import`, **non fusionnée**.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -39,12 +39,21 @@ _Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
 - 2.5 : animation d'un nouveau jet (ADR-022).
 
 ## Fait (étape 3)
+- 3.4 : import et export (ADR-026), `src/lib/tables/exchange/` (formats et plan d'import), `ui/{ImportPanel,ExportPanel}
+  .svelte`, `src-tauri/src/files.rs`. Aucun pack de tables n'est livré avec l'application.
 - 3.3 : renvois entre tables et lancers multiples (ADR-025), `src/lib/tables/{links,draw}.ts`, `ui/LinkEditor.svelte`.
 - 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`).
 - 3.2 : écran Tables (ADR-024), `src/lib/tables/library/`, `src/lib/tables/ui/`, `src/routes/tables/`, migration 4 :
   création, modification, duplication, corbeille, dossiers, étiquettes, favoris, recherche, tirage (écran et Ctrl+K).
 - Retours d'essai à la main (2026-12-12) : filtre par cases à cocher sur les étiquettes, conservé dans les réglages ; une
   table filtrée n'est plus montrée à droite de la liste.
+
+## Vérifié (Fedora, 3.4, 2026-12-12)
+- **Vraie application** : build de débogage et smoke test OK. Il n'exerce ni l'import ni l'export.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, **boîtes de fichier simulées** : export JSON / Markdown / CSV,
+  réimport identique, garder les deux, remplacer, annuler / rétablir, CSV et Markdown, erreurs, boucle, rechargement,
+  fenêtre détachée, Parchemin, 420×500, anglais. Aucun avertissement. Scénarios 3.2 et 3.3 rejoués : OK.
+- `pnpm verify` vert (585 tests TS, 22 tests Rust), couverture 100 % des moteurs et des formats.
 
 ## Vérifié (Fedora, 3.3, 2026-12-12)
 - **Vraie application** : smoke test OK (un tirage simple ; il n'exerce pas les renvois).
@@ -125,6 +134,10 @@ _Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 3.4 : **les vraies boîtes « Ouvrir » et « Enregistrer » n'ont jamais été ouvertes** ; rien essayé à la main, ni sous
+  Windows, ni avec un fichier sorti d'Excel ou de LibreOffice, ni au lecteur d'écran. Gros packs non mesurés.
+- 3.4 : un fichier UTF-16 (« texte Unicode » d'Excel) n'est pas lu. Le Markdown ne garde ni dossiers ni étiquettes.
+  Un renvoi vers une table du même nom que plusieurs autres reste en texte en CSV / Markdown.
 - 3.3 : **rien essayé à la main**, ni sous Windows, ni au lecteur d'écran. Écran essayé en français seulement.
 - 3.3 : un long résultat pousse la table vers le bas, et le bouton « Tirer » avec elle. La table ne dit pas quelles autres
   renvoient vers elle (utile avant de la supprimer).
@@ -175,10 +188,9 @@ _Dernière mise à jour : 2026-12-12 (phase 3.3 validée)_
 
 ## Dette / idées (ne pas traiter hors phase)
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
-  tables sont republiées aux fenêtres détachées à chaque changement d'état (à revoir avec les packs, 3.4).
+  tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
-  dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister) ; « 00 »
-  pour 100 à l'import (3.4).
+  dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister).
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).

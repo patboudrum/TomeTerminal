@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { setLocale, t } from '$lib/i18n';
+import { TableError } from '../errors';
+import { ExchangeError, type ExchangeErrorCode } from '../exchange/types';
 import { checkDraft, newDraft, type TableDraft } from '../library/draft';
 import type { DrawResult } from '../types';
-import { drawnEntries, problemField, problemMessage, rangeLabel } from './present';
+import { drawnEntries, importMessage, problemField, problemMessage, rangeLabel } from './present';
 
 const draft = (values: Partial<TableDraft>, ...rows: [string, string, string][]): TableDraft => ({
   ...newDraft(),
@@ -77,5 +79,36 @@ describe('problems with links', () => {
     const value = draft({}, ['1', '', 'a']);
     value.entries[0]!.links.push({ key: 'l', table: '', times: '1' });
     expect(problemField(checkDraft(value)!)).toBe('links-0');
+  });
+});
+
+describe('import problems', () => {
+  const codes: ExchangeErrorCode[] = [
+    'unreadable',
+    'unsupportedFormat',
+    'noTables',
+    'tooManyTables',
+    'noHeader',
+    'badValue',
+    'badFiling'
+  ];
+  const problems = [
+    ...codes.map((code) => new ExchangeError(code, 3)),
+    new TableError('gap', { value: 2 }),
+    'tooLarge',
+    'permission denied'
+  ];
+
+  it.each(['fr-CA', 'en'])('all have a message in %s', (locale) => {
+    setLocale(locale);
+    for (const problem of problems) {
+      const { key, values } = importMessage(problem);
+      expect(t(key, values)).not.toBe(key);
+    }
+  });
+
+  it('give the line when there is one', () => {
+    expect(importMessage(new ExchangeError('badValue', 3)).values).toEqual({ line: 3 });
+    expect(importMessage(new ExchangeError('noTables')).values).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@
 mod commands;
 mod data_folder;
 mod database;
+mod files;
 mod paths;
 mod settings;
 mod smoke;
@@ -40,6 +41,8 @@ pub fn run() {
             commands::db_query,
             commands::db_batch,
             commands::db_backup,
+            files::import_file,
+            files::export_file,
             data_folder::data_folder,
             data_folder::choose_data_folder,
             windows::detach_module,

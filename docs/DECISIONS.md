@@ -252,3 +252,21 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Format** : `links` est ajouté au format 1, aucune version n'ayant été publiée. Une version d'avant la 3.3 l'ignorerait
   et le perdrait en réenregistrant la table.
 
+
+## ADR-026 — Import, export et packs de tables
+- **JSON** (format complet) : `{ "format": 1, "kind": "tome-terminal/tables", "locale": "fr-CA", "tables": [...] }` ; chaque
+  table est celle du format 1, avec `folder` et `tags`. Les favoris ne sont pas exportés. Une table seule est aussi lue ;
+  `id` et `format` sont facultatifs.
+- **Pack par langue** : la langue est celle de l'interface à l'export ; elle est montrée à l'import, pas conservée par table.
+- **CSV** : une table par fichier, nommée d'après lui. Première ligne : `Poids`/`Weight` ou le dé (`d6`, `d100`), puis le
+  résultat ; une seule colonne = liste. Séparateur `,` `;` ou tabulation. UTF-8, sinon Windows-1252 (Excel).
+- **Markdown** : un titre par table, puis un tableau à la même première ligne, ou une liste (`- 3× Or`).
+- **Renvois** en CSV et Markdown : par nom, `[[Monstres]] ×2` à la fin du résultat. Un nom sans table unique reste dans le
+  texte et il est signalé.
+- **Formules** : à l'export CSV, une cellule qui commencerait une formule reçoit une apostrophe, retirée à l'import.
+- **Import** : aperçu avant écriture ; une table invalide est écartée et expliquée, les autres passent. Table déjà présente
+  (même `id`, ou même nom sans `id`) : **garder les deux** par défaut, ou remplacer. Une table identique est laissée ; une
+  table qui renvoie à une copie est copiée aussi, pour que les copies forment un tout. Une boucle bloque tout l'import.
+  L'écriture est un seul lot, annulable en une action. L'`id` d'une table à la corbeille n'est jamais réutilisé.
+- **Fichiers** : commandes Rust `import_file` et `export_file` (boîtes natives, 5 Mo au plus à la lecture) ; la page ne
+  donne ni ne reçoit de chemin. Aucune dépendance ajoutée : lecteurs CSV et Markdown écrits sur place.

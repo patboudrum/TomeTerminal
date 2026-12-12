@@ -5,7 +5,7 @@
   import { TABLE_LIMITS, type TableLink } from '../types';
   import { draw, getLastDraw } from './drawer.svelte';
   import { drawnEntries, rangeLabel } from './present';
-  import { openEditor, screen } from './screen.svelte';
+  import { openEditor, openTransfer, screen } from './screen.svelte';
 
   let { stored, ondeleted }: { stored: StoredTable; ondeleted: () => void } = $props();
 
@@ -72,6 +72,13 @@
       {t('tables.edit')}
     </button>
     <button type="button" class="button" onclick={duplicate}>{t('tables.duplicate')}</button>
+    <button
+      type="button"
+      class="button"
+      onclick={() => openTransfer({ kind: 'export', ids: [table.id] })}
+    >
+      {t('tables.export')}
+    </button>
     <button type="button" class="button" onclick={remove}>{t('tables.delete')}</button>
   </div>
 

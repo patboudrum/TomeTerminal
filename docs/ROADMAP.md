@@ -73,7 +73,7 @@
 - [x] 3.1 Modèle de données et tirage (pondéré, plages, `d66`, `d100`) — **validée le 2026-12-12**
 - [x] 3.2 Éditeur (création, duplication, dossiers, tags, recherche, favoris) — **validée le 2026-12-12**, avec un filtre par étiquettes
 - [x] 3.3 Sous-tables, renvois entre tables, détection de boucles, lancers multiples — **validée le 2026-12-12**
-- [ ] 3.4 Import / export (JSON, CSV, Markdown), packs par langue
+- [~] 3.4 Import / export (JSON, CSV, Markdown), packs par langue — à valider
 
 ## Étape 4 — Oracles
 

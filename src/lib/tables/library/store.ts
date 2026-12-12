@@ -25,6 +25,19 @@ const remove = (id: string): Statement => ({
   params: [id]
 });
 
+const update = ({ table, folder, tags, favorite, updatedAt }: StoredTable): Statement => ({
+  sql: `UPDATE random_tables
+    SET definition = ?, folder = ?, tags = ?, favorite = ?, updated_at = ? WHERE id = ?`,
+  params: [
+    JSON.stringify(table),
+    folder,
+    JSON.stringify(tags),
+    Number(favorite),
+    updatedAt,
+    table.id
+  ]
+});
+
 const isTagList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((tag) => typeof tag === 'string');
 
@@ -68,6 +81,12 @@ function fromRow(row: Row): StoredTable[] {
   }
 }
 
+export interface Changes {
+  readonly added?: readonly StoredTable[];
+  readonly updated?: readonly StoredTable[];
+  readonly removed?: readonly string[];
+}
+
 export function createTableStore(open: () => Promise<Database>) {
   const run = async (statements: readonly Statement[]) => (await open()).batch(statements);
   return {
@@ -83,21 +102,11 @@ export function createTableStore(open: () => Promise<Database>) {
     insert: (stored: StoredTable) => run([insert(stored)]),
 
     /** Changes nothing when the table is gone. */
-    update: ({ table, folder, tags, favorite, updatedAt }: StoredTable) =>
-      run([
-        {
-          sql: `UPDATE random_tables
-            SET definition = ?, folder = ?, tags = ?, favorite = ?, updated_at = ? WHERE id = ?`,
-          params: [
-            JSON.stringify(table),
-            folder,
-            JSON.stringify(tags),
-            Number(favorite),
-            updatedAt,
-            table.id
-          ]
-        }
-      ]),
+    update: (stored: StoredTable) => run([update(stored)]),
+
+    /** All these changes, or none of them. */
+    write: ({ added = [], updated = [], removed = [] }: Changes) =>
+      run([...removed.map(remove), ...added.map(insert), ...updated.map(update)]),
 
     remove: (id: string) => run([remove(id)]),
 

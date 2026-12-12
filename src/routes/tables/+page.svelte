@@ -5,6 +5,8 @@
   import { getTables, tablesFailed } from '$lib/tables/library/service.svelte';
   import { groupTables } from '$lib/tables/library/view';
   import DrawOutcome from '$lib/tables/ui/DrawOutcome.svelte';
+  import ExportPanel from '$lib/tables/ui/ExportPanel.svelte';
+  import ImportPanel from '$lib/tables/ui/ImportPanel.svelte';
   import { screen } from '$lib/tables/ui/screen.svelte';
   import TableForm from '$lib/tables/ui/TableForm.svelte';
   import TableList from '$lib/tables/ui/TableList.svelte';
@@ -30,14 +32,16 @@
 
   async function select(id: string) {
     screen.selected = id;
+    screen.status = null;
     await tick();
     // Below the list on a narrow window.
     detail?.scrollIntoView({ block: 'nearest' });
   }
 
   // Keyboard users end up on the table they were working on, or back at the list.
-  async function closeEditor() {
+  async function closePanel() {
     screen.draft = null;
+    screen.transfer = null;
     await tick();
     const title = detail?.querySelector<HTMLElement>('h2');
     if (title) title.focus();
@@ -56,13 +60,21 @@
     <p class="alert" role="alert">{t('tables.failed')}</p>
   {/if}
   <DrawOutcome />
+  <!-- Always there, so that what appears in it is announced. -->
+  <p class="status" role="status">
+    {screen.status ? t(screen.status.key, screen.status.values) : ''}
+  </p>
 
   {#if screen.draft}
     {#key screen.draft.id}
-      <TableForm onclose={closeEditor} />
+      <TableForm onclose={closePanel} />
     {/key}
   {:else if tables === null}
     <p class="empty">{t('tables.unavailable')}</p>
+  {:else if screen.transfer?.kind === 'import'}
+    <ImportPanel transfer={screen.transfer} {tables} onclose={closePanel} />
+  {:else if screen.transfer}
+    <ExportPanel ids={screen.transfer.ids} {tables} onclose={closePanel} />
   {:else}
     <div class="panes">
       <div class="list">
@@ -106,6 +118,15 @@
 
   .empty {
     color: var(--muted);
+  }
+
+  .status {
+    margin: 0.5rem 0 0;
+    text-align: center;
+  }
+
+  .status:empty {
+    margin: 0;
   }
 
   .panes {

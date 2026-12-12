@@ -22,3 +22,24 @@ export const tauriDataFolder: DataFolderService = {
   info: () => invoke<DataFolder>('data_folder'),
   choose: (title) => invoke<string | null>('choose_data_folder', { title })
 };
+
+/** What a file dialog offers, such as `{ name: 'CSV', extensions: ['csv'] }`. */
+export interface FileFilter {
+  readonly name: string;
+  readonly extensions: readonly string[];
+}
+
+export interface PickedFile {
+  readonly name: string;
+  readonly contents: string;
+}
+
+/** The player picks the file in a native dialog; the page never names a path. */
+export const tauriFiles = {
+  /** `null` when the player gives up; rejects with `tooLarge` or a system message. */
+  open: (title: string, filters: readonly FileFilter[]) =>
+    invoke<PickedFile | null>('import_file', { title, filters }),
+  /** False when the player gives up. */
+  save: (title: string, fileName: string, filters: readonly FileFilter[], contents: string) =>
+    invoke<boolean>('export_file', { title, fileName, filters, contents })
+};

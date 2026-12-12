@@ -6,7 +6,8 @@
   import { renameFolder, toggleTableFavorite } from '../library/service.svelte';
   import { isChecked, tagNames, toggleTag, UNTAGGED, type FolderGroup } from '../library/view';
   import { draw } from './drawer.svelte';
-  import { openEditor, screen } from './screen.svelte';
+  import { openEditor, openTransfer, screen } from './screen.svelte';
+  import { pickImport } from './transfer';
 
   let {
     tables,
@@ -44,6 +45,12 @@
     creator.focus();
   }
 
+  /** What the filters let through, as listed. */
+  function exportList() {
+    const ids = groups.flatMap((group) => group.tables.map((stored) => stored.table.id));
+    openTransfer({ kind: 'export', ids });
+  }
+
   function startRenaming(folder: string) {
     renaming = folder;
     newName = folder;
@@ -64,6 +71,12 @@
     <button type="button" class="button" bind:this={creator} onclick={() => openEditor(newDraft())}>
       {t('tables.new')}
     </button>
+    <div class="files">
+      <button type="button" class="button" onclick={pickImport}>{t('tables.import')}</button>
+      {#if groups.length > 0}
+        <button type="button" class="button" onclick={exportList}>{t('tables.export.list')}</button>
+      {/if}
+    </div>
     <label class="search">
       <span class="visually-hidden">{t('tables.search')}</span>
       <input type="search" bind:value={screen.query} placeholder={t('tables.search.placeholder')} />
@@ -175,6 +188,16 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0.5rem;
+  }
+
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .files button {
+    flex: 1 1 auto;
   }
 
   input[type='search'],

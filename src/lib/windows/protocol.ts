@@ -9,6 +9,7 @@ import type { SettingsWarning } from '$lib/settings/preferences.svelte';
 import type { Preferences } from '$lib/settings/settings';
 import type { ModuleId } from '$lib/shell/modules';
 import type { StoredTable, TableDraft } from '$lib/tables/library/draft';
+import type { ImportRequest } from '$lib/tables/library/service.svelte';
 import type { LastDraw } from '$lib/tables/ui/last-draw';
 import type { Deletion, TrashEntry } from '$lib/trash/trash';
 
@@ -39,6 +40,7 @@ export interface Operations {
   'dice.macro.favorite': string;
   'dice.macro.delete': string;
   'tables.save': TableDraft;
+  'tables.import': ImportRequest;
   'tables.duplicate': { readonly id: string; readonly copyId: string; readonly name: string };
   'tables.favorite': string;
   'tables.folder': { readonly from: string; readonly to: string };
