@@ -1,0 +1,19 @@
+# Provenance et licences des contenus livrés
+
+> Aucun contenu (table, oracle, police, icône, texture) n'est encore livré avec l'application.
+> Chaque ajout futur doit être listé ici **avant** d'être fusionné : fichier, auteur, licence, source, attribution à afficher.
+
+| Contenu | Fichier(s) | Auteur / source | Licence | Attribution affichée dans l'app |
+|---|---|---|---|---|
+| Icône d'application provisoire | `design/app-icon-placeholder.png`, `src-tauri/icons/*` | Créée pour le projet (formes simples) | GPL-3.0-or-later | — |
+
+## Hors livraison (ne pas distribuer)
+
+- Les feuilles de personnage PDF servant aux essais (`spikes/fixtures/`, ignorées par Git) appartiennent à leurs éditeurs.
+  Elles ne sont jamais copiées dans le dépôt ni dans les paquets ; les templates partageables ne contiennent que du JSON.
+- Police *Noto Sans* (SIL OFL 1.1) : utilisée seulement dans les spikes. À lister ici si elle est embarquée plus tard.
+
+## Règles
+
+- Contenu original, ou sous licence libre (CC-BY, CC0, ORC, OGL…). Pas de table protégée (ex. Mythic GME).
+- Respecter les obligations d'attribution et de partage à l'identique de chaque licence.

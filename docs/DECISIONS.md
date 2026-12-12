@@ -1,0 +1,56 @@
+# Décisions d'architecture (ADR courts)
+
+Format : contexte → décision → conséquences. Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée.
+
+## ADR-001 — Licence : GPL-3.0-or-later
+- **Contexte** : projet open source ; le propriétaire a choisi la GPL-3.0.
+- **Décision** : `GPL-3.0-or-later` (SPDX). Texte officiel de gnu.org dans `LICENSE`.
+- **Conséquences** : dépendances permissives (MIT, Apache-2.0, BSD, MPL-2.0) compatibles. MuPDF (AGPL) écarté. Contenus de données
+  (CC-BY, ORC…) distribués avec attribution. **À confirmer** : « or-later » (recommandation FSF) ou « only ».
+
+## ADR-002 — Stack : Tauri 2 + SvelteKit 2 + Svelte 5 + TypeScript 5.9
+- **Contexte** : rendu riche (skins CSS, éditeur Markdown, éditeur de zones PDF), poids léger, Fedora Wayland + Windows.
+- **Décision** : Tauri 2 (Rust) ; frontend SvelteKit en SPA statique. Logique métier en TypeScript pur (sans Tauri) pour garder
+  Electron comme repli. Validé par les spikes (`spikes/README.md`) sur Fedora KDE Wayland **et sur Windows 11 / WebView2 (2026-12-11, clavier inclus)**.
+- **Pin** : SvelteKit **2.70** + adapter-static 3 + TypeScript **5.9**, car SvelteKit 3 exige TypeScript ≥ 7.1 (encore en version
+  candidate) et `typescript-eslint` n'accepte pas TS ≥ 6.1. À réévaluer quand TS 7.1 sera stable.
+
+## ADR-003 — PDF : pdf.js + pdf-lib (fork @cantoo) + fontkit 3
+- **Décision** : affichage et lecture des champs AcroForm avec pdf.js (Apache-2.0) ; export avec `@cantoo/pdf-lib` (MIT) et
+  `fontkit` **3.0** (la version liée à pdf-lib plante au sous-ensemble de police).
+- **Export** : incruster les valeurs, puis **supprimer les widgets AcroForm** (`form.flatten()` échoue sur les champs texte enrichi).
+  Le PDF source n'est jamais modifié. Le JavaScript des PDF n'est jamais exécuté (les calculs passent par nos formules).
+- **Risque** : maintenance de pdf-lib ; mémoire sur gros PDF (libérer les pages hors écran).
+
+## ADR-004 — Stockage : un SQLite par campagne
+- **Décision** : un fichier SQLite par campagne (avec FTS5) + dossier de médias par campagne ; réglages globaux en JSON ; dossier de
+  données configurable. Migrations versionnées.
+- **Raison** : synchronisation externe (Syncthing) : limiter l'ampleur d'un conflit à une campagne ; export zip simple.
+
+## ADR-005 — i18n : fr-CA (référence) et EN
+- **Décision** : messages ICU (pluriels, dates, nombres), aucune chaîne en dur. Contenus livrés dans les deux langues. Choix de la
+  bibliothèque à faire en phase 1.2 (Paraglide ou i18next), avec ADR.
+
+## ADR-006 — Interface : direction B « Console » + emprunts
+- **Décision** : base B (onglets, palette Ctrl+K, ligne de commande dans le journal, barre d'état, inspecteur) ; rail d'icônes et
+  « mode table » de C (le mode table = un réglage de **densité** via tokens, pas une seconde interface) ; ornements et polices à
+  empattement par skin de A. Voir `design/mockups/README.md`.
+
+## ADR-007 — Templates de feuille PDF versionnés
+- **Décision** : bibliothèque globale de templates ; une fiche référence une **version** de template et ne passe à une version
+  plus récente que sur demande (avec signalement des variables supprimées ou renommées). Valeurs stockées par identifiant de
+  variable, séparées du PDF.
+
+## ADR-008 — Portail de fichiers sous Linux
+- **Constat** : le sélecteur de fichiers de Tauri utilise GTK par défaut ; il passe par le portail XDG seulement avec
+  `GTK_USE_PORTAL=1` (automatique dans Flatpak).
+- **Décision** : forcer cette variable au démarrage sous Linux (hors Flatpak) lors de la phase qui introduit les fichiers.
+
+## ADR-009 — Identifiant d'application
+- **Décision** : `io.github.patboudrum.TomeTerminal` (convention Flathub pour un dépôt GitHub). Nom de produit `TomeTerminal`
+  (le « & » du titre de fenêtre pose problème dans certains installateurs). Modifiable tant qu'il n'y a pas de version publiée.
+
+## ADR-010 — Outillage
+- **Décision** : pnpm 12 ; ESLint (flat config) + Prettier + `svelte-check` ; Vitest ; `cargo fmt` / `clippy -D warnings` / `cargo test` ;
+  CI GitHub Actions (qualité sur Linux, test de fumée fenêtre sur Linux et Windows). `--smoke-test` : l'app démarre, attend que le
+  frontend appelle `app_ready` (preuve que page, CSP et IPC fonctionnent), puis quitte avec le code 0 (1 après 30 s sans réponse).

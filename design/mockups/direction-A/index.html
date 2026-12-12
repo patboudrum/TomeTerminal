@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="fr-CA" data-screen="home" data-skin="fantasy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tome &amp; Terminal — Direction A « Grimoire »</title>
+<style>
+/* ===== Design tokens (un skin = un jeu de variables) ===== */
+html[data-skin=fantasy]{--bg:#17130e;--panel:#211b13;--raised:#2c241a;--fg:#efe4cc;--muted:#a8987a;--accent:#d4a43a;--accent2:#d9705e;--on-accent2:#1a1204;--on-accent:#1a1204;--line:#4a3c24;--radius:6px;--head:Georgia,'Palatino Linotype',serif;--orn:'❦ ';--shadow:0 2px 0 #0006}
+html[data-skin=contemporary]{--bg:#131416;--panel:#1c1d20;--raised:#26282c;--fg:#e6e7e9;--muted:#9a9da3;--accent:#b4bac4;--accent2:#d1786b;--on-accent2:#111214;--on-accent:#111214;--line:#34363b;--radius:8px;--head:system-ui,'Segoe UI',sans-serif;--orn:'';--shadow:0 1px 2px #0008}
+html[data-skin=parchment]{--bg:#e9dfc8;--panel:#f6efdc;--raised:#fffaf0;--fg:#2c2418;--muted:#6a5b40;--accent:#8a2f1c;--accent2:#2f5d62;--on-accent2:#fff7ea;--on-accent:#fff7ea;--line:#cbbb94;--radius:4px;--head:Georgia,'Palatino Linotype',serif;--orn:'✥ ';--shadow:0 1px 0 #fff8,0 2px 6px #5a46221f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,'Segoe UI',sans-serif}
+h1,h2,h3{font-family:var(--head);margin:0}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{font:700 19px var(--head);color:var(--accent);padding:0 8px 2px}
+.brand small{display:block;font:12px system-ui;color:var(--muted);font-weight:400}
+.camp{margin:12px 0 10px;padding:8px 10px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);font-size:13px}
+.camp b{display:block;font-family:var(--head);font-size:14px}
+.camp span{color:var(--muted);font-size:12px}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);color:var(--muted);cursor:pointer;border-left:3px solid transparent}
+nav a:hover{color:var(--fg)}
+nav a i{width:18px;text-align:center;font-style:normal}
+nav .sep{margin:10px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+html[data-screen=home] [data-screen-go=home],html[data-screen=play] [data-screen-go=play],html[data-screen=sheet] [data-screen-go=sheet],html[data-screen=settings] [data-screen-go=settings]{background:var(--raised);color:var(--fg);border-left-color:var(--accent)}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4fb477;margin-right:6px}
+main{padding:18px 26px 70px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.crumb{color:var(--muted);font-size:13px}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;color:var(--muted);min-width:290px}
+kbd{font:11px ui-monospace,Consolas,monospace;background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.screen{display:none}
+html[data-screen=home] #s-home,html[data-screen=play] #s-play,html[data-screen=sheet] #s-sheet,html[data-screen=settings] #s-settings{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--accent);display:flex;align-items:center;gap:6px}
+.card h3::before{content:var(--orn)}
+.card h3 .more{margin-left:auto;font:12px system-ui;color:var(--muted)}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.grid>*{min-width:0}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--raised);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.btn.sm{padding:3px 9px;font-size:12px}
+.chip{display:inline-block;background:var(--raised);border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+ul.clean{list-style:none;margin:0;padding:0}
+ul.clean li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+ul.clean li:last-child{border:0}
+.clock{display:flex;gap:3px;margin:4px 0 2px}
+.clock i{flex:1;height:10px;background:var(--raised);border:1px solid var(--line);border-radius:2px}
+.clock i.on{background:var(--accent);border-color:var(--accent)}
+.hero{display:flex;gap:18px;align-items:flex-end;margin-bottom:18px}
+.hero h1{font-size:30px;line-height:1.15}
+.hero .chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.hero .acts{margin-left:auto;display:flex;gap:8px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick .btn{justify-content:center;padding:12px 6px;flex-direction:column;gap:2px}
+.quick .btn b{font:700 16px ui-monospace,Consolas,monospace;color:var(--accent)}
+/* dés / oracle */
+.d{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:5px;background:var(--accent);color:var(--on-accent);font:700 14px ui-monospace,Consolas,monospace}
+.roll{display:inline-flex;gap:6px;align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:2px 8px;font:13px ui-monospace,Consolas,monospace}
+.roll b{color:var(--accent)}
+.diebar{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.diebar .btn{padding:3px 8px;font:600 12px ui-monospace,Consolas,monospace}
+.input{display:flex;gap:6px}
+.input input,.input select,.field{flex:1;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);padding:7px 10px;font:inherit;min-width:0}
+.bigres{margin-top:10px;padding:10px 12px;background:var(--raised);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius)}
+.bigres .n{font:700 28px ui-monospace,Consolas,monospace;color:var(--accent);line-height:1}
+.prob{display:flex;gap:3px;margin:8px 0}
+.prob span{flex:1;height:8px;border-radius:2px;background:var(--raised);border:1px solid var(--line)}
+.prob span.on{background:var(--accent);border-color:var(--accent)}
+.meter{height:8px;background:var(--raised);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent2)}
+/* jeu */
+.play{grid-template-columns:300px minmax(0,1fr) 270px;align-items:start}
+.journal{min-height:640px;display:flex;flex-direction:column}
+.jtool{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.entry{padding:0 0 12px}
+.entry h4{margin:0 0 4px;font:600 13px system-ui;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.entry p{margin:6px 0}
+.lnk{color:var(--accent);border-bottom:1px dotted var(--accent);cursor:pointer}
+.ai{border-left:3px dashed var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,transparent);padding:8px 12px;border-radius:0 var(--radius) var(--radius) 0;margin:8px 0}
+.badge{display:inline-block;background:var(--accent2);color:var(--on-accent2);border-radius:4px;font:700 10px system-ui;padding:1px 6px;letter-spacing:.06em;margin-right:6px}
+.editor{margin-top:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);padding:10px 12px;color:var(--muted)}
+/* feuille */
+.sheetwrap{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;gap:14px;align-items:start}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.seg span{padding:5px 14px;color:var(--muted)}
+.seg span.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.pagebox{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;place-items:center}
+.page{position:relative;width:100%;max-width:520px;aspect-ratio:612/792;background:#fdfdfb;color:#333;border:1px solid #999;box-shadow:0 6px 24px #0006;font:10px system-ui}
+.page .blk{position:absolute;border:1.5px solid #555;border-radius:6px;background:#f0f0ec}
+.page .ttl{position:absolute;font:700 8px system-ui;letter-spacing:.08em;color:#666}
+.wm{position:absolute;inset:auto 0 3% 0;text-align:center;color:#bbb;font-size:9px}
+.z{position:absolute;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:#111;display:flex;align-items:center;padding:0 4px;font:600 10px system-ui;overflow:hidden;white-space:nowrap}
+.z.sel{border:2px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 18%,transparent);overflow:visible}
+.z.sel::before,.z.sel::after{content:'';position:absolute;width:7px;height:7px;background:var(--accent2);border:1px solid #fff}
+.z.sel::before{left:-4px;top:-4px}.z.sel::after{right:-4px;bottom:-4px}
+.z.val{justify-content:center;font:700 14px ui-monospace,Consolas,monospace;color:#12254a}
+.prop{display:grid;grid-template-columns:90px 1fr;gap:6px 8px;align-items:center;font-size:13px}
+.prop label{color:var(--muted)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.zlist li{cursor:pointer}
+.zlist li.on{color:var(--accent)}
+.hp{display:flex;align-items:center;gap:8px}
+.hp .n{font:700 26px ui-monospace,Consolas,monospace;min-width:80px;text-align:center}
+/* réglages */
+.skins{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw{border:2px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;background:var(--raised)}
+.sw.on{border-color:var(--accent)}
+.sw .pv{height:54px;background:var(--b);display:flex;align-items:flex-end;gap:5px;padding:8px}
+.sw .pv i{height:14px;flex:1;border-radius:3px;background:var(--c)}
+.sw .pv i:first-child{background:var(--a)}
+.sw div.l{padding:6px 8px;font-size:12px}
+.sw small{color:var(--muted);display:block}
+.row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .grow{flex:1}
+.tog{width:36px;height:20px;border-radius:99px;background:var(--raised);border:1px solid var(--line);position:relative}
+.tog.on{background:var(--accent)}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--fg)}
+.tog.on::after{left:18px;background:var(--on-accent)}
+.range{height:6px;background:var(--raised);border-radius:99px;position:relative;width:160px}
+.range i{position:absolute;left:0;top:0;bottom:0;width:55%;background:var(--accent);border-radius:99px}
+/* barre de démo (hors maquette) */
+.demo{position:fixed;right:14px;bottom:14px;background:#000d;color:#eee;padding:6px 10px;border-radius:99px;font:12px system-ui;display:flex;gap:8px;align-items:center;z-index:9}
+.demo button{all:unset;cursor:pointer;padding:2px 10px;border-radius:99px;border:1px solid #888}
+html[data-skin=fantasy] .demo [data-skin-go=fantasy],html[data-skin=contemporary] .demo [data-skin-go=contemporary],html[data-skin=parchment] .demo [data-skin-go=parchment]{background:#fff;color:#000}
+@media (max-width:1250px){.play,.sheetwrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">Tome &amp; Terminal<small>Compagnon de JDR solo</small></div>
+  <div class="camp"><b>Le Phare de Brèche-Noire</b><span>Mystère côtier · Session 7</span></div>
+  <nav>
+    <a data-screen-go="home"><i>⌂</i>Tableau de bord</a>
+    <a data-screen-go="play"><i>⚄</i>Table de jeu</a>
+    <a><i>✎</i>Journal</a>
+    <a><i>☷</i>Tables aléatoires</a>
+    <a><i>◈</i>Oracles</a>
+    <div class="sep">Campagne</div>
+    <a data-screen-go="sheet"><i>❖</i>Fiches de personnage</a>
+    <a><i>⚑</i>Fils et horloges</a>
+    <a><i>❂</i>Lieux et factions</a>
+    <div class="sep">Application</div>
+    <a data-screen-go="settings"><i>⚙</i>Réglages</a>
+  </nav>
+  <div class="side-foot"><span class="dot"></span>Ollama connecté<br>Corbeille (3) · Annuler <kbd>Ctrl+Z</kbd></div>
+</aside>
+<main>
+  <div class="top">
+    <div class="crumb">Le Phare de Brèche-Noire › Chapitre 2 › Session 7</div>
+    <div class="search">⌕ Lancer, chercher, insérer… <kbd>Ctrl+K</kbd></div>
+    <button class="btn sm">⧉ Détacher</button>
+  </div>
+
+  <!-- ============ 1. TABLEAU DE BORD ============ -->
+  <section class="screen" id="s-home">
+    <div class="hero">
+      <div><div class="muted">Campagne active</div><h1>Le Phare de Brèche-Noire</h1>
+        <div class="chips"><span class="chip">Mystère côtier</span><span class="chip">Système : générique</span><span class="chip">Langue : fr-CA</span><span class="chip">Skin lié : Fantasy</span></div></div>
+      <div class="acts"><button class="btn">Nouvelle scène</button><button class="btn pri">Reprendre la session 7 ▸</button></div>
+    </div>
+    <div class="grid" style="grid-template-columns:2fr 1fr 1fr">
+      <div class="card"><h3>Dernière session <span class="more">Session 6 · il y a 3 jours</span></h3>
+        <p>Mira a suivi les traces de sel jusqu'à la cave du gardien. Une porte scellée, un carnet absent, et un chant qui monte avec la marée. <span class="lnk">[[Odile Brûlé]]</span> refuse de parler du phare.</p>
+        <div class="muted">Chapitre 2 — La marée basse · 4 scènes · 12 jets · 5 questions d'oracle</div></div>
+      <div class="card"><h3>Horloges</h3>
+        <div>La marée monte <span class="muted">3/6</span></div><div class="clock"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div style="margin-top:10px">Le gardien revient <span class="muted">1/4</span></div><div class="clock"><i class="on"></i><i></i><i></i><i></i></div></div>
+      <div class="card"><h3>Accès rapide</h3>
+        <div class="quick"><button class="btn"><b>2d6</b>Dés</button><button class="btn"><b>Oui/Non</b>Oracle</button><button class="btn"><b>d100</b>Rumeurs</button></div></div>
+      <div class="card"><h3>Fils ouverts</h3><ul class="clean"><li>Retrouver le carnet du gardien</li><li>Qui rallume le phare chaque nuit ?</li><li>La dette d'Odile envers le capitaine</li></ul></div>
+      <div class="card"><h3>Personnages</h3><ul class="clean"><li><b>Mira Laflamme</b><span class="chip">PJ</span></li><li>Odile Brûlé<span class="chip">PNJ</span></li><li>Capitaine Tessier<span class="chip">PNJ</span></li></ul></div>
+      <div class="card"><h3>Journal récent</h3><ul class="clean"><li><span class="mono muted">21:42</span>Cave du gardien</li><li><span class="mono muted">21:10</span>Le port à la tombée du jour</li><li><span class="mono muted">20:55</span>Résumé : session 6</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. TABLE DE JEU ============ -->
+  <section class="screen" id="s-play">
+    <div class="grid play">
+      <div class="grid">
+        <div class="card"><h3>Dés</h3>
+          <div class="input"><input value="2d6+3" aria-label="Expression"><button class="btn pri">Lancer</button></div>
+          <div class="diebar"><button class="btn">d4</button><button class="btn">d6</button><button class="btn">d8</button><button class="btn">d10</button><button class="btn">d12</button><button class="btn">d20</button><button class="btn">d100</button><button class="btn">dF</button></div>
+          <div class="bigres"><div class="muted">Fouiller la cave</div><div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span class="n">12</span><span class="d">4</span><span class="d">5</span><span class="mono muted">+3</span></div><div class="muted mono">2d6+3 · 21:41</div></div>
+          <ul class="clean" style="margin-top:8px"><li class="mono"><span class="muted">21:30</span> 1d20+2 <b style="margin-left:auto;color:var(--accent)">17</b></li><li class="mono"><span class="muted">21:12</span> 4d6kh3 <b style="margin-left:auto;color:var(--accent)">14</b></li></ul></div>
+        <div class="card"><h3>Oracle Oui/Non</h3>
+          <input class="field" style="width:100%" value="Le gardien a-t-il laissé une trace ?">
+          <div class="prob"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+          <div class="input"><select><option>Probable</option></select><button class="btn pri">Demander</button></div>
+          <div class="bigres"><div class="n" style="font-size:20px">Oui, mais…</div><div class="muted mono">d100 = 62 · seuil 70 · pas de double</div></div>
+          <div style="margin-top:10px" class="muted">Tension <span class="mono">4/9</span></div><div class="meter"><i style="width:44%"></i></div></div>
+        <div class="card"><h3>Table : Rumeurs du port</h3>
+          <div class="bigres"><div>« On entend chanter sous la jetée, les soirs de brume. »</div><div class="muted mono" style="margin-top:4px">d100 = 37</div></div>
+          <div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm">Relancer</button><button class="btn sm">→ Journal</button></div></div>
+      </div>
+      <div class="card journal"><h3>Journal — Session 7</h3>
+        <div class="jtool"><button class="btn sm"><b>G</b></button><button class="btn sm"><i>I</i></button><button class="btn sm">[[ ]]</button><button class="btn sm">+ Jet</button><button class="btn sm">+ Oracle</button><button class="btn sm">+ Table</button><button class="btn sm">✦ IA</button><span class="chip" style="margin-left:auto">Sauvegardé</span></div>
+        <div class="entry"><h4>Scène 3 · Cave du gardien</h4>
+          <p>L'escalier sent le sel et le métal. <span class="lnk">Mira Laflamme</span> avance, lampe levée, vers la porte sans poignée.</p>
+          <p><span class="roll">⚄ 2d6+3 → <span class="d">4</span><span class="d">5</span> +3 = <b>12</b></span> Elle fouille les étagères : un seau d'eau salée, un fil de pêche… et des marques de doigts dans la poussière.</p>
+          <p><span class="roll">◈ Le gardien a-t-il laissé une trace ? → <b>Oui, mais…</b></span> Oui, mais la trace mène <em>vers</em> la mer.</p></div>
+        <div class="ai"><span class="badge">IA</span><span class="muted">Proposition — rien n'est inséré sans ton accord</span>
+          <p style="margin:6px 0">Un chant sourd traverse le mur de pierre, en rythme avec la marée. Sur le sol, un carnet détrempé dont l'encre a coulé.</p>
+          <button class="btn sm pri">Insérer</button> <button class="btn sm">Modifier</button> <button class="btn sm">Rejeter</button></div>
+        <div class="editor">Écrire la suite… (Markdown) — <span class="lnk">[[Odile Brûlé]]</span> peut-elle nous aider ?</div></div>
+      <div class="grid">
+        <div class="card"><h3>Scène</h3><b>Cave du gardien</b><div class="muted">Chapitre 2 · Scène 3</div><div style="margin-top:8px"><span class="chip">Humide</span> <span class="chip">Obscur</span></div></div>
+        <div class="card"><h3>Fils actifs</h3><ul class="clean"><li>Retrouver le carnet</li><li>Qui rallume le phare ?</li></ul><button class="btn sm" style="margin-top:6px">+ Fil</button></div>
+        <div class="card"><h3>Présents</h3><ul class="clean"><li><b>Mira Laflamme</b><span class="chip">PJ</span></li></ul><button class="btn sm" style="margin-top:6px">+ Personnage</button></div>
+        <div class="card"><h3>Horloge</h3>La marée monte <span class="muted">3/6</span><div class="clock"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div><div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm">− 1</button><button class="btn sm">+ 1</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. FEUILLE DE PERSONNAGE ============ -->
+  <section class="screen" id="s-sheet">
+    <div class="toolbar"><h2 style="font-size:20px">Mira Laflamme</h2><span class="chip">Template « Feuille générique » v2</span>
+      <div class="seg"><span class="on">Conception</span><span>Jeu</span></div>
+      <button class="btn sm">⟲</button><button class="btn sm">⟳</button><button class="btn sm">− 100 % +</button><span class="muted">Page 1 / 2</span>
+      <span style="margin-left:auto;display:flex;gap:8px"><button class="btn">Enregistrer le template</button><button class="btn pri">Exporter en PDF</button></span></div>
+    <div class="sheetwrap">
+      <div class="card"><h3>Zones (14)</h3><ul class="clean zlist mono" style="font-size:12px">
+        <li>Aa nom</li><li>Aa classe</li><li># niveau</li><li class="on"># str ◂</li><li># dex</li><li># con</li><li>☐ jets_mort</li><li>▮ pv</li><li>¶ notes</li></ul>
+        <button class="btn sm" style="margin-top:8px">+ Zone</button> <button class="btn sm">⟲ champs AcroForm</button></div>
+      <div class="pagebox"><div class="page">
+        <div class="blk" style="left:5%;top:3%;width:90%;height:9%"></div><div class="ttl" style="left:8%;top:4%">NOM DU PERSONNAGE</div>
+        <div class="blk" style="left:5%;top:15%;width:20%;height:65%"></div>
+        <div class="blk" style="left:28%;top:15%;width:34%;height:16%"></div><div class="ttl" style="left:30%;top:16%">POINTS DE VIE</div>
+        <div class="blk" style="left:28%;top:34%;width:34%;height:46%"></div><div class="ttl" style="left:30%;top:35%">COMPÉTENCES</div>
+        <div class="blk" style="left:65%;top:15%;width:30%;height:65%"></div><div class="ttl" style="left:67%;top:16%">NOTES</div>
+        <div class="blk" style="left:5%;top:83%;width:90%;height:12%"></div>
+        <div class="wm">Fond PDF — jamais modifié</div>
+        <div class="z" style="left:7%;top:5%;width:50%;height:5.5%">nom</div>
+        <div class="z" style="left:60%;top:5%;width:32%;height:5.5%">classe</div>
+        <div class="z sel val" style="left:8%;top:18%;width:16%;height:8%">16<span style="position:absolute;top:-17px;left:0;font:600 9px system-ui;color:var(--accent2);background:#fff;padding:0 3px;border:1px solid var(--accent2)">str</span></div>
+        <div class="z val" style="left:8%;top:30%;width:16%;height:8%">+3</div>
+        <div class="z val" style="left:8%;top:42%;width:16%;height:8%">12</div>
+        <div class="z val" style="left:30%;top:20%;width:30%;height:8%">18 / 24</div>
+        <div class="z" style="left:30%;top:37%;width:30%;height:4%">☐ Athlétisme</div>
+        <div class="z" style="left:30%;top:42%;width:30%;height:4%">☐ Discrétion</div>
+        <div class="z" style="left:67%;top:19%;width:26%;height:56%;align-items:flex-start;padding-top:4px">notes (texte long)</div>
+        <div class="z" style="left:8%;top:86%;width:12%;height:5%">☐☐☐</div>
+      </div></div>
+      <div class="grid">
+        <div class="card"><h3>Propriétés de la zone</h3><div class="prop">
+          <label>Type</label><select class="field"><option>Nombre</option></select>
+          <label>Variable</label><input class="field mono" value="str">
+          <label>Libellé</label><input class="field" value="Force">
+          <label>Min / max</label><input class="field" value="1 – 30">
+          <label>Police</label><input class="field" value="Sans 14 pt · centré">
+          <label>Au clic</label><input class="field mono" value="1d20+mod_str">
+        </div><div class="muted" style="margin-top:8px">Zone verrouillée : non · Magnétisme : oui</div></div>
+        <div class="card"><h3>Formules</h3><div class="mono" style="font-size:12px;line-height:1.8">mod_str = floor((str-10)/2)<br>ca = 10 + mod_dex<br>pv_max = con * niveau</div></div>
+        <div class="card"><h3>Widgets rapides (mode Jeu)</h3><div class="hp"><button class="btn">−</button><span class="n">18/24</span><button class="btn">+</button></div><div class="muted" style="margin-top:6px">Clic sur « Force » → 1d20+3 → Journal</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. RÉGLAGES ============ -->
+  <section class="screen" id="s-settings">
+    <h1 style="font-size:26px;margin-bottom:14px">Réglages</h1>
+    <div class="grid" style="grid-template-columns:1.6fr 1fr">
+      <div class="grid">
+        <div class="card"><h3>Apparence — skins</h3>
+          <div class="skins">
+            <div class="sw on" style="--a:#d4a43a;--b:#17130e;--c:#2c241a"><div class="pv"><i></i><i></i><i></i></div><div class="l">Fantasy médiéval<small>Sombre · or</small></div></div>
+            <div class="sw" style="--a:#b4bac4;--b:#131416;--c:#26282c"><div class="pv"><i></i><i></i><i></i></div><div class="l">Contemporain<small>Sombre · gris</small></div></div>
+            <div class="sw" style="--a:#8a2f1c;--b:#e9dfc8;--c:#fffaf0"><div class="pv"><i></i><i></i><i></i></div><div class="l">Parchemin<small>Clair</small></div></div>
+            <div class="sw" style="--a:#4fd1c5;--b:#0b1118;--c:#1a2733"><div class="pv"><i></i><i></i><i></i></div><div class="l">Science-fiction<small>Sombre · cyan</small></div></div>
+            <div class="sw" style="--a:#ff2a6d;--b:#0a0a12;--c:#191928"><div class="pv"><i></i><i></i><i></i></div><div class="l">Cyberpunk<small>Sombre · néon</small></div></div>
+            <div class="sw" style="--a:#7a8b4f;--b:#14110e;--c:#2a231b"><div class="pv"><i></i><i></i><i></i></div><div class="l">Horreur / enquête<small>Sombre · vert</small></div></div>
+            <div class="sw" style="--a:#c0743a;--b:#1d1510;--c:#33261b"><div class="pv"><i></i><i></i><i></i></div><div class="l">Western / pulp<small>Sombre · cuivre</small></div></div>
+            <div class="sw" style="border-style:dashed"><div class="pv" style="background:var(--raised);place-items:center;justify-content:center;color:var(--muted)">+ Éditeur</div><div class="l">Skin personnalisé<small>Importer / créer</small></div></div>
+          </div>
+          <div class="row" style="margin-top:8px"><span class="grow">Lier ce skin à la campagne « Le Phare de Brèche-Noire »</span><span class="tog on"></span></div></div>
+        <div class="card"><h3>Intelligence artificielle (optionnelle)</h3>
+          <div class="row"><span class="dot"></span><span class="grow"><b>Ollama</b> · localhost:11434<br><span class="muted">2 modèles : gemma3:12b, mistral-small3.2:24b</span></span><button class="btn sm">Tester</button></div>
+          <div class="row"><span class="dot" style="background:#e0a63a"></span><span class="grow"><b>OpenRouter</b> · clé dans le trousseau système<br><span class="muted">Modèle : à choisir · aucune clé en clair dans la config</span></span><button class="btn sm">Clé…</button></div>
+          <div class="row"><span class="grow">Afficher le contexte envoyé avant chaque requête</span><span class="tog on"></span></div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Langue</h3><div class="row"><span class="grow">Interface</span><select class="field" style="flex:0 0 160px"><option>Français (Canada)</option></select></div><div class="row"><span class="grow">Contenus de la campagne</span><select class="field" style="flex:0 0 160px"><option>Français (Canada)</option></select></div></div>
+        <div class="card"><h3>Accessibilité</h3>
+          <div class="row"><span class="grow">Taille du texte</span><div class="range"><i></i></div></div>
+          <div class="row"><span class="grow">Réduire les animations</span><span class="tog"></span></div>
+          <div class="row"><span class="grow">Animation des dés</span><span class="tog on"></span></div></div>
+        <div class="card"><h3>Données</h3><div class="muted mono" style="font-size:12px">~/Documents/TomeTerminal</div>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm">Changer le dossier</button><button class="btn sm">Sauvegarde…</button><button class="btn sm">Corbeille (3)</button></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<div class="demo">Maquette A · skin :
+  <button data-skin-go="fantasy">Fantasy</button><button data-skin-go="contemporary">Contemporain</button><button data-skin-go="parchment">Parchemin</button></div>
+<script>
+(()=>{const R=document.documentElement,p=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+R.dataset.screen=p.screen||'home';R.dataset.skin=p.skin||'fantasy';
+const sync=()=>history.replaceState(null,'','#screen='+R.dataset.screen+'&skin='+R.dataset.skin);
+document.addEventListener('click',e=>{const s=e.target.closest('[data-screen-go]'),k=e.target.closest('[data-skin-go]');
+if(s)R.dataset.screen=s.dataset.screenGo;if(k)R.dataset.skin=k.dataset.skinGo;if(s||k){e.preventDefault();sync();}});})();
+</script>
+</body>
+</html>
