@@ -4,8 +4,8 @@ _Dernière mise à jour : 2026-12-12 (phase 1.3)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 et 1.2 validées** (2026-12-12), fusionnées en local dans `main` (non poussé).
-- **Phase 1.3 (tokens et skins) réalisée, en attente de validation**, sur la branche `feat/1-3-tokens` (non fusionnée).
-- Prochaine phase après le « go » : **1.4 stockage** (SQLite par campagne, migrations, réglages JSON, dossier de données).
+- **Phase 1.3 (tokens et skins) validée** (2026-12-12), fusionnée en local dans `main`.
+- Phase en cours : **1.4 stockage**, branche `feat/1-4-storage`.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.

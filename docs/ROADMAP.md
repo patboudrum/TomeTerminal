@@ -53,7 +53,7 @@
 
 - [x] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état — **validée le 2026-12-12**
 - [x] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque — **validée le 2026-12-12**
-- [~] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud — **réalisée le 2026-12-12, en attente de validation**
+- [x] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud — **validée le 2026-12-12**
 - [ ] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable
 - [ ] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données)
 - [ ] 1.6 Corbeille et annulation à l'échelle de l'app
@@ -157,3 +157,4 @@
 | 2026-12-11 | 0.5 | **Validée** ; push du dernier commit et fusion de la PR #1 autorisés ; étape 0 terminée |
 | 2026-12-12 | 1.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 1.2 | **Validée** (dont le repli en anglais) ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 1.3 | **Validée** (skins Fantasy et Parchemin) ; fusion locale dans `main` autorisée (sans push) |
