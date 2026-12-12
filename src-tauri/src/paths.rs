@@ -48,8 +48,16 @@ impl Paths {
         }
     }
 
+    /// Database file of a campaign, or the library (what belongs to no campaign) for `None`.
+    pub fn database(&self, campaign: Option<&str>) -> Result<PathBuf, String> {
+        match campaign {
+            Some(id) => self.campaign_database(id),
+            None => Ok(self.data_dir()?.join("library.sqlite")),
+        }
+    }
+
     /// Database file of a campaign (ADR-004: one folder and one SQLite file per campaign).
-    pub fn campaign_database(&self, id: &str) -> Result<PathBuf, String> {
+    fn campaign_database(&self, id: &str) -> Result<PathBuf, String> {
         // The identifier becomes a folder name: nothing that could leave `campaigns/`.
         let valid = !id.is_empty()
             && id.len() <= 64
@@ -101,7 +109,7 @@ mod tests {
             &paths,
             &serde_json::json!({ "dataDir": custom }).to_string(),
         );
-        assert!(paths.campaign_database("abc").unwrap().starts_with(&custom));
+        assert!(paths.database(Some("abc")).unwrap().starts_with(&custom));
     }
 
     #[test]
@@ -128,12 +136,22 @@ mod tests {
     }
 
     #[test]
+    fn the_library_sits_at_the_root_of_the_data_folder() {
+        let root = TempDir::new("paths-library");
+        let paths = paths(&root);
+        assert_eq!(
+            paths.database(None).unwrap(),
+            root.path().join("data").join("library.sqlite")
+        );
+    }
+
+    #[test]
     fn campaign_identifiers_cannot_escape_the_campaigns_folder() {
         let root = TempDir::new("paths-id");
         let paths = paths(&root);
         for id in ["", "..", "../x", "a/b", "a\\b", "A", "a.b"] {
-            assert!(paths.campaign_database(id).is_err(), "{id:?}");
+            assert!(paths.database(Some(id)).is_err(), "{id:?}");
         }
-        assert!(paths.campaign_database("my-campaign-2").is_ok());
+        assert!(paths.database(Some("my-campaign-2")).is_ok());
     }
 }

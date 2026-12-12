@@ -100,3 +100,16 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Linux** : `GTK_USE_PORTAL=1` est posé au démarrage s'il n'est pas défini (applique ADR-008).
 - **Changement de dossier** : aucun fichier n'est déplacé ; l'écran le dit. La copie assistée est reportée à l'étape 5,
   quand il y aura des campagnes à déplacer.
+
+## ADR-015 — Annulation et corbeille (complète ADR-004 et ADR-013)
+- **Contexte** : l'annulation et la corbeille valent pour toute l'app, mais certains contenus (tables, modèles de fiche,
+  macros) n'appartiennent à aucune campagne.
+- **Décision** : `<données>/library.sqlite` pour ces contenus ; la passerelle SQL l'adresse avec `campaign: null`. Chaque
+  base porte sa table `trash` : mettre à la corbeille ou restaurer se fait dans la **même transaction** que le retrait ou la
+  recréation de l'élément.
+- Chaque module déclare un type d'élément (`remove` et `restore` à partir d'une charge utile qu'il valide). Un type inconnu
+  (écrit par une version plus récente) reste dans la corbeille.
+- **Annulation** : deux piles en mémoire (100 actions), exécutées une à la fois, non conservées au redémarrage. Une action
+  qui échoue est abandonnée. La suppression définitive retire les actions qui visaient l'élément.
+- Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y n'interceptent rien dans les champs de saisie (annulation native).
+- **Conséquences** : la table `trash` des bases de campagne sera ajoutée avec leur premier contenu supprimable (étape 5).

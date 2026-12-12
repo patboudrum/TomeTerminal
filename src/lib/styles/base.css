@@ -17,6 +17,20 @@ body {
   outline-offset: -2px;
 }
 
+.button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
 /* Skin ornament around main headings, decorative only: empty alternative text. */
 .ornate::before,
 .ornate::after {

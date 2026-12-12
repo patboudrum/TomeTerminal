@@ -1,10 +1,12 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.5)_
+_Dernière mise à jour : 2026-12-12 (phase 1.6)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 à 1.5 validées** (2026-12-12). 1.1 à 1.4 poussées ; 1.5 fusionnée en local dans `main`.
-- Phase en cours : **1.6 corbeille et annulation**, branche `feat/1-6-trash`.
+- **Phase 1.6 (corbeille et annulation) réalisée, en attente de validation**, sur la branche `feat/1-6-trash` (non
+  fusionnée).
+- Prochaine phase après le « go » : **1.7 palette de commandes (Ctrl+K) et raccourcis**.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -12,13 +14,15 @@ _Dernière mise à jour : 2026-12-12 (phase 1.5)_
 - Skins (ADR-012) : packs JSON validés, Fantasy médiéval et Parchemin, densité standard / table.
 - Stockage (ADR-013) : `settings.json`, une base SQLite par campagne avec migrations (`src/lib/storage/`). Aucune
   campagne n'est encore créée (étape 5).
-- Écran Réglages (ADR-014) : thème, taille du texte (90 à 150 %), densité, animations, langue (dont « système »),
-  dossier de données. La barre d'état n'a plus de sélecteurs.
+- Écran Réglages (ADR-014) : thème, taille du texte, densité, animations, langue, dossier de données.
+- Annulation et corbeille (ADR-015) : `library.sqlite`, `src/lib/history/`, `src/lib/trash/`, écran Corbeille, liens dans
+  la barre d'état. **Aucun module n'a encore de contenu supprimable** ; `pnpm tauri dev` offre un élément d'essai.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (111 tests TS, 17 tests Rust) ; `tauri build --debug` + `--smoke-test` (stockage inclus) : OK.
-- Écran Réglages dans un WebKitGTK **hors écran** à 900×600 avec faux backend : chaque contrôle, redémarrage, retour à
-  la langue système, dossier choisi / annulé / refusé / introuvable, réglages illisibles, 150 % en mode table.
+- `pnpm verify` vert (142 tests TS, 18 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- Le smoke test crée aussi la bibliothèque et fait un aller-retour par la corbeille.
+- Écran Corbeille dans un WebKitGTK **hors écran** (900×600), SQL réellement exécuté, **vraies frappes GTK** : Ctrl+Z,
+  Ctrl+Maj+Z, Ctrl+Y, Entrée sur la confirmation, champ de saisie non intercepté ; bouton d'essai absent en production.
 
 ## Vérifié (Windows 11, PC réel, 2026-12-12, `main` à `7716bb1`)
 - `pnpm check`, `lint`, `test` (101 tests TS) et `rust:fmt`, `rust:clippy`, `rust:test` (15 tests) verts ;
@@ -28,9 +32,10 @@ _Dernière mise à jour : 2026-12-12 (phase 1.5)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
-- **La boîte de sélection de dossier** : aucun essai consigné à ce jour (KDE ni Windows).
-- **La 1.5 (écran Réglages) n'a pas été essayée sous Windows.**
-- Pas de clics ni de frappes à la main dans la fenêtre Tauri lors des essais automatisés ; focus visible non vérifié à l'œil.
+- **Les phases 1.5 et 1.6 n'ont pas été essayées sous Windows.**
+- La boîte de sélection de dossier : aucun essai consigné à ce jour (KDE ni Windows).
+- Focus visible non vérifié à l'œil ; l'annulation native dans un champ de saisie n'a pas pu être observée avec le pilote.
+- Après restauration ou suppression définitive d'une ligne, le focus retombe sur la page.
 - Phases 1.x sous Windows : avertissements de réglages (illisible, non enregistré) et `dataDir` non essayés dans l'app.
 - Animations : le réglage existe, mais l'application n'a encore aucune animation à couper (dés : 2.5).
 - À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
@@ -63,5 +68,5 @@ _Dernière mise à jour : 2026-12-12 (phase 1.5)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Après validation de 1.5 : fusionner `feat/1-5-settings`, créer `feat/1-6-trash`, annoncer objectif / fichiers / critères / tests,
+3. Après validation de 1.6 : fusionner `feat/1-6-trash`, créer `feat/1-7-palette`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

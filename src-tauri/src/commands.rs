@@ -1,4 +1,4 @@
-//! Storage commands exposed to the webview.
+//! Storage commands exposed to the webview. `campaign: None` addresses the library database.
 
 use tauri::State;
 
@@ -20,22 +20,26 @@ pub fn settings_save(paths: State<'_, Paths>, contents: String) -> Result<(), St
 #[tauri::command(async)]
 pub fn db_query(
     paths: State<'_, Paths>,
-    campaign: String,
+    campaign: Option<String>,
     statement: Statement,
 ) -> Result<Vec<Row>, String> {
-    database::query(&paths.campaign_database(&campaign)?, &statement)
+    database::query(&paths.database(campaign.as_deref())?, &statement)
 }
 
 #[tauri::command(async)]
 pub fn db_batch(
     paths: State<'_, Paths>,
-    campaign: String,
+    campaign: Option<String>,
     statements: Vec<Statement>,
 ) -> Result<(), String> {
-    database::batch(&paths.campaign_database(&campaign)?, &statements)
+    database::batch(&paths.database(campaign.as_deref())?, &statements)
 }
 
 #[tauri::command(async)]
-pub fn db_backup(paths: State<'_, Paths>, campaign: String, version: u32) -> Result<(), String> {
-    database::backup(&paths.campaign_database(&campaign)?, version)
+pub fn db_backup(
+    paths: State<'_, Paths>,
+    campaign: Option<String>,
+    version: u32,
+) -> Result<(), String> {
+    database::backup(&paths.database(campaign.as_deref())?, version)
 }

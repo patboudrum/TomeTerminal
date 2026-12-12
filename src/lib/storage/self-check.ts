@@ -1,4 +1,7 @@
+import { createTrash } from '$lib/trash/trash';
+import { KINDS } from '$lib/trash/kinds';
 import { openCampaignDatabase } from './campaign';
+import { openLibrary } from './library';
 import { tauriDataFolder, tauriSettingsIO } from './tauri';
 
 /**
@@ -16,4 +19,10 @@ export async function runStorageSelfCheck(): Promise<void> {
   ]);
   const [row] = await db.query('SELECT value FROM meta WHERE key = ?', ['check']);
   if (row?.value !== written) throw new Error('storage self-check: value not read back');
+
+  const trash = createTrash(openLibrary, KINDS);
+  const id = await trash.move({ kind: 'sample', label: written, payload: null });
+  if ((await trash.restore(id)).label !== written) {
+    throw new Error('storage self-check: trash entry not restored');
+  }
 }

@@ -1,14 +1,22 @@
 import type { MessageKey } from '$lib/i18n';
 
 export type ModuleId =
-  'dashboard' | 'play' | 'dice' | 'tables' | 'oracles' | 'campaigns' | 'sheets' | 'settings';
+  | 'dashboard'
+  | 'play'
+  | 'dice'
+  | 'tables'
+  | 'oracles'
+  | 'campaigns'
+  | 'sheets'
+  | 'trash'
+  | 'settings';
 
 export interface AppModule {
   readonly id: ModuleId;
   readonly path: `/${string}`;
   readonly label: MessageKey;
-  /** Where the module sits in the icon rail. */
-  readonly section: 'main' | 'footer';
+  /** Where the module sits in the icon rail; `status`: reached from the status bar instead. */
+  readonly section: 'main' | 'footer' | 'status';
   /** Roadmap entry that brings the real screen; absent once the module has one. */
   readonly plannedIn?: { readonly kind: 'phase' | 'stage'; readonly number: string };
 }
@@ -65,6 +73,12 @@ export const MODULES: readonly AppModule[] = [
     label: 'module.sheets',
     section: 'main',
     plannedIn: { kind: 'stage', number: '7' }
+  },
+  {
+    id: 'trash',
+    path: '/trash',
+    label: 'module.trash',
+    section: 'status'
   },
   {
     id: 'settings',

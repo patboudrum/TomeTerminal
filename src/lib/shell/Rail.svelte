@@ -8,7 +8,7 @@
 </script>
 
 <nav class="rail" aria-label={t('nav.modules')}>
-  {#each MODULES as module (module.id)}
+  {#each MODULES.filter((m) => m.section !== 'status') as module (module.id)}
     <a
       class:footer={module.section === 'footer'}
       href={resolve(module.path)}

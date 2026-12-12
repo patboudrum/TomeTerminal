@@ -3,7 +3,8 @@ import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
 import type { Database, Row } from './database';
 
-export function tauriDatabase(campaign: string): Database {
+/** A campaign database, or the library (what belongs to no campaign) for `null`. */
+export function tauriDatabase(campaign: string | null): Database {
   return {
     query: (sql, params = []) =>
       invoke<Row[]>('db_query', { campaign, statement: { sql, params } }),

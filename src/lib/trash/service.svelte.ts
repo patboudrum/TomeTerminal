@@ -1,0 +1,104 @@
+/** The trash as the interface uses it: reactive content, and every operation undoable. */
+import { isTauri } from '$lib/app-info';
+import { clearHistory, forget, record, type Description } from '$lib/history/undo.svelte';
+import { closeLibrary, openLibrary } from '$lib/storage/library';
+import { KIND_LABELS, KINDS } from './kinds';
+import { createTrash, type Deletion, type TrashEntry } from './trash';
+
+const trash = createTrash(openLibrary, KINDS);
+
+/** `null` until loaded, or when the library cannot be opened. */
+let entries = $state.raw<readonly TrashEntry[] | null>(null);
+let failed = $state(false);
+
+export function getEntries(): readonly TrashEntry[] | null {
+  return entries;
+}
+
+/** True when the last operation did not go through. */
+export function hasFailed(): boolean {
+  return failed;
+}
+
+export async function refreshTrash(): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    entries = await trash.list();
+  } catch (error) {
+    console.error(error);
+    entries = null;
+  }
+}
+
+async function attempt(operation: () => Promise<void>): Promise<void> {
+  try {
+    await operation();
+    failed = false;
+  } catch (error) {
+    console.error(error);
+    failed = true;
+  }
+  await refreshTrash();
+}
+
+const describe = (key: 'history.delete' | 'history.restore', name: string): Description => ({
+  key,
+  values: { name }
+});
+
+// The undo and redo of an action must refresh the screen too.
+const then = (operation: () => Promise<unknown>) => async () => {
+  await operation();
+  await refreshTrash();
+};
+
+/** The way for modules to delete something: to the trash, and undoable. */
+export function deleteToTrash(deletion: Deletion): Promise<void> {
+  return attempt(async () => {
+    const id = await trash.move(deletion);
+    record({
+      description: describe('history.delete', deletion.label),
+      subject: id,
+      undo: then(() => trash.restore(id)),
+      redo: then(() => trash.move(deletion, id))
+    });
+  });
+}
+
+export function restoreFromTrash(id: string): Promise<void> {
+  return attempt(async () => {
+    const entry = await trash.restore(id);
+    record({
+      description: describe('history.restore', entry.label),
+      subject: id,
+      undo: then(() => trash.move(entry, id)),
+      redo: then(() => trash.restore(id))
+    });
+  });
+}
+
+export function purgeFromTrash(id: string): Promise<void> {
+  return attempt(async () => {
+    await trash.purge(id);
+    forget(id);
+  });
+}
+
+export function emptyTrash(): Promise<void> {
+  return attempt(async () => {
+    const ids = entries?.map((entry) => entry.id) ?? [];
+    await trash.empty();
+    ids.forEach(forget);
+  });
+}
+
+/** What was open belongs to the previous data folder. */
+export async function onDataFolderChanged(): Promise<void> {
+  closeLibrary();
+  clearHistory();
+  await refreshTrash();
+}
+
+export function getKindLabel(kind: string) {
+  return KIND_LABELS[kind];
+}

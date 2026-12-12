@@ -4,6 +4,7 @@
   import { t } from '$lib/i18n';
   import type { DataFolder, DataFolderService } from '$lib/storage/data-folder';
   import { tauriDataFolder } from '$lib/storage/tauri';
+  import { onDataFolderChanged } from '$lib/trash/service.svelte';
   import { choose, getChoices, getSettingsWarning } from '../preferences.svelte';
 
   const service: DataFolderService | null = isTauri() ? tauriDataFolder : null;
@@ -23,6 +24,7 @@
       const chosen = await service?.choose(t('settings.dataFolder.dialogTitle'));
       if (!chosen) return;
       await choose({ dataDir: chosen });
+      await onDataFolderChanged();
     } catch (error) {
       console.error(error);
       refused = true;
@@ -33,6 +35,7 @@
   async function reset() {
     refused = false;
     await choose({ dataDir: undefined });
+    await onDataFolderChanged();
     await refresh();
   }
 
@@ -58,9 +61,9 @@
     <p class="alert" role="alert">{t('settings.dataFolder.refused')}</p>
   {/if}
   <div class="actions">
-    <button type="button" onclick={pick}>{t('settings.dataFolder.choose')}</button>
+    <button type="button" class="button" onclick={pick}>{t('settings.dataFolder.choose')}</button>
     {#if configured || !folder.current}
-      <button type="button" onclick={reset}>{t('settings.dataFolder.reset')}</button>
+      <button type="button" class="button" onclick={reset}>{t('settings.dataFolder.reset')}</button>
     {/if}
   </div>
 {/if}
@@ -85,19 +88,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-
-  button {
-    padding: 0.25rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--raised);
-    color: var(--fg);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  button:hover {
-    border-color: var(--accent);
   }
 </style>

@@ -1,4 +1,5 @@
 export { LOCALES, type MessageKey } from './catalogs';
+export type { MessageValues } from './translate';
 export {
   formatDate,
   formatNumber,

@@ -1,4 +1,4 @@
-/** One campaign database, independent of the desktop shell (Tauri today, maybe Electron). */
+/** One database (a campaign or the library), independent of the desktop shell (Tauri today, maybe Electron). */
 export type SqlValue = string | number | boolean | null;
 export type Row = Record<string, SqlValue>;
 

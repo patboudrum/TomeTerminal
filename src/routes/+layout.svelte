@@ -6,6 +6,8 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { isTauri } from '$lib/app-info';
+  import { historyShortcut } from '$lib/history/shortcuts';
+  import { redo, undo } from '$lib/history/undo.svelte';
   import { getLocale } from '$lib/i18n';
   import { reportReady } from '$lib/report-ready';
   import { getModule, HOME, moduleFromPath, type ModuleId } from '$lib/shell/modules';
@@ -14,6 +16,7 @@
   import TabBar from '$lib/shell/TabBar.svelte';
   import { closeTab, INITIAL_TABS, openTab } from '$lib/shell/tabs';
   import { applyAppearance } from '$lib/skins';
+  import { refreshTrash } from '$lib/trash/service.svelte';
 
   let { children } = $props();
 
@@ -42,11 +45,22 @@
     shell.querySelector<HTMLElement>('.tabs [aria-current="page"]')?.focus();
   }
 
-  // Used by the CI smoke test.
+  function onkeydown(event: KeyboardEvent) {
+    const action = historyShortcut(event, event.target as HTMLElement);
+    if (!action) return;
+    event.preventDefault();
+    void (action === 'undo' ? undo() : redo());
+  }
+
   onMount(() => {
+    // For the count in the status bar.
+    void refreshTrash();
+    // Used by the CI smoke test.
     if (isTauri()) void reportReady();
   });
 </script>
+
+<svelte:window {onkeydown} />
 
 <div class="shell" bind:this={shell}>
   <div class="rail-area"><Rail {active} /></div>
