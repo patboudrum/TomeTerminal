@@ -4,16 +4,16 @@ _Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
+- **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
-- **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main` en local
-  (**non poussée**).
+- **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main`
+  et poussée.
 - Prochaine phase : la première de l'**étape 4** (voir `docs/ROADMAP.md`), à commencer au « go ».
 
 ## Fait (étape 1)
@@ -81,6 +81,9 @@ _Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
   pas encore.
 
 ## Vérifié (CI, 2026-12-12)
+- `main` à `c1eb1cb` (étape 3 complète) : verte sous Linux et Windows (run 49018803099). Le smoke test y enregistre une
+  table depuis la fenêtre détachée, tire dessus, la supprime et la rétablit. **Ni l'import ni l'export n'y sont
+  exercés** ; les tests Rust (dont ceux des fichiers) ne tournent que sous Linux.
 - `main` à `333de9f` (étape 2 complète) : verte sous Linux et Windows (run 49001633867). Le smoke test y lance un jet
   dans la fenêtre détachée, enregistre, efface et rétablit l'historique, puis fait de même avec une macro : le moteur
   de dés et les migrations de la bibliothèque tournent donc sous WebView2. **Les écrans, eux, n'ont pas été essayés
