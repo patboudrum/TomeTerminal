@@ -35,6 +35,12 @@ _Dernière mise à jour : 2026-12-12 (étape 2 validée)_
 - 2.4 : macros et favoris (ADR-021), `src/lib/dice/macros/`, migration 3 de la bibliothèque.
 - 2.5 : animation d'un nouveau jet (ADR-022).
 
+## Vérifié (CI, 2026-12-12)
+- `main` à `333de9f` (étape 2 complète) : verte sous Linux et Windows (run 49001633867). Le smoke test y lance un jet
+  dans la fenêtre détachée, enregistre, efface et rétablit l'historique, puis fait de même avec une macro : le moteur
+  de dés et les migrations de la bibliothèque tournent donc sous WebView2. **Les écrans, eux, n'ont pas été essayés
+  sous Windows.**
+
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
 - 2.5, compositeur virtuel, animations comptées par `document.getAnimations()` : présentes à un nouveau jet (même
   notation comprise, et dans la fenêtre détachée) ; aucune au retour sur l'écran, à l'ouverture d'une entrée
@@ -87,13 +93,13 @@ _Dernière mise à jour : 2026-12-12 (étape 2 validée)_
 ## Pas testé / limites
 - 2.5 : la fluidité n'a pas été jugée à l'œil (captures fixes seulement) ; la préférence « réduire les animations » n'a
   été essayée ni dans le réglage de KDE ni sous Windows.
-- 2.4 : **aucune manipulation à la main**, rien sous Windows / WebView2.
+- 2.4 : **aucune manipulation à la main** ; écran non essayé sous Windows.
 - 2.4 : ordre des macros imposé (favoris puis alphabétique) ; pas de raccourci clavier dédié aux favoris ; pas
   d'import ni d'export ; l'historique montre la notation, pas le nom de la macro.
-- 2.3 : **aucune manipulation à la main**, rien sous Windows / WebView2.
+- 2.3 : **aucune manipulation à la main** ; écran non essayé sous Windows.
 - 2.3 : pas de suppression d'un seul jet, ni de recherche ou de filtre. Un jet fait alors que la bibliothèque est
   inaccessible n'est pas enregistré (l'écran le dit).
-- 2.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran, rien sous Windows / WebView2.
+- 2.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran, écran non essayé sous Windows.
 - 2.2 : à 420×360 et 150 %, seuls le champ et « Lancer » sont visibles sans défiler ; en mode table à 150 % (900×600),
   les dés rapides dépassent sous le total.
 - **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
