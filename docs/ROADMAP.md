@@ -71,7 +71,7 @@
 ## Étape 3 — Tables aléatoires
 
 - [x] 3.1 Modèle de données et tirage (pondéré, plages, `d66`, `d100`) — **validée le 2026-12-12**
-- [~] 3.2 Éditeur (création, duplication, dossiers, tags, recherche, favoris) (codé, à valider)
+- [x] 3.2 Éditeur (création, duplication, dossiers, tags, recherche, favoris) — **validée le 2026-12-12**, avec un filtre par étiquettes
 - [ ] 3.3 Sous-tables, renvois entre tables, détection de boucles, lancers multiples
 - [ ] 3.4 Import / export (JSON, CSV, Markdown), packs par langue
 
@@ -170,3 +170,4 @@
 | 2026-12-12 | 2.4 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 2.5 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 2 terminée |
 | 2026-12-12 | 3.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 3.2 | **Validée** après ajout du filtre par étiquettes ; fusion locale dans `main` autorisée (sans push) |

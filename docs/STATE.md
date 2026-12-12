@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
+_Dernière mise à jour : 2026-12-12 (phase 3.2 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -10,7 +10,7 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
 - **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 3.2 (éditeur de tables) codée, à valider**, sur la branche `feat/3-2-table-editor` (ni fusionnée ni poussée).
+- **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - Prochaine phase : **3.3 sous-tables et renvois**, à commencer au « go ».
 
 ## Fait (étape 1)
@@ -52,8 +52,8 @@ _Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
   abandon, dossiers, favoris, recherche, palette, rechargement, fenêtre détachée, échec d'enregistrement, 2 skins,
   FR/EN, 420×360 en mode table à 150 %. Aucun avertissement Svelte avec le serveur de développement.
 - `pnpm verify` vert (486 tests TS, 20 tests Rust), couverture 100 % maintenue sur les moteurs.
-- Essai à la main par l'utilisateur de la version d'avant les retours (création, recherche, tirage). **La correction et le
-  filtre par étiquettes ne sont vérifiés que par le pilote** (même faux pont).
+- Essai à la main par l'utilisateur de la version d'avant les retours (création, recherche, tirage). La correction et le
+  filtre par étiquettes, vérifiés par le pilote (même faux pont), ont été validés par l'utilisateur.
 
 ## Vérifié (Fedora, 3.1, 2026-12-12)
 - `pnpm verify` vert (420 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` et `src/lib/tables/` ;
