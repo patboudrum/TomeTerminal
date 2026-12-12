@@ -3,10 +3,8 @@
 _Dernière mise à jour : 2026-12-12 (phase 1.6)_
 
 ## Où on en est
-- Étape 0 terminée ; **phases 1.1 à 1.5 validées** (2026-12-12). 1.1 à 1.4 poussées ; 1.5 fusionnée en local dans `main`.
-- **Phase 1.6 (corbeille et annulation) réalisée, en attente de validation**, sur la branche `feat/1-6-trash` (non
-  fusionnée).
-- Prochaine phase après le « go » : **1.7 palette de commandes (Ctrl+K) et raccourcis**.
+- Étape 0 terminée ; **phases 1.1 à 1.6 validées** (2026-12-12), fusionnées dans `main` et poussées.
+- Phase en cours : **1.7 palette de commandes et raccourcis**, branche `feat/1-7-palette`.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
