@@ -6,6 +6,7 @@
 
   const answer = $derived(entry.answer);
   const meaning = $derived(entry.meaning);
+  const focus = $derived(entry.focus);
 </script>
 
 {#if entry.question}
@@ -21,8 +22,16 @@
       likelihood: t(`oracle.likelihood.${answer.likelihood}`)
     })}
   </p>
+  {#if answer.tension}
+    <p class="detail">
+      {t('oracle.tension.roll', {
+        level: formatNumber(answer.tension.level),
+        roll: formatNumber(answer.tension.roll)
+      })}
+    </p>
+  {/if}
   {#if answer.event}
-    <p class="event">{t('oracle.event')}</p>
+    <p class="event">{t(answer.tension ? 'oracle.event.tension' : 'oracle.event')}</p>
   {/if}
 {/if}
 
@@ -42,6 +51,14 @@
   </p>
 {/if}
 
+{#if focus}
+  <p class="detail subject">{t(`oracle.focus.${focus.kind}`)}</p>
+  <p class="focus" class:small={answer}>{focus.name}</p>
+  <p class="detail">
+    {t('oracle.focus.roll', { roll: formatNumber(focus.roll), count: formatNumber(focus.outOf) })}
+  </p>
+{/if}
+
 <style>
   p {
     margin: 0;
@@ -53,7 +70,8 @@
   }
 
   .answer,
-  .drawn {
+  .drawn,
+  .focus {
     color: var(--accent);
     font-family: var(--font-head);
   }
@@ -87,6 +105,19 @@
 
   .detail {
     color: var(--muted);
+  }
+
+  .focus {
+    overflow-wrap: anywhere;
+    font-size: 2rem;
+  }
+
+  .focus.small {
+    font-size: 1.5rem;
+  }
+
+  .subject {
+    margin-top: 0.5rem;
   }
 
   .event {

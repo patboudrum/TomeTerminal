@@ -1,10 +1,17 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { formatNumber, t } from '$lib/i18n';
+  import { choose } from '$lib/settings/preferences.svelte';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
-  import { LIKELIHOODS, MEANING_ORACLES, QUESTION_LIMIT, type Likelihood } from '../types';
+  import {
+    LIKELIHOODS,
+    MEANING_ORACLES,
+    QUESTION_LIMIT,
+    TENSION_MAX,
+    type Likelihood
+  } from '../types';
   import { oracleChance } from '../yes-no';
-  import { askQuestion, drawWords, oracleForm } from './oracle.svelte';
+  import { askQuestion, currentTension, drawWords, oracleForm } from './oracle.svelte';
 
   /** The result, below everything that can produce one. */
   let { children }: { children: Snippet } = $props();
@@ -20,6 +27,14 @@
       })
     }))
   );
+
+  const levels = $derived([
+    { value: '0', label: t('oracle.tension.off') },
+    ...Array.from({ length: TENSION_MAX }, (_, index) => ({
+      value: String(index + 1),
+      label: formatNumber(index + 1)
+    }))
+  ]);
 
   function onsubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -55,6 +70,17 @@
     onchange={(value) => (oracleForm.likelihood = value as Likelihood)}
   />
 </form>
+
+<div class="tension">
+  <span aria-hidden="true">{t('oracle.tension')}</span>
+  <ChoiceGroup
+    label={t('oracle.tension')}
+    name="tension"
+    value={String(currentTension())}
+    options={levels}
+    onchange={(value) => void choose({ tension: Number(value) || undefined })}
+  />
+</div>
 
 <div class="words" role="group" aria-label={t('oracle.words')}>
   <span aria-hidden="true">{t('oracle.words')}</span>
@@ -100,6 +126,7 @@
     font-weight: 600;
   }
 
+  .tension,
   .words {
     display: flex;
     flex-wrap: wrap;
@@ -108,6 +135,7 @@
     margin-top: 0.75rem;
   }
 
+  .tension > span,
   .words span {
     color: var(--muted);
   }

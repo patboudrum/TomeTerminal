@@ -4,7 +4,7 @@ import { migrate } from '$lib/storage/migrations';
 import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { KINDS } from '$lib/trash/kinds';
 import { createTrash } from '$lib/trash/trash';
-import { consult, inspire } from '../entry';
+import { consult, drawFocus, inspire } from '../entry';
 import type { OracleEntry } from '../types';
 import { createOracleStore, ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from './store';
 
@@ -24,6 +24,8 @@ const made = (second: number, entry: OracleEntry = consult('?', 'even', 'en')): 
 
 const label = (count: number) => `${count} entries`;
 
+const scene = { id: 's', kind: 'thread', name: 'Marta', active: true, createdAt: '' } as const;
+
 describe('oracle history', () => {
   it('gives back an answer, an event and a pair of words', async () => {
     const { store } = await setup();
@@ -36,10 +38,11 @@ describe('oracle history', () => {
         2,
         consult('b', 'likely', 'en', () => 22)
       ),
-      made(1, inspire('', 'traitSubject', 'fr-CA'))
+      made(1, inspire('', 'traitSubject', 'fr-CA')),
+      made(0, drawFocus('', 'thread', [scene])!)
     ];
     for (const entry of entries) await store.add(entry);
-    expect(await store.page(10)).toEqual({ entries, total: 3 });
+    expect(await store.page(10)).toEqual({ entries, total: 4 });
   });
 
   it('lists the latest first, counts those not shown, and records an entry once', async () => {
@@ -54,6 +57,7 @@ describe('oracle history', () => {
     const { db, store } = await setup();
     const good = consult('', 'even', 'en', () => 40);
     const words = inspire('', 'actionTheme', 'en');
+    const drawn = drawFocus('', 'thread', [scene])!;
     const damaged = [
       'not JSON',
       'null',
@@ -62,7 +66,10 @@ describe('oracle history', () => {
       JSON.stringify({ ...good, answer: { ...good.answer, likelihood: 'sure' } }),
       JSON.stringify({ ...good, answer: { ...good.answer, answer: 'maybe' } }),
       JSON.stringify({ ...words, meaning: { ...words.meaning, oracle: 'other' } }),
-      JSON.stringify({ ...words, meaning: { ...words.meaning, draws: [{ roll: 1 }] } })
+      JSON.stringify({ ...words, meaning: { ...words.meaning, draws: [{ roll: 1 }] } }),
+      JSON.stringify({ ...good, answer: { ...good.answer, tension: { level: 2 } } }),
+      JSON.stringify({ ...drawn, focus: { ...drawn.focus, kind: 'faction' } }),
+      JSON.stringify({ ...drawn, focus: { ...drawn.focus, name: 3 } })
     ];
     await db.batch(
       damaged.map((entry, index) => ({

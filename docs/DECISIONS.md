@@ -299,3 +299,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   fenêtre principale seule (ADR-017).
 - **Reporté** : tension, fils et personnages (4.3) ; listes importables et validées par schéma (4.4) ; envoi au journal
   (étape 6).
+
+## ADR-029 — Tension, fils narratifs et personnages (complète ADR-027 et ADR-028)
+- **Tension** : compteur facultatif de 1 à 5, réglé à la main, coupé par défaut. Activé, un **d20** inférieur ou égal
+  à la tension apporte un événement (5 à 25 %), **à la place** des doubles ; les chances de « oui » ne changent pas.
+  Mécanique originale, aucune reprise d'un jeu publié. Elle évite aussi le défaut des doubles aux niveaux extrêmes.
+- **Où est la tension** : dans les réglages (`tension`, absent quand elle est coupée), donc partagée entre fenêtres
+  sans rien de plus. La réponse garde le niveau et le d20.
+- **Listes** : fils narratifs et personnages, table `scene_items` (migration 6). Un nom (100 caractères), actif ou non
+  (« résolu », « absent ») : les inactifs restent affichés mais ne sont plus tirés. Ajout et renommage annulables,
+  suppression par la corbeille. Un même nom ajouté deux fois pèse double au tirage.
+- **Tirage** : à la demande (écran et palette), et d'office avec un événement, parmi tous les éléments actifs des deux
+  listes. La consultation garde sa copie du nom.
+- **Portée** : une seule paire de listes et une seule tension pour toute l'application, les campagnes n'arrivant qu'à
+  l'étape 5 ; il faudra alors les leur rattacher.

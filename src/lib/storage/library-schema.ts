@@ -62,5 +62,17 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
       ) STRICT`,
       'CREATE INDEX oracle_entries_by_date ON oracle_entries (asked_at)'
     ]
+  },
+  {
+    version: 6,
+    statements: [
+      `CREATE TABLE scene_items (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        active INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

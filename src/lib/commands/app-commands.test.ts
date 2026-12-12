@@ -32,6 +32,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     drawTable: vi.fn(),
     consultOracle: vi.fn(),
     suggestWords: vi.fn(),
+    drawFromScene: vi.fn(),
+    sceneKinds: [],
     closeTab: vi.fn(),
     cycleTab: vi.fn(),
     undo: vi.fn(),
@@ -122,6 +124,21 @@ describe('oracle commands', () => {
     expect(current.consultOracle).toHaveBeenCalledTimes(7);
     expect(current.suggestWords).toHaveBeenNthCalledWith(1, 'actionTheme');
     expect(current.suggestWords).toHaveBeenNthCalledWith(2, 'traitSubject');
+  });
+});
+
+describe('scene commands', () => {
+  const scene = (current: CommandContext) =>
+    buildCommands(current).filter((command) => command.id.startsWith('scene:'));
+
+  it('draws from the lists that have something, and only from them', () => {
+    expect(scene(context())).toEqual([]);
+    const current = context({ sceneKinds: ['character'] });
+    const [command, ...others] = scene(current);
+    expect(others).toEqual([]);
+    expect(command!.title).toBe('Tirer un personnage');
+    command!.run();
+    expect(current.drawFromScene).toHaveBeenCalledWith('character');
   });
 });
 

@@ -5,14 +5,22 @@
   import OracleHistory from '$lib/oracles/ui/OracleHistory.svelte';
   import OracleOdds from '$lib/oracles/ui/OracleOdds.svelte';
   import OracleOutcome from '$lib/oracles/ui/OracleOutcome.svelte';
-  import { getLastEntry, oracleForm } from '$lib/oracles/ui/oracle.svelte';
+  import SceneList from '$lib/oracles/ui/SceneList.svelte';
+  import { currentTension, getLastEntry, oracleForm } from '$lib/oracles/ui/oracle.svelte';
+  import { sceneFailed } from '$lib/oracles/scene/service.svelte';
+  import { SCENE_KINDS } from '$lib/oracles/types';
+
+  let outcome: HTMLDivElement;
+
+  // A draw from a list further down shows up here.
+  const showOutcome = () => outcome.scrollIntoView({ block: 'nearest' });
 </script>
 
 <div class="page">
   <h1 class="ornate">{t('module.oracles')}</h1>
   <OracleForm>
     <!-- Always there, so that screen readers announce each new result. -->
-    <div class="outcome" role="status" aria-atomic="true">
+    <div class="outcome" role="status" aria-atomic="true" bind:this={outcome}>
       {#if getLastEntry()}
         <OracleOutcome entry={getLastEntry()!} />
       {:else}
@@ -24,7 +32,15 @@
       <p class="alert" role="alert">{t('oracle.history.failed')}</p>
     {/if}
   </OracleForm>
-  <OracleOdds likelihood={oracleForm.likelihood} />
+  <OracleOdds likelihood={oracleForm.likelihood} tension={currentTension()} />
+  {#if sceneFailed()}
+    <p class="alert" role="alert">{t('scene.failed')}</p>
+  {/if}
+  <div class="scene">
+    {#each SCENE_KINDS as kind (kind)}
+      <SceneList {kind} ondraw={showOutcome} />
+    {/each}
+  </div>
   <OracleHistory />
 </div>
 
@@ -50,6 +66,14 @@
     min-height: 9rem;
     margin: 0.5rem 0;
     text-align: center;
+  }
+
+  /* Side by side when there is room for two readable lists. */
+  .scene {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
   }
 
   .none {

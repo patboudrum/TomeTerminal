@@ -1,6 +1,6 @@
 /** Answers a closed question with one d100: low rolls say yes, high rolls say no. */
 import { createDie, type RollDie } from '$lib/dice';
-import { ANSWERS, type AnswerBand, type Likelihood, type OracleResult } from './types';
+import { ANSWERS, TENSION_MAX, type AnswerBand, type Likelihood, type OracleResult } from './types';
 
 /** Percent chance of a yes. Multiples of 5, so that every band is a whole number of results. */
 const CHANCES: Readonly<Record<Likelihood, number>> = {
@@ -36,9 +36,27 @@ function isDouble(roll: number): boolean {
   return roll % 11 === 0 || roll === 100;
 }
 
-export function askOracle(likelihood: Likelihood, rollDie: RollDie = createDie()): OracleResult {
+/** The level a saved setting stands for; anything unexpected reads as "off" (0). */
+export const tensionLevel = (value: unknown): number =>
+  Number.isInteger(value) && (value as number) > 0 && (value as number) <= TENSION_MAX
+    ? (value as number)
+    : 0;
+
+/**
+ * Without tension, an event comes with a double. With it, a d20 decides instead: an event when it
+ * shows the level or less, from 5 % to 25 %.
+ */
+export function askOracle(
+  likelihood: Likelihood,
+  rollDie: RollDie = createDie(),
+  tension = 0
+): OracleResult {
   const roll = rollDie(100);
   // The bands end at 100, so one of them holds the roll.
   const { answer } = answerBands(likelihood).find(({ to }) => roll <= to)!;
-  return { likelihood, chance: CHANCES[likelihood], roll, answer, event: isDouble(roll) };
+  const result = { likelihood, chance: CHANCES[likelihood], roll, answer };
+  const level = tensionLevel(tension);
+  if (!level) return { ...result, event: isDouble(roll) };
+  const die = rollDie(20);
+  return { ...result, event: die <= level, tension: { level, roll: die } };
 }

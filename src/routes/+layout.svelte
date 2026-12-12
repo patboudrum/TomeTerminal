@@ -18,8 +18,15 @@
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { mirrorOracleHistory } from '$lib/oracles/history/service.svelte';
-  import type { Likelihood, MeaningOracle } from '$lib/oracles/types';
-  import { askQuestion, drawWords, oracleForm, showEntry } from '$lib/oracles/ui/oracle.svelte';
+  import { mirrorScene } from '$lib/oracles/scene/service.svelte';
+  import type { Likelihood, MeaningOracle, SceneKind } from '$lib/oracles/types';
+  import {
+    askQuestion,
+    drawFromScene,
+    drawWords,
+    oracleForm,
+    showEntry
+  } from '$lib/oracles/ui/oracle.svelte';
   import { reportReady } from '$lib/report-ready';
   import { mirrorPreferences } from '$lib/settings/preferences.svelte';
   import DetachedBar from '$lib/shell/DetachedBar.svelte';
@@ -127,6 +134,7 @@
       drawTable,
       consultOracle,
       suggestWords,
+      drawFromScene: showSceneDraw,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -159,6 +167,12 @@
   function suggestWords(oracle: MeaningOracle) {
     oracleForm.question = '';
     drawWords('', oracle);
+    openModule('oracles');
+  }
+
+  function showSceneDraw(kind: SceneKind) {
+    oracleForm.question = '';
+    drawFromScene('', kind);
     openModule('oracles');
   }
 
@@ -200,6 +214,7 @@
     showDraw(snapshot.draw);
     showEntry(snapshot.oracle);
     mirrorOracleHistory(snapshot.oracleHistory, snapshot.oracleFailed);
+    mirrorScene(snapshot.scene, snapshot.sceneFailed);
   }
 
   async function startDetached() {

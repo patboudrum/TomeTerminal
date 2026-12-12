@@ -2,7 +2,12 @@
 import { formatDice } from '$lib/dice/format';
 import { parseDice } from '$lib/dice/parse';
 import type { MessageKey, MessageValues } from '$lib/i18n';
-import { MEANING_ORACLES, type Likelihood, type MeaningOracle } from '$lib/oracles/types';
+import {
+  MEANING_ORACLES,
+  type Likelihood,
+  type MeaningOracle,
+  type SceneKind
+} from '$lib/oracles/types';
 import { oracleChance } from '$lib/oracles/yes-no';
 import { HOME, MODULES, type ModuleId } from '$lib/shell/modules';
 import type { Tabs } from '$lib/shell/tabs';
@@ -25,6 +30,8 @@ export interface CommandContext {
   readonly textSizes: readonly number[];
   readonly textSize: number;
   readonly macros: readonly { id: string; name: string; notation: string }[];
+  /** The lists of the scene that have something to draw. */
+  readonly sceneKinds: readonly SceneKind[];
   /** Favorites first. */
   readonly tables: readonly { id: string; name: string }[];
   /** Absent outside the desktop app, where there is only one window. */
@@ -40,6 +47,7 @@ export interface CommandContext {
   drawTable(id: string): void;
   consultOracle(likelihood: Likelihood): void;
   suggestWords(oracle: MeaningOracle): void;
+  drawFromScene(kind: SceneKind): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -169,6 +177,12 @@ const oracles = (c: CommandContext): Command[] => [
     group: 'oracles',
     title: c.t('command.words', { name: c.t(`oracle.meaning.${oracle}`) }),
     run: () => c.suggestWords(oracle)
+  })),
+  ...c.sceneKinds.map((kind): Command => ({
+    id: `scene:${kind}`,
+    group: 'oracles',
+    title: c.t(`scene.${kind}.draw`),
+    run: () => c.drawFromScene(kind)
   }))
 ];
 

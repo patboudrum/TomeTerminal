@@ -3,7 +3,7 @@
   import type { Likelihood } from '../types';
   import { answerBands } from '../yes-no';
 
-  let { likelihood }: { likelihood: Likelihood } = $props();
+  let { likelihood, tension }: { likelihood: Likelihood; tension: number } = $props();
 </script>
 
 <details>
@@ -32,7 +32,11 @@
       {/each}
     </tbody>
   </table>
-  <p>{t('oracle.odds.event')}</p>
+  <p>
+    {tension
+      ? t('oracle.odds.event.tension', { level: formatNumber(tension) })
+      : t('oracle.odds.event')}
+  </p>
 </details>
 
 <style>

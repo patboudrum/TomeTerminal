@@ -15,6 +15,8 @@ export interface Preferences {
   readonly dataDir?: string | undefined;
   /** Tags of the random tables to show; none means all of them. */
   readonly tableTags?: readonly string[] | undefined;
+  /** Level of the oracle's tension counter; absent when it is off. */
+  readonly tension?: number | undefined;
 }
 
 const is = (type: 'string' | 'number' | 'boolean') => (value: unknown) => typeof value === type;
@@ -26,7 +28,8 @@ const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> 
   fontScale: is('number'),
   animations: is('boolean'),
   dataDir: is('string'),
-  tableTags: (value) => Array.isArray(value) && value.every(is('string'))
+  tableTags: (value) => Array.isArray(value) && value.every(is('string')),
+  tension: is('number')
 };
 
 export function parseSettings(text: string | null): {

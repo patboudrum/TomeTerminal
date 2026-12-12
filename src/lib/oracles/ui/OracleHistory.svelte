@@ -19,11 +19,11 @@
   const when = (iso: string) =>
     formatDate(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
 
-  /** One line: the answer, or the words asked for. */
-  const summary = ({ answer, meaning }: OracleEntry) =>
+  /** One line: the answer, or what was drawn. */
+  const summary = ({ answer, meaning, focus }: OracleEntry) =>
     answer
       ? t(`oracle.answer.${answer.answer}`)
-      : (meaning?.draws.map((draw) => draw.word).join(' · ') ?? '');
+      : (focus?.name ?? meaning?.draws.map((draw) => draw.word).join(' · ') ?? '');
 </script>
 
 <section aria-labelledby="oracle-history-title">

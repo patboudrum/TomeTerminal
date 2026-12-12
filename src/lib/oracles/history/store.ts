@@ -4,7 +4,15 @@
  */
 import type { Database, Row } from '$lib/storage/database';
 import type { Deletion, TrashKind } from '$lib/trash/trash';
-import { ANSWERS, LIKELIHOODS, MEANING_ORACLES, type OracleEntry } from '../types';
+import {
+  ANSWERS,
+  LIKELIHOODS,
+  MEANING_ORACLES,
+  SCENE_KINDS,
+  type OracleEntry,
+  type OracleFocus,
+  type OracleResult
+} from '../types';
 
 export interface Page {
   /** Latest first. */
@@ -37,24 +45,27 @@ export const oracleHistoryTrashKind: TrashKind = {
   restore: (payload) => [{ sql: RESTORE, params: [rowsOf(payload)] }]
 };
 
+const isNumber = (value: unknown) => typeof value === 'number';
+
+const isAnswer = ({ likelihood, answer, roll, chance, tension }: OracleResult) =>
+  LIKELIHOODS.includes(likelihood) &&
+  ANSWERS.includes(answer) &&
+  isNumber(roll) &&
+  isNumber(chance) &&
+  (!tension || (isNumber(tension.level) && isNumber(tension.roll)));
+
+const isFocus = ({ kind, name, roll, outOf }: OracleFocus) =>
+  SCENE_KINDS.includes(kind) && typeof name === 'string' && isNumber(roll) && isNumber(outOf);
+
 /** Whether an entry has what the screen shows, with ids it can translate. */
-function isReadable({ question, answer, meaning }: OracleEntry): boolean {
-  if (typeof question !== 'string' || !(answer || meaning)) return false;
-  if (
-    answer &&
-    !(
-      LIKELIHOODS.includes(answer.likelihood) &&
-      ANSWERS.includes(answer.answer) &&
-      typeof answer.roll === 'number' &&
-      typeof answer.chance === 'number'
-    )
-  ) {
-    return false;
-  }
+function isReadable({ question, answer, meaning, focus }: OracleEntry): boolean {
+  if (typeof question !== 'string' || !(answer || meaning || focus)) return false;
+  if (answer && !isAnswer(answer)) return false;
+  if (focus && !isFocus(focus)) return false;
   return (
     !meaning ||
     (MEANING_ORACLES.includes(meaning.oracle) &&
-      meaning.draws.every(({ roll, word }) => typeof roll === 'number' && typeof word === 'string'))
+      meaning.draws.every(({ roll, word }) => isNumber(roll) && typeof word === 'string'))
   );
 }
 

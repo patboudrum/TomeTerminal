@@ -12,6 +12,8 @@ import {
   skinName,
   SKINS
 } from '$lib/skins';
+import { getSceneItems } from '$lib/oracles/scene/service.svelte';
+import { SCENE_KINDS } from '$lib/oracles/types';
 import { getTables } from '$lib/tables/library/service.svelte';
 import { filterByTags, sortTables } from '$lib/tables/library/view';
 import { buildCommands, type CommandContext } from './app-commands';
@@ -27,6 +29,7 @@ type ShellActions = Pick<
   | 'drawTable'
   | 'consultOracle'
   | 'suggestWords'
+  | 'drawFromScene'
   | 'closeTab'
   | 'cycleTab'
 >;
@@ -40,6 +43,9 @@ export function currentCommands(shell: ShellActions): Command[] {
     ...shell,
     t,
     macros: getMacros() ?? [],
+    sceneKinds: SCENE_KINDS.filter((kind) =>
+      getSceneItems()?.some((item) => item.kind === kind && item.active)
+    ),
     // Only the tables of the checked tags, as on their screen.
     tables: sortTables(filterByTags(getTables() ?? [], getChoices().tableTags ?? []), locale).map(
       ({ table }) => table

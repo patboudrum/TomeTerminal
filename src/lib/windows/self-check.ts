@@ -7,6 +7,7 @@ import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
 import { clearOracleHistory, getOracleHistory } from '$lib/oracles/history/service.svelte';
+import { deleteSceneItem, getSceneItems, saveSceneItem } from '$lib/oracles/scene/service.svelte';
 import { askQuestion, getLastEntry } from '$lib/oracles/ui/oracle.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { fromDraft, newDraft } from '$lib/tables/library/draft';
@@ -31,6 +32,7 @@ export async function runWindowSelfCheck(): Promise<void> {
   await runMacroSelfCheck();
   await runTableSelfCheck();
   await runOracleSelfCheck();
+  await runSceneSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -78,6 +80,16 @@ async function runOracleSelfCheck(): Promise<void> {
   await until(recorded, 'the cleared oracle history did not come back');
 }
 
+/** The thread added by the detached window: deleted to the trash, and back with undo. */
+async function runSceneSelfCheck(): Promise<void> {
+  const saved = () => getSceneItems()?.find((item) => item.name === MARK);
+  await until(() => saved() !== undefined, 'the thread was not saved');
+  await deleteSceneItem(saved()!.id);
+  await until(() => saved() === undefined, 'the thread was not deleted');
+  await undo();
+  await until(() => saved() !== undefined, 'the deleted thread did not come back');
+}
+
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (condition()) return;
@@ -99,6 +111,7 @@ export async function runDetachedSelfCheck(): Promise<void> {
     if (!(await saveTable(table))) throw new Error('the table was not saved');
     draw(fromDraft(table).table);
     askQuestion(MARK, 'even');
+    await saveSceneItem({ kind: 'thread', name: MARK });
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

@@ -35,9 +35,13 @@ export interface OracleResult {
   /** The d100, from 1 to 100. */
   readonly roll: number;
   readonly answer: Answer;
-  /** A double was rolled: something unexpected happens too. */
+  /** Something unexpected happens too. */
   readonly event: boolean;
+  /** When the tension counter was on: its level, and the d20 that decided the event. */
+  readonly tension?: { readonly level: number; readonly roll: number };
 }
+
+export const TENSION_MAX = 5;
 
 /** The pairs of words an oracle can suggest, to be read freely. */
 export const MEANING_ORACLES = ['actionTheme', 'traitSubject'] as const;
@@ -52,9 +56,33 @@ export interface MeaningResult {
   readonly draws: readonly { readonly roll: number; readonly word: string }[];
 }
 
+/** What the player follows from scene to scene. */
+export const SCENE_KINDS = ['thread', 'character'] as const;
+
+export type SceneKind = (typeof SCENE_KINDS)[number];
+
+export interface SceneItem {
+  readonly id: string;
+  readonly kind: SceneKind;
+  readonly name: string;
+  /** False for a resolved thread or a character who left: kept, but no longer drawn. */
+  readonly active: boolean;
+  /** ISO 8601. */
+  readonly createdAt: string;
+}
+
+/** One item drawn among the active ones of its list, with its own copy of the name. */
+export interface OracleFocus {
+  readonly kind: SceneKind;
+  readonly name: string;
+  /** A number from 1 to `outOf`. */
+  readonly roll: number;
+  readonly outOf: number;
+}
+
 export const QUESTION_LIMIT = 500;
 
-/** One consultation: a yes/no answer, a pair of words, or an answer whose event has words. */
+/** One consultation: a yes/no answer (with what its event brought), words, or a draw. */
 export interface OracleEntry {
   readonly id: string;
   /** ISO 8601. */
@@ -64,4 +92,6 @@ export interface OracleEntry {
   readonly answer?: OracleResult;
   /** The words asked for, or those that inspire the event of the answer. */
   readonly meaning?: MeaningResult;
+  /** The thread or character asked for, or the one an event is about. */
+  readonly focus?: OracleFocus;
 }

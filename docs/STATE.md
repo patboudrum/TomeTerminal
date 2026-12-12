@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 4.3 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -16,7 +16,8 @@ _Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
   et poussée.
 - **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
 - **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- Prochaine phase : **4.3** (tension, fils narratifs et personnages), à commencer au « go ».
+- **Phase 4.3 (tension, fils narratifs, personnages) faite, à valider** : branche `feat/4-3-scene`, ni fusionnée ni
+  poussée. Ensuite : 4.4 (générateurs et packs d'oracles).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -58,6 +59,16 @@ _Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
 - 4.2 : écran Oracles (ADR-028), `src/lib/oracles/{entry,meaning}.ts`, `words/`, `history/`, `ui/`,
   `src/routes/oracles/`, migration 5 : question, 7 probabilités, mots d'inspiration, historique, palette, fenêtre
   détachée.
+- 4.3 : tension et listes de la scène (ADR-029), `src/lib/oracles/{focus.ts,scene/}`, `ui/SceneList.svelte`,
+  migration 6.
+
+## Vérifié (Fedora, 4.3, 2026-12-12)
+- **Vraie application** : le smoke test ajoute un fil depuis la fenêtre détachée, le supprime et le fait revenir par
+  annulation. Bibliothèque au schéma 5 passée au schéma 6 : `library.v5.bak` créé, ancien jet conservé.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, clics et touches **simulés en JavaScript** : listes (ajout,
+  renommage, Échap, résolution, suppression, annulation, focus), tirages, événement sous tension, rechargement, palette,
+  fenêtre détachée, Parchemin, anglais, 420×500. Scénarios de la 4.2 rejoués : OK. Aucun avertissement Svelte.
+- `pnpm verify` vert (664 tests TS, 22 tests Rust), couverture 100 % des moteurs.
 
 ## Vérifié (Fedora, 4.2, 2026-12-12)
 - **Vraie application** : le smoke test consulte l'oracle depuis la fenêtre détachée, efface l'historique et le fait
@@ -161,6 +172,10 @@ _Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 4.3 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Le dosage de la tension (5 à 25 %)
+  n'a pas été éprouvé en jeu.
+- 4.3 : pas de note sur un fil ou un personnage, ni de réordonnancement ; avec beaucoup d'éléments, la page s'allonge
+  (boutons sous chaque nom). L'historique ne dit pas, replié, si un nom tiré est un fil ou un personnage.
 - 4.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Les mots n'ont été jugés que par
   leur auteur (Claude) : à éprouver en jeu.
 - 4.2 : à 420×500 en texte agrandi, le résultat est loin sous les 7 probabilités et il faut défiler pour le voir.
@@ -224,6 +239,7 @@ _Dernière mise à jour : 2026-12-12 (phase 4.2 validée)_
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
   dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister).
+- Étape 5 : rattacher les fils, les personnages (5.3) et la tension à la campagne ; reprendre les listes existantes.
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).

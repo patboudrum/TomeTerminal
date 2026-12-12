@@ -25,6 +25,13 @@ import {
   recordEntry,
   showMoreEntries
 } from '$lib/oracles/history/service.svelte';
+import {
+  deleteSceneItem,
+  getSceneItems,
+  saveSceneItem,
+  sceneFailed,
+  toggleSceneItem
+} from '$lib/oracles/scene/service.svelte';
 import { getLastEntry, showEntry } from '$lib/oracles/ui/oracle.svelte';
 import type { ModuleId } from '$lib/shell/modules';
 import {
@@ -80,7 +87,9 @@ export function takeSnapshot(): Snapshot {
     draw: getLastDraw(),
     oracle: getLastEntry(),
     oracleHistory: getOracleHistory(),
-    oracleFailed: oracleHistoryFailed()
+    oracleFailed: oracleHistoryFailed(),
+    scene: getSceneItems(),
+    sceneFailed: sceneFailed()
   };
 }
 
@@ -143,6 +152,9 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     },
     'oracle.more': showMoreEntries,
     'oracle.clear': clearOracleHistory,
+    'scene.save': saveSceneItem,
+    'scene.toggle': toggleSceneItem,
+    'scene.delete': deleteSceneItem,
     smoke: () => smokeCall()
   };
 
