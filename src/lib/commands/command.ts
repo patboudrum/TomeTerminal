@@ -1,6 +1,6 @@
 import { isTextEntry, matches, type Chord, type KeyPress } from './keymap';
 
-export type CommandGroup = 'navigation' | 'edit' | 'display' | 'dice';
+export type CommandGroup = 'navigation' | 'edit' | 'display' | 'dice' | 'tables';
 
 /** Something the player can do, from the palette or the keyboard. Listed only when it applies. */
 export interface Command {

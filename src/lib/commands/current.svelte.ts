@@ -12,12 +12,21 @@ import {
   skinName,
   SKINS
 } from '$lib/skins';
+import { getTables } from '$lib/tables/library/service.svelte';
+import { sortTables } from '$lib/tables/library/view';
 import { buildCommands, type CommandContext } from './app-commands';
 import type { Command } from './command';
 
 type ShellActions = Pick<
   CommandContext,
-  'tabs' | 'active' | 'windows' | 'openModule' | 'rollNotation' | 'closeTab' | 'cycleTab'
+  | 'tabs'
+  | 'active'
+  | 'windows'
+  | 'openModule'
+  | 'rollNotation'
+  | 'drawTable'
+  | 'closeTab'
+  | 'cycleTab'
 >;
 
 /** Call from a `$derived`: every piece of state read here is reactive. */
@@ -29,6 +38,7 @@ export function currentCommands(shell: ShellActions): Command[] {
     ...shell,
     t,
     macros: getMacros() ?? [],
+    tables: sortTables(getTables() ?? [], locale).map(({ table }) => table),
     nextUndo: nextUndo && t(nextUndo.key, nextUndo.values),
     nextRedo: nextRedo && t(nextRedo.key, nextRedo.values),
     skins: SKINS.map((skin) => ({ id: skin.id, name: skinName(skin, locale) })),

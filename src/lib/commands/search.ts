@@ -1,7 +1,7 @@
 import type { Command } from './command';
 
 // Accents, case and apostrophe shape must not matter when typing quickly.
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

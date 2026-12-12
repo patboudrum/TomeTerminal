@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.1 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 3.2 codée, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -10,7 +10,8 @@ _Dernière mise à jour : 2026-12-12 (phase 3.1 validée)_
 - **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- Prochaine phase : **3.2 éditeur de tables**, à commencer au « go ».
+- **Phase 3.2 (éditeur de tables) codée, à valider**, sur la branche `feat/3-2-table-editor` (ni fusionnée ni poussée).
+- Prochaine phase : **3.3 sous-tables et renvois**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -37,8 +38,18 @@ _Dernière mise à jour : 2026-12-12 (phase 3.1 validée)_
 - 2.5 : animation d'un nouveau jet (ADR-022).
 
 ## Fait (étape 3)
-- 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`). **Pas encore d'écran
-  ni d'enregistrement.**
+- 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`).
+- 3.2 : écran Tables (ADR-024), `src/lib/tables/library/`, `src/lib/tables/ui/`, `src/routes/tables/`, migration 4 :
+  création, modification, duplication, corbeille, dossiers, étiquettes, favoris, recherche, tirage (écran et Ctrl+K).
+
+## Vérifié (Fedora, 3.2, 2026-12-12)
+- **Vraie application** : le smoke test enregistre une table depuis la fenêtre détachée, tire dessus, la supprime et la
+  fait revenir par annulation.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL réellement exécuté, par le SQLite de Python), clics et
+  touches **simulés en JavaScript** : saisie et refus, plages, tirage, duplication, suppression, Ctrl+Z / Ctrl+Y,
+  abandon, dossiers, favoris, recherche, palette, rechargement, fenêtre détachée, échec d'enregistrement, 2 skins,
+  FR/EN, 420×360 en mode table à 150 %. Aucun avertissement Svelte avec le serveur de développement.
+- `pnpm verify` vert (476 tests TS, 20 tests Rust), couverture 100 % maintenue sur les moteurs.
 
 ## Vérifié (Fedora, 3.1, 2026-12-12)
 - `pnpm verify` vert (420 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` et `src/lib/tables/` ;
@@ -101,6 +112,13 @@ _Dernière mise à jour : 2026-12-12 (phase 3.1 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 3.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran ; écran non essayé sous Windows.
+- 3.2 : fermer l'application perd sans avertir une table en cours de saisie. Détacher ou rattacher le module ne transporte
+  pas le brouillon : chaque fenêtre garde le sien, et un ancien brouillon enregistré écrase la version plus récente
+  (annulable).
+- 3.2 : les tirages ne sont pas conservés ; pas d'import ni d'export (3.4) ; pas de réordonnancement des entrées.
+- 3.2 : essai à petite échelle seulement (quelques tables) ; rien n'a été mesuré avec des centaines de tables ou
+  1000 entrées.
 - 2.5 : la fluidité n'a pas été jugée à l'œil (captures fixes seulement) ; la préférence « réduire les animations » n'a
   été essayée ni dans le réglage de KDE ni sous Windows.
 - 2.4 : **aucune manipulation à la main** ; écran non essayé sous Windows.
@@ -139,6 +157,8 @@ _Dernière mise à jour : 2026-12-12 (phase 3.1 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
+  tables sont republiées aux fenêtres détachées à chaque changement d'état (à revoir avec les packs, 3.4).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
   dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister) ; « 00 »
   pour 100 à l'import (3.4).

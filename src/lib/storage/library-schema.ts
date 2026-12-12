@@ -37,5 +37,19 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
         created_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 4,
+    statements: [
+      `CREATE TABLE random_tables (
+        id TEXT PRIMARY KEY,
+        definition TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        tags TEXT NOT NULL,
+        favorite INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

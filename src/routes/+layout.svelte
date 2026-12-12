@@ -27,6 +27,8 @@
   import TabBar from '$lib/shell/TabBar.svelte';
   import { adjacentTab, closeTab, INITIAL_TABS, openTab } from '$lib/shell/tabs';
   import { applyAppearance } from '$lib/skins';
+  import { getTables, mirrorTables } from '$lib/tables/library/service.svelte';
+  import { draw, showDraw } from '$lib/tables/ui/drawer.svelte';
   import { mirrorTrash, refreshTrash } from '$lib/trash/service.svelte';
   import { followMain, ownModule, tellMain } from '$lib/windows/client';
   import {
@@ -118,6 +120,7 @@
       windows,
       openModule,
       rollNotation,
+      drawTable,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -127,6 +130,12 @@
   function rollNotation(notation: string) {
     roll(notation);
     openModule('dice');
+  }
+
+  function drawTable(id: string) {
+    const found = getTables()?.find((stored) => stored.table.id === id);
+    if (found) draw(found.table);
+    openModule('tables');
   }
 
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
@@ -163,6 +172,8 @@
     showRoll(snapshot.roll);
     mirrorRolls(snapshot.history, snapshot.historyFailed);
     mirrorMacros(snapshot.macros, snapshot.macrosFailed);
+    mirrorTables(snapshot.tables, snapshot.tablesFailed);
+    showDraw(snapshot.draw);
   }
 
   async function startDetached() {

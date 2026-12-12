@@ -217,3 +217,18 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Reporté** : enregistrement (table SQLite), dossiers, tags, favoris en 3.2 ; renvois et lancers multiples en 3.3 ;
   import / export en 3.4. La couverture à 100 % s'étend à `src/lib/tables/`.
 
+## ADR-024 — Bibliothèque de tables et éditeur
+- **Décision** : table `random_tables` de `library.sqlite` (migration 4). La définition partageable (ADR-023) y est gardée
+  en JSON ; dossier, étiquettes, favori et dates sont des colonnes à part : c'est le rangement du joueur, pas la table.
+  Une ligne illisible est masquée mais conservée.
+- **Dossiers** à un seul niveau : un nom porté par les tables. Un dossier existe tant qu'une table y est ; le renommer vers
+  un nom existant les fusionne, vers un nom vide les sort du dossier.
+- **Éditeur** : un brouillon garde chaque champ tel que tapé et n'est validé qu'à l'enregistrement. Il survit à un passage
+  par un autre module (pas à la fermeture de l'application). En cas d'échec d'enregistrement, il reste affiché. Pas de
+  raccourci Échap ; abandonner des modifications demande une confirmation.
+- **Annulation** : création, duplication, modification et renommage de dossier sont annulables ; la suppression passe par la
+  corbeille ; le favori ne l'est pas (le même bouton le retire).
+- **Tirage** : la fenêtre qui tire le fait elle-même, puis le dernier tirage devient un état partagé (ADR-017), comme le
+  dernier jet. Chaque table est aussi une commande de la palette. Les tirages ne sont pas enregistrés.
+- **Recherche** : sans accents ni casse, sur le nom, le dossier, les étiquettes et le texte des entrées.
+

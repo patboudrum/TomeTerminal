@@ -29,6 +29,16 @@ import {
   refreshTrash,
   restoreFromTrash
 } from '$lib/trash/service.svelte';
+import {
+  deleteTable,
+  duplicateTable,
+  getTables,
+  renameFolder,
+  saveTable,
+  tablesFailed,
+  toggleTableFavorite
+} from '$lib/tables/library/service.svelte';
+import { getLastDraw, showDraw } from '$lib/tables/ui/drawer.svelte';
 import { attachModule, focusWindow, getDetached } from './detached.svelte';
 import {
   REPLY_EVENT,
@@ -55,7 +65,10 @@ export function takeSnapshot(): Snapshot {
     history: getHistory(),
     historyFailed: historyFailed(),
     macros: getMacros(),
-    macrosFailed: macrosFailed()
+    macrosFailed: macrosFailed(),
+    tables: getTables(),
+    tablesFailed: tablesFailed(),
+    draw: getLastDraw()
   };
 }
 
@@ -100,6 +113,15 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'dice.macro.save': saveMacro,
     'dice.macro.favorite': toggleFavorite,
     'dice.macro.delete': deleteMacro,
+    'tables.save': async (draft) => {
+      // The form keeps what was typed when the reply says it failed.
+      if (!(await saveTable(draft))) throw new Error('The table was not saved');
+    },
+    'tables.duplicate': ({ id, copyId, name }) => duplicateTable(id, copyId, name),
+    'tables.favorite': toggleTableFavorite,
+    'tables.folder': ({ from, to }) => renameFolder(from, to),
+    'tables.delete': deleteTable,
+    'tables.draw': showDraw,
     smoke: () => smokeCall()
   };
 

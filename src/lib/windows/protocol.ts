@@ -8,6 +8,8 @@ import type { Description, Notice } from '$lib/history/undo.svelte';
 import type { SettingsWarning } from '$lib/settings/preferences.svelte';
 import type { Preferences } from '$lib/settings/settings';
 import type { ModuleId } from '$lib/shell/modules';
+import type { StoredTable, TableDraft } from '$lib/tables/library/draft';
+import type { LastDraw } from '$lib/tables/ui/last-draw';
 import type { Deletion, TrashEntry } from '$lib/trash/trash';
 
 export const REQUEST_EVENT = 'app:request';
@@ -36,6 +38,12 @@ export interface Operations {
   'dice.macro.save': MacroDraft;
   'dice.macro.favorite': string;
   'dice.macro.delete': string;
+  'tables.save': TableDraft;
+  'tables.duplicate': { readonly id: string; readonly copyId: string; readonly name: string };
+  'tables.favorite': string;
+  'tables.folder': { readonly from: string; readonly to: string };
+  'tables.delete': string;
+  'tables.draw': LastDraw;
   smoke: undefined;
 }
 
@@ -52,6 +60,9 @@ export interface Snapshot {
   readonly historyFailed: boolean;
   readonly macros: readonly Macro[] | null;
   readonly macrosFailed: boolean;
+  readonly tables: readonly StoredTable[] | null;
+  readonly tablesFailed: boolean;
+  readonly draw: LastDraw | null;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

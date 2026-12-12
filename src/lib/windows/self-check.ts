@@ -7,6 +7,9 @@ import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
+import { fromDraft, newDraft } from '$lib/tables/library/draft';
+import { deleteTable, getTables, saveTable } from '$lib/tables/library/service.svelte';
+import { draw, getLastDraw } from '$lib/tables/ui/drawer.svelte';
 import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
 import { callMain } from './client';
 import { detachModule, getDetached } from './detached.svelte';
@@ -24,6 +27,7 @@ export async function runWindowSelfCheck(): Promise<void> {
   }
   await runHistorySelfCheck();
   await runMacroSelfCheck();
+  await runTableSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -49,6 +53,17 @@ async function runMacroSelfCheck(): Promise<void> {
   await until(() => saved() !== undefined, 'the deleted macro did not come back');
 }
 
+/** Same for the table saved and drawn from by the detached window. */
+async function runTableSelfCheck(): Promise<void> {
+  const saved = () => getTables()?.find((stored) => stored.table.name === MARK);
+  await until(() => saved() !== undefined, 'the table was not saved');
+  await until(() => getLastDraw()?.result.tableName === MARK, 'the draw did not arrive');
+  await deleteTable(saved()!.table.id);
+  await until(() => saved() === undefined, 'the table was not deleted');
+  await undo();
+  await until(() => saved() !== undefined, 'the deleted table did not come back');
+}
+
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (condition()) return;
@@ -65,6 +80,10 @@ export async function runDetachedSelfCheck(): Promise<void> {
     const rejected = roll('2d6');
     if (rejected) throw rejected;
     await saveMacro({ name: MARK, notation: '1d6' });
+    const table = { ...newDraft(), name: MARK };
+    table.entries[0]!.text = MARK;
+    if (!(await saveTable(table))) throw new Error('the table was not saved');
+    draw(fromDraft(table).table);
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),
