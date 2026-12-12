@@ -18,8 +18,8 @@ Run on Fedora 44 / KDE Plasma / Wayland, WebKitGTK 2.54.3, Tauri 2.x, pdfjs-dist
 | Ollama | detect 3 ms, list models, streaming + cancel OK (cold model load ~5 s) |
 | OpenRouter | reachable (466 models listed), 401 path OK. NOT tested with a real key |
 
-Not tested: real keyboard typing (dead keys / compose) in WebKitGTK Wayland,
-drag/resize of zones, Flatpak packaging, memory under repeated page changes (docs were not destroyed in the spike).
+Real keyboard typing (accents, dead keys) in WebKitGTK Wayland (`ca` layout): OK, reported by the tester on 2026-12-11.
+Not tested: drag/resize of zones, Flatpak packaging, memory under repeated page changes (docs were not destroyed in the spike).
 
 ### Windows 11 / WebView2 (2026-12-11) — PASSES
 

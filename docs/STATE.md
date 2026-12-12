@@ -16,7 +16,7 @@ _Dernière mise à jour : 2026-12-11_
 
 ## Pas testé / limites
 - **Windows 11** : la CI prouve que l'app compile, ouvre sa fenêtre (WebView2) et que l'IPC répond. **Spike testé sur PC réel le 2026-12-11 : OK** (pdf.js, zones AcroForm, export PDF incrusté, fenêtre détachée, CSP, trousseau Windows ; voir `spikes/README.md`).
-- **Saisie clavier réelle** (accents, touches mortes) sous **WebView2 / Windows : OK** (2026-12-11). Reste à tester dans **WebKitGTK Wayland** (Fedora).
+- **Saisie clavier réelle** (accents, touches mortes) sous **WebView2 / Windows : OK** (2026-12-11). Aussi **OK dans WebKitGTK Wayland / Fedora KDE** (agencement `ca`, 2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
 
 ## Problèmes connus
