@@ -2,6 +2,8 @@
 import { formatDice } from '$lib/dice/format';
 import { parseDice } from '$lib/dice/parse';
 import type { MessageKey, MessageValues } from '$lib/i18n';
+import { MEANING_ORACLES, type Likelihood, type MeaningOracle } from '$lib/oracles/types';
+import { oracleChance } from '$lib/oracles/yes-no';
 import { HOME, MODULES, type ModuleId } from '$lib/shell/modules';
 import type { Tabs } from '$lib/shell/tabs';
 import type { Command } from './command';
@@ -36,6 +38,8 @@ export interface CommandContext {
   openModule(id: ModuleId): void;
   rollNotation(notation: string): void;
   drawTable(id: string): void;
+  consultOracle(likelihood: Likelihood): void;
+  suggestWords(oracle: MeaningOracle): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -139,6 +143,35 @@ const tables = (c: CommandContext): Command[] =>
     run: () => c.drawTable(id)
   }));
 
+/** Even odds first: it is what typing "yes" and Enter should ask. */
+const PALETTE_ODDS: readonly Likelihood[] = [
+  'even',
+  'likely',
+  'unlikely',
+  'veryLikely',
+  'veryUnlikely',
+  'almostCertain',
+  'almostImpossible'
+];
+
+const oracles = (c: CommandContext): Command[] => [
+  ...PALETTE_ODDS.map((likelihood): Command => ({
+    id: `oracle:${likelihood}`,
+    group: 'oracles',
+    title: c.t('command.oracle', {
+      name: c.t(`oracle.likelihood.${likelihood}`),
+      chance: oracleChance(likelihood)
+    }),
+    run: () => c.consultOracle(likelihood)
+  })),
+  ...MEANING_ORACLES.map((oracle): Command => ({
+    id: `words:${oracle}`,
+    group: 'oracles',
+    title: c.t('command.words', { name: c.t(`oracle.meaning.${oracle}`) }),
+    run: () => c.suggestWords(oracle)
+  }))
+];
+
 function edit(c: CommandContext): Command[] {
   const commands: Command[] = [];
   if (c.nextUndo) {
@@ -238,6 +271,7 @@ export function buildCommands(context: CommandContext): Command[] {
     ...navigation(context),
     ...macros(context),
     ...tables(context),
+    ...oracles(context),
     ...edit(context),
     ...display(context)
   ];

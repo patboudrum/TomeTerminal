@@ -18,6 +18,14 @@ import {
 import { getLastRoll, showRoll } from '$lib/dice/ui/roller.svelte';
 import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
 import { choose, getChoices, getSettingsWarning } from '$lib/settings/preferences.svelte';
+import {
+  clearOracleHistory,
+  getOracleHistory,
+  oracleHistoryFailed,
+  recordEntry,
+  showMoreEntries
+} from '$lib/oracles/history/service.svelte';
+import { getLastEntry, showEntry } from '$lib/oracles/ui/oracle.svelte';
 import type { ModuleId } from '$lib/shell/modules';
 import {
   deleteToTrash,
@@ -69,7 +77,10 @@ export function takeSnapshot(): Snapshot {
     macrosFailed: macrosFailed(),
     tables: getTables(),
     tablesFailed: tablesFailed(),
-    draw: getLastDraw()
+    draw: getLastDraw(),
+    oracle: getLastEntry(),
+    oracleHistory: getOracleHistory(),
+    oracleFailed: oracleHistoryFailed()
   };
 }
 
@@ -126,6 +137,12 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'tables.folder': ({ from, to }) => renameFolder(from, to),
     'tables.delete': deleteTable,
     'tables.draw': showDraw,
+    'oracle.ask': (entry) => {
+      showEntry(entry);
+      return recordEntry(entry);
+    },
+    'oracle.more': showMoreEntries,
+    'oracle.clear': clearOracleHistory,
     smoke: () => smokeCall()
   };
 

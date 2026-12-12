@@ -55,8 +55,7 @@ export const MODULES: readonly AppModule[] = [
     id: 'oracles',
     path: '/oracles',
     label: 'module.oracles',
-    section: 'main',
-    plannedIn: { kind: 'stage', number: '4' }
+    section: 'main'
   },
   {
     id: 'campaigns',

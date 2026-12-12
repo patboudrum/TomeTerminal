@@ -38,3 +38,30 @@ export interface OracleResult {
   /** A double was rolled: something unexpected happens too. */
   readonly event: boolean;
 }
+
+/** The pairs of words an oracle can suggest, to be read freely. */
+export const MEANING_ORACLES = ['actionTheme', 'traitSubject'] as const;
+
+export type MeaningOracle = (typeof MEANING_ORACLES)[number];
+
+/** One word per column of the oracle, each drawn with a d100. */
+export interface MeaningResult {
+  readonly oracle: MeaningOracle;
+  /** Language of the words, which are kept as they were drawn. */
+  readonly language: string;
+  readonly draws: readonly { readonly roll: number; readonly word: string }[];
+}
+
+export const QUESTION_LIMIT = 500;
+
+/** One consultation: a yes/no answer, a pair of words, or an answer whose event has words. */
+export interface OracleEntry {
+  readonly id: string;
+  /** ISO 8601. */
+  readonly askedAt: string;
+  /** May be empty. */
+  readonly question: string;
+  readonly answer?: OracleResult;
+  /** The words asked for, or those that inspire the event of the answer. */
+  readonly meaning?: MeaningResult;
+}

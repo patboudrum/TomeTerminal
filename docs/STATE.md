@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 4.1 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 4.2 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -15,7 +15,8 @@ _Dernière mise à jour : 2026-12-12 (phase 4.1 validée)_
 - **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
 - **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- Prochaine phase : **4.2** (interface d'oracle et oracles de signification), à commencer au « go ».
+- **Phase 4.2 (écran d'oracle et mots d'inspiration) faite, à valider** : branche `feat/4-2-oracle-ui`, ni fusionnée
+  ni poussée. Ensuite : 4.3 (tension, fils et personnages).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -53,7 +54,19 @@ _Dernière mise à jour : 2026-12-12 (phase 4.1 validée)_
 
 ## Fait (étape 4)
 - 4.1 : moteur d'oracle Oui/Non (ADR-027), `src/lib/oracles/` (`askOracle`, `answerBands`). Aucun écran ni texte
-  traduit : l'application ne l'appelle pas encore.
+  traduit à cette phase.
+- 4.2 : écran Oracles (ADR-028), `src/lib/oracles/{entry,meaning}.ts`, `words/`, `history/`, `ui/`,
+  `src/routes/oracles/`, migration 5 : question, 7 probabilités, mots d'inspiration, historique, palette, fenêtre
+  détachée.
+
+## Vérifié (Fedora, 4.2, 2026-12-12)
+- **Vraie application** : le smoke test consulte l'oracle depuis la fenêtre détachée, efface l'historique et le fait
+  revenir par annulation. Bibliothèque au schéma 4 passée au schéma 5 : `library.v4.bak` créé, ancien jet conservé.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python), clics et touches **simulés en
+  JavaScript** : question, probabilités, événement, deux paires de mots, historique, détail des probabilités,
+  annulation, rechargement, palette depuis un autre module, fenêtre détachée, Parchemin, anglais, 420×500 en mode table
+  et grand texte. Aucun avertissement Svelte avec le serveur de développement.
+- `pnpm verify` vert (641 tests TS, 22 tests Rust), couverture 100 % des moteurs.
 
 ## Vérifié (Fedora, 4.1, 2026-12-12)
 - `pnpm verify` vert (616 tests TS, 22 tests Rust), couverture 100 % ; les 7 niveaux essayés sur les 100 résultats du dé.
@@ -148,6 +161,12 @@ _Dernière mise à jour : 2026-12-12 (phase 4.1 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 4.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Les mots n'ont été jugés que par
+  leur auteur (Claude) : à éprouver en jeu.
+- 4.2 : à 420×500 en texte agrandi, le résultat est loin sous les 7 probabilités et il faut défiler pour le voir.
+- 4.2 : pas de suppression d'une seule consultation, ni de recherche ; l'historique ne signale pas les événements sans
+  ouvrir l'entrée.
+- Le smoke test suppose un dossier de données neuf : relancé sur le même, il échoue (macro de l'essai précédent).
 - 3.4 : **les vraies boîtes « Ouvrir » et « Enregistrer » n'ont jamais été ouvertes** ; rien essayé à la main, ni sous
   Windows, ni avec un fichier sorti d'Excel ou de LibreOffice, ni au lecteur d'écran. Gros packs non mesurés.
 - 3.4 : un fichier UTF-16 (« texte Unicode » d'Excel) n'est pas lu. Le Markdown ne garde ni dossiers ni étiquettes.

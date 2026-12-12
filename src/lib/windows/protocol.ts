@@ -5,6 +5,8 @@
 import type { Page, Roll } from '$lib/dice/history/store';
 import type { Macro, MacroDraft } from '$lib/dice/macros/store';
 import type { Description, Notice } from '$lib/history/undo.svelte';
+import type { Page as OraclePage } from '$lib/oracles/history/store';
+import type { OracleEntry } from '$lib/oracles/types';
 import type { SettingsWarning } from '$lib/settings/preferences.svelte';
 import type { Preferences } from '$lib/settings/settings';
 import type { ModuleId } from '$lib/shell/modules';
@@ -46,6 +48,9 @@ export interface Operations {
   'tables.folder': { readonly from: string; readonly to: string };
   'tables.delete': string;
   'tables.draw': LastDraw;
+  'oracle.ask': OracleEntry;
+  'oracle.more': undefined;
+  'oracle.clear': undefined;
   smoke: undefined;
 }
 
@@ -65,6 +70,9 @@ export interface Snapshot {
   readonly tables: readonly StoredTable[] | null;
   readonly tablesFailed: boolean;
   readonly draw: LastDraw | null;
+  readonly oracle: OracleEntry | null;
+  readonly oracleHistory: OraclePage | null;
+  readonly oracleFailed: boolean;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

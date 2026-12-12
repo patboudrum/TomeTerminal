@@ -13,6 +13,8 @@ const CHANCES: Readonly<Record<Likelihood, number>> = {
   almostCertain: 95
 };
 
+export const oracleChance = (likelihood: Likelihood): number => CHANCES[likelihood];
+
 /**
  * The six answers of a likelihood. A fifth of the yes results, and of the no ones, are strong
  * ("and"), and another fifth are mixed ("but"), next to the line between yes and no.

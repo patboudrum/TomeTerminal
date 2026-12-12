@@ -6,6 +6,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
+import { clearOracleHistory, getOracleHistory } from '$lib/oracles/history/service.svelte';
+import { askQuestion, getLastEntry } from '$lib/oracles/ui/oracle.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { fromDraft, newDraft } from '$lib/tables/library/draft';
 import { deleteTable, getTables, saveTable } from '$lib/tables/library/service.svelte';
@@ -28,6 +30,7 @@ export async function runWindowSelfCheck(): Promise<void> {
   await runHistorySelfCheck();
   await runMacroSelfCheck();
   await runTableSelfCheck();
+  await runOracleSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -64,6 +67,17 @@ async function runTableSelfCheck(): Promise<void> {
   await until(() => saved() !== undefined, 'the deleted table did not come back');
 }
 
+/** The question asked by the detached window: recorded, cleared, and back with undo. */
+async function runOracleSelfCheck(): Promise<void> {
+  const recorded = () => getOracleHistory()?.entries.some((entry) => entry.question === MARK);
+  await until(recorded, 'the oracle entry was not recorded');
+  await until(() => getLastEntry()?.question === MARK, 'the oracle entry did not arrive');
+  await clearOracleHistory();
+  await until(() => getOracleHistory()?.total === 0, 'the oracle history was not cleared');
+  await undo();
+  await until(recorded, 'the cleared oracle history did not come back');
+}
+
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (condition()) return;
@@ -84,6 +98,7 @@ export async function runDetachedSelfCheck(): Promise<void> {
     table.entries[0]!.text = MARK;
     if (!(await saveTable(table))) throw new Error('the table was not saved');
     draw(fromDraft(table).table);
+    askQuestion(MARK, 'even');
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

@@ -1,6 +1,7 @@
 import { HISTORY_KIND, historyTrashKind } from '$lib/dice/history/store';
 import { MACRO_KIND, macroTrashKind } from '$lib/dice/macros/store';
 import type { MessageKey } from '$lib/i18n';
+import { ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from '$lib/oracles/history/store';
 import { TABLE_KIND, tableTrashKind } from '$lib/tables/library/store';
 import type { TrashKinds } from './trash';
 
@@ -10,12 +11,14 @@ export const KINDS: TrashKinds = {
   sample: { remove: () => [], restore: () => [] },
   [HISTORY_KIND]: historyTrashKind,
   [MACRO_KIND]: macroTrashKind,
-  [TABLE_KIND]: tableTrashKind
+  [TABLE_KIND]: tableTrashKind,
+  [ORACLE_HISTORY_KIND]: oracleHistoryTrashKind
 };
 
 export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   sample: 'trash.kind.sample',
   [HISTORY_KIND]: 'trash.kind.rolls',
   [MACRO_KIND]: 'trash.kind.macro',
-  [TABLE_KIND]: 'trash.kind.table'
+  [TABLE_KIND]: 'trash.kind.table',
+  [ORACLE_HISTORY_KIND]: 'trash.kind.oracleHistory'
 };

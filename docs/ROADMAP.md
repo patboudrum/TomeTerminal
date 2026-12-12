@@ -78,7 +78,7 @@
 ## Étape 4 — Oracles
 
 - [x] 4.1 Moteur d'oracle Oui/Non (probabilités, « oui, mais… », doubles/événements aléatoires) — **validée le 2026-12-12**
-- [ ] 4.2 Interface d'oracle + oracles de signification
+- [~] 4.2 Interface d'oracle + oracles de signification — faite, en attente de validation
 - [ ] 4.3 Tension / chaos, listes de fils narratifs et de personnages de la scène
 - [ ] 4.4 Générateurs (PNJ, lieux, accroches, rebondissements) et packs d'oracles validés par schéma
 

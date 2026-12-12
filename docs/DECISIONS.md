@@ -285,3 +285,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Résultat** : sérialisable, avec le niveau, la probabilité au moment de la question et le dé.
 - **Reporté** : écran et historique (4.2), influence de la tension (4.3), oracles en données validées par schéma (4.4) ;
   l'échelle est d'ici là dans le code. La couverture à 100 % s'étend à `src/lib/oracles/`.
+
+## ADR-028 — Écran d'oracle, mots d'inspiration et historique (complète ADR-027)
+- **Une consultation** (`OracleEntry`) : question facultative (500 caractères), réponse oui/non, paire de mots, ou
+  réponse dont l'événement apporte ses mots (« action et thème », tirés d'office).
+- **Mots d'inspiration** : deux oracles, « action et thème » et « qualité et sujet », deux colonnes de 100 mots chacun,
+  un d100 par colonne. Listes originales dans `src/lib/oracles/words/<langue>.json`, alignées mot à mot entre le
+  français et l'anglais ; qualités françaises épicènes, pour s'accorder avec tout sujet. Ajouter une langue = ajouter
+  un fichier. Le résultat garde les mots tirés : changer de langue ne traduit pas l'historique.
+- **Écran** : le bouton « Demander » (ou Entrée) pose la question avec la probabilité choisie, 1 chance sur 2 par
+  défaut. La palette offre les 7 probabilités (1 sur 2 en tête) et les deux paires de mots.
+- **Historique** : table `oracle_entries` (migration 5), entrée en JSON, effacement par la corbeille. Écriture par la
+  fenêtre principale seule (ADR-017).
+- **Reporté** : tension, fils et personnages (4.3) ; listes importables et validées par schéma (4.4) ; envoi au journal
+  (étape 6).

@@ -25,6 +25,8 @@ type ShellActions = Pick<
   | 'openModule'
   | 'rollNotation'
   | 'drawTable'
+  | 'consultOracle'
+  | 'suggestWords'
   | 'closeTab'
   | 'cycleTab'
 >;

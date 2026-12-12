@@ -17,6 +17,9 @@
   import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
+  import { mirrorOracleHistory } from '$lib/oracles/history/service.svelte';
+  import type { Likelihood, MeaningOracle } from '$lib/oracles/types';
+  import { askQuestion, drawWords, oracleForm, showEntry } from '$lib/oracles/ui/oracle.svelte';
   import { reportReady } from '$lib/report-ready';
   import { mirrorPreferences } from '$lib/settings/preferences.svelte';
   import DetachedBar from '$lib/shell/DetachedBar.svelte';
@@ -122,6 +125,8 @@
       openModule,
       rollNotation,
       drawTable,
+      consultOracle,
+      suggestWords,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -142,6 +147,19 @@
       draw(found.table);
     }
     openModule('tables');
+  }
+
+  function consultOracle(likelihood: Likelihood) {
+    oracleForm.question = '';
+    oracleForm.likelihood = likelihood;
+    askQuestion('', likelihood);
+    openModule('oracles');
+  }
+
+  function suggestWords(oracle: MeaningOracle) {
+    oracleForm.question = '';
+    drawWords('', oracle);
+    openModule('oracles');
   }
 
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
@@ -180,6 +198,8 @@
     mirrorMacros(snapshot.macros, snapshot.macrosFailed);
     mirrorTables(snapshot.tables, snapshot.tablesFailed);
     showDraw(snapshot.draw);
+    showEntry(snapshot.oracle);
+    mirrorOracleHistory(snapshot.oracleHistory, snapshot.oracleFailed);
   }
 
   async function startDetached() {

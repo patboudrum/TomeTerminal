@@ -30,6 +30,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     openModule: vi.fn(),
     rollNotation: vi.fn(),
     drawTable: vi.fn(),
+    consultOracle: vi.fn(),
+    suggestWords: vi.fn(),
     closeTab: vi.fn(),
     cycleTab: vi.fn(),
     undo: vi.fn(),
@@ -105,6 +107,21 @@ describe('macro commands', () => {
     expect(command?.title).toBe('Lancer « Fouille » (2d6+3)');
     command?.run();
     expect(c.rollNotation).toHaveBeenCalledWith('2d6+3');
+  });
+});
+
+describe('oracle commands', () => {
+  it('asks at any likelihood, even odds first, and draws either pair of words', () => {
+    const current = context();
+    const commands = buildCommands(current).filter((command) => command.group === 'oracles');
+    expect(commands).toHaveLength(9);
+    expect(commands[0]!.title).toBe('Oracle oui/non\u00a0: Une chance sur deux (50\u00a0%)');
+
+    for (const command of commands) command.run();
+    expect(current.consultOracle).toHaveBeenNthCalledWith(1, 'even');
+    expect(current.consultOracle).toHaveBeenCalledTimes(7);
+    expect(current.suggestWords).toHaveBeenNthCalledWith(1, 'actionTheme');
+    expect(current.suggestWords).toHaveBeenNthCalledWith(2, 'traitSubject');
   });
 });
 
