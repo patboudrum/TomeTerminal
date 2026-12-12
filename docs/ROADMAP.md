@@ -51,7 +51,7 @@
 
 > Interface : direction B + emprunts (voir `docs/DECISIONS.md`, ADR-006).
 
-- [~] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état — **réalisée le 2026-12-12, en attente de validation**
+- [x] 1.1 Coquille : routage, rail d'icônes, onglets de travail, barre d'état — **validée le 2026-12-12**
 - [ ] 1.2 i18n fr-CA / EN (ICU, pluriels, dates, bascule à chaud) + ADR du choix de bibliothèque
 - [ ] 1.3 Design tokens (couleurs, typo, ornements, densité) + 2 skins, changement à chaud
 - [ ] 1.4 Stockage : SQLite par campagne, migrations versionnées, réglages JSON, dossier de données configurable
@@ -155,3 +155,4 @@
 | 2026-12-11 | 0.4 | Mélange recommandé choisi (B + emprunts C et A) |
 | 2026-12-11 | 0.5 | Échafaudage réalisé ; licence `GPL-3.0-or-later` et identifiant d'app confirmés ; push et PR #1 autorisés ; CI verte |
 | 2026-12-11 | 0.5 | **Validée** ; push du dernier commit et fusion de la PR #1 autorisés ; étape 0 terminée |
+| 2026-12-12 | 1.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |

@@ -4,8 +4,8 @@ _Dernière mise à jour : 2026-12-12 (phase 1.1)_
 
 ## Où on en est
 - Étape 0 (cadrage) terminée ; PR #1 fusionnée dans `main`.
-- **Phase 1.1 (coquille) réalisée, en attente de validation**, sur la branche `feat/1-1-shell` (non poussée, non fusionnée).
-- Prochaine phase après le « go » : **1.2 i18n**.
+- **Phase 1.1 (coquille) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
+- Phase en cours : **1.2 i18n**, branche `feat/1-2-i18n`.
 
 ## Fait (1.1)
 - Rail d'icônes, onglets de travail (tableau de bord non fermable), barre d'état, 8 modules avec page d'attente, page 404 traduite.
