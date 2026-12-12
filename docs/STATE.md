@@ -3,10 +3,8 @@
 _Dernière mise à jour : 2026-12-12 (phase 1.4)_
 
 ## Où on en est
-- Étape 0 terminée ; **phases 1.1 à 1.3 validées** (2026-12-12), fusionnées en local dans `main` (non poussé).
-- **Phase 1.4 (stockage) réalisée, en attente de validation**, sur la branche `feat/1-4-storage` (non fusionnée).
-- Prochaine phase après le « go » : **1.5 réglages** (écran : langue, thème, taille de police, densité, animations,
-  dossier de données).
+- Étape 0 terminée ; **phases 1.1 à 1.4 validées** (2026-12-12), fusionnées dans `main` et poussées.
+- Phase en cours : **1.5 réglages**, branche `feat/1-5-settings`.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
