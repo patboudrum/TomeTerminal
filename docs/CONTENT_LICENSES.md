@@ -1,12 +1,13 @@
 # Provenance et licences des contenus livrés
 
-> Aucune table, aucun oracle, aucune police ni texture n'est encore livré avec l'application.
+> Aucune table, aucune police ni texture n'est encore livrée avec l'application.
 > Chaque ajout futur doit être listé ici **avant** d'être fusionné : fichier, auteur, licence, source, attribution à afficher.
 
 | Contenu | Fichier(s) | Auteur / source | Licence | Attribution affichée dans l'app |
 |---|---|---|---|---|
 | Icône d'application provisoire | `design/app-icon-placeholder.png`, `src-tauri/icons/*` | Créée pour le projet (formes simples) | GPL-3.0-or-later | — |
 | Icônes de l'interface | `src/lib/shell/Icon.svelte` | Dessinées pour le projet (tracés SVG) | GPL-3.0-or-later | — |
+| Échelle de l'oracle Oui/Non (niveaux, réponses, événements) | `src/lib/oracles/yes-no.ts` | Créée pour le projet | GPL-3.0-or-later | — |
 | Skins « Fantasy médiéval » et « Parchemin » | `src/lib/skins/packs/*.json` | Créés pour le projet (maquettes 0.4) ; polices du système, ornements Unicode | GPL-3.0-or-later | — |
 
 ## Hors livraison (ne pas distribuer)

@@ -9,8 +9,13 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.ts'],
     environment: 'node',
     coverage: {
-      // The dice and table engines must stay fully covered; other folders are not measured.
-      include: ['src/lib/dice/*.ts', 'src/lib/tables/*.ts', 'src/lib/tables/exchange/*.ts'],
+      // The dice, table and oracle engines must stay fully covered; other folders are not measured.
+      include: [
+        'src/lib/dice/*.ts',
+        'src/lib/tables/*.ts',
+        'src/lib/tables/exchange/*.ts',
+        'src/lib/oracles/*.ts'
+      ],
       exclude: ['**/*.test.ts'],
       thresholds: { 100: true }
     }

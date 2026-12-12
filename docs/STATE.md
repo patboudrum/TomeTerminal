@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
+_Dernière mise à jour : 2026-12-12 (phase 4.1 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -14,7 +14,8 @@ _Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
 - **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
-- Prochaine phase : la première de l'**étape 4** (voir `docs/ROADMAP.md`), à commencer au « go ».
+- **Phase 4.1 (moteur d'oracle Oui/Non) faite, à valider** : branche `feat/4-1-oracle-engine`, ni fusionnée ni
+  poussée. Ensuite : 4.2 (interface d'oracle et oracles de signification).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -49,6 +50,14 @@ _Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
   création, modification, duplication, corbeille, dossiers, étiquettes, favoris, recherche, tirage (écran et Ctrl+K).
 - Retours d'essai à la main (2026-12-12) : filtre par cases à cocher sur les étiquettes, conservé dans les réglages ; une
   table filtrée n'est plus montrée à droite de la liste.
+
+## Fait (étape 4)
+- 4.1 : moteur d'oracle Oui/Non (ADR-027), `src/lib/oracles/` (`askOracle`, `answerBands`). Aucun écran ni texte
+  traduit : l'application ne l'appelle pas encore.
+
+## Vérifié (Fedora, 4.1, 2026-12-12)
+- `pnpm verify` vert (616 tests TS, 22 tests Rust), couverture 100 % ; les 7 niveaux essayés sur les 100 résultats du dé.
+- `tauri build --debug` + `--smoke-test` : OK. L'oracle n'a tourné **que sous Node** : ni WebKitGTK ni WebView2.
 
 ## Vérifié (Fedora, 3.4, 2026-12-12)
 - **Vraie application** : build de débogage et smoke test OK. Il n'exerce ni l'import ni l'export.

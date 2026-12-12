@@ -270,3 +270,18 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   L'écriture est un seul lot, annulable en une action. L'`id` d'une table à la corbeille n'est jamais réutilisé.
 - **Fichiers** : commandes Rust `import_file` et `export_file` (boîtes natives, 5 Mo au plus à la lecture) ; la page ne
   donne ni ne reçoit de chemin. Aucune dépendance ajoutée : lecteurs CSV et Markdown écrits sur place.
+
+## ADR-027 — Oracle Oui/Non : un d100, six réponses, événement sur un double
+- **Décision** : TypeScript pur dans `src/lib/oracles/` (`askOracle`, `answerBands`), mécanique **originale**, aucune
+  table reprise d'un jeu publié. Le moteur ne rend que des identifiants et des nombres ; l'interface traduit.
+- **Probabilités** : 7 niveaux, de « presque impossible » à « quasi certain » : 5, 15, 30, 50, 70, 85 et 95 % de
+  « oui », symétriques autour de 50.
+- **Réponses** : un seul d100, « oui » en bas, « non » en haut. Dans chaque camp, un cinquième des résultats est
+  appuyé (« oui, et… », « non, et… ») et un cinquième mitigé (« … mais… »), du côté de la frontière. Les pourcentages
+  multiples de 5 donnent des bandes entières.
+- **Événement aléatoire** : sur un double (11 à 99, et 100 lu « 00 »), soit 10 %, lu sur le même dé. Conséquence : aux
+  niveaux extrêmes, la réponse rare ne s'accompagne jamais d'un événement (aucun double entre 1 et 5). Un second dé
+  l'éviterait, au prix d'un jet de plus à lire.
+- **Résultat** : sérialisable, avec le niveau, la probabilité au moment de la question et le dé.
+- **Reporté** : écran et historique (4.2), influence de la tension (4.3), oracles en données validées par schéma (4.4) ;
+  l'échelle est d'ici là dans le code. La couverture à 100 % s'étend à `src/lib/oracles/`.
