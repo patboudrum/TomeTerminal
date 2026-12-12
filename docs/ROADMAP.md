@@ -62,7 +62,7 @@
 
 ## Étape 2 — Dés
 
-- [ ] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé**
+- [~] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé** (codée, à valider)
 - [ ] 2.2 Interface de jet
 - [ ] 2.3 Historique (horodatage, détail des dés, contexte campagne/scène)
 - [ ] 2.4 Macros, préréglages, favoris

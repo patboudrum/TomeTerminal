@@ -5,6 +5,7 @@ build/
 target/
 dist/
 out/
+coverage/
 
 # Environment and secrets
 .env

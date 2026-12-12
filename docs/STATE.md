@@ -1,10 +1,11 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (étape 1 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 2.1 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- Prochaine phase : **2.1 moteur de dés**, à commencer au « go ».
+- **Phase 2.1 (moteur de dés) codée, à valider**, sur la branche `feat/2-1-dice` (ni fusionnée ni poussée).
+- Prochaine phase : **2.2 interface de jet**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -20,7 +21,13 @@ _Dernière mise à jour : 2026-12-12 (étape 1 validée)_
 - Fenêtres détachées (ADR-017) : `src-tauri/src/windows.rs`, `src/lib/windows/`. **La fenêtre principale détient l'état
   partagé et écrit seule** ; tout nouveau module qui écrit doit passer par elle.
 
+## Fait (étape 2)
+- 2.1 : moteur de dés (ADR-018), `src/lib/dice/` (`parseDice`, `rollDice`, `formatDice`). **Pas encore relié à l'application**
+  (aucune interface, aucune chaîne traduite : les codes d'erreur le seront en 2.2).
+
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 2.1 : `pnpm verify` vert (291 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` (instructions, branches,
+  fonctions, lignes). Le moteur n'a tourné **que sous Node** : ni dans WebKitGTK ni dans WebView2.
 - 1.8, **vraie application** : le smoke test ouvre une fenêtre détachée, y fait un changement qui passe par la fenêtre
   principale et revient, puis la ferme. Essais temporaires : il échoue sans la permission de la fenêtre détachée ;
   fermer la fenêtre principale quitte l'application (et elle reste ouverte sans le gestionnaire).
@@ -72,6 +79,7 @@ _Dernière mise à jour : 2026-12-12 (étape 1 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
 - Étapes 6 et 7 : une fenêtre détachée pourra lire la base directement, mais les migrations restent à la principale.
@@ -89,5 +97,5 @@ _Dernière mise à jour : 2026-12-12 (étape 1 validée)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Au « go » pour la 2.1 : créer `feat/2-1-dice`, annoncer objectif / fichiers / critères / tests,
+3. Au « go » pour la 2.2 : une fois la 2.1 fusionnée, créer `feat/2-2-roll-ui`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

@@ -138,3 +138,29 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Conséquences** : toute écriture d'un futur module passe par une opération de `protocol.ts` ; pas de disposition
   restaurée au démarrage.
 
+
+## ADR-018 — Notation des dés, moteur et mesure de couverture
+- **Décision** : moteur maison en TypeScript pur (`src/lib/dice/`), sans dépendance. L'analyse donne une expression en
+  données, réécrite sous une forme canonique ; le résultat (chaque dé, gardé, écarté, relancé, issu d'une explosion,
+  réussite) est sérialisable en JSON. Les erreurs sont des codes avec position ; l'interface les traduit.
+- **Notation** (insensible à la casse, espaces libres) :
+
+  | Écriture | Sens |
+  |---|---|
+  | `2d6+1d4-3` | groupes et constantes |
+  | `d%`, `d100` / `4dF` / `d66` | centile / Fudge (-1, 0, +1) / dizaine et unité, seul et sans modificateur |
+  | `kh3` `kl1` `dl1` `dh1` (`k3` = `kh3`) | garder ou défausser les meilleurs ou les pires |
+  | `d20adv`, `d20dis` | avantage, désavantage (`2d20kh1`, `2d20kl1`) |
+  | `!`, `!5`, `!>=5` | explose sur le maximum, ou sur la condition |
+  | `r`, `r<3` / `ro<3` | relance les 1, ou tant que la condition tient / une seule fois |
+  | `6d10>=8` (`>`, `<`, `<=`, `=`) | réserve : le total est le nombre de réussites |
+
+- **Règles** : une comparaison juste après `!` ou `r` est leur condition (réussites et explosion sur le maximum :
+  `10d10>=8!`) ; la sélection porte sur tous les dés, ceux des explosions compris ; une réserve n'admet que d'autres
+  réserves et des constantes (réussites automatiques) ; `dF` n'admet que la sélection.
+- **Aléa** : `crypto.getRandomValues`, avec rejet des valeurs qui biaiseraient les basses faces. Source injectable.
+- **Bornes** : 200 caractères, 20 termes, 1000 dés demandés, 1000 faces, 10 000 tirages par jet (relances et explosions
+  comprises ; au-delà le résultat est marqué `truncated`). Les conditions impossibles ou sans fin sont refusées.
+- **Couverture** : `@vitest/coverage-v8` (MIT, équipe Vitest, développement seulement, rien dans l'application livrée ;
+  alternative écartée : couverture native de Node, mal reliée aux sources transformées par Vite). `pnpm test` exige
+  100 % sur `src/lib/dice/` seulement.
