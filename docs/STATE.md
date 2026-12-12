@@ -1,11 +1,11 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.1 à valider)_
+_Dernière mise à jour : 2026-12-12 (phase 2.1 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- **Phase 2.1 (moteur de dés) codée, à valider**, sur la branche `feat/2-1-dice` (ni fusionnée ni poussée).
-- Prochaine phase : **2.2 interface de jet**, à commencer au « go ».
+- **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
+- En cours : **2.2 interface de jet**.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -97,5 +97,5 @@ _Dernière mise à jour : 2026-12-12 (phase 2.1 à valider)_
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
    (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
-3. Au « go » pour la 2.2 : une fois la 2.1 fusionnée, créer `feat/2-2-roll-ui`, annoncer objectif / fichiers / critères / tests,
+3. Au « go » d'une phase : créer `feat/<étape>-<phase>-<nom>`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».
