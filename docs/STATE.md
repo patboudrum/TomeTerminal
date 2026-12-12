@@ -1,29 +1,33 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.3)_
+_Dernière mise à jour : 2026-12-12 (phase 1.4)_
 
 ## Où on en est
-- Étape 0 terminée ; **phases 1.1 et 1.2 validées** (2026-12-12), fusionnées en local dans `main` (non poussé).
-- **Phase 1.3 (tokens et skins) validée** (2026-12-12), fusionnée en local dans `main`.
-- Phase en cours : **1.4 stockage**, branche `feat/1-4-storage`.
+- Étape 0 terminée ; **phases 1.1 à 1.3 validées** (2026-12-12), fusionnées en local dans `main` (non poussé).
+- **Phase 1.4 (stockage) réalisée, en attente de validation**, sur la branche `feat/1-4-storage` (non fusionnée).
+- Prochaine phase après le « go » : **1.5 réglages** (écran : langue, thème, taille de police, densité, animations,
+  dossier de données).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
 - i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`, langue du système au démarrage.
-- Skins (ADR-012) : packs JSON validés, **Fantasy médiéval** et **Parchemin**, densité standard / table ; thème, densité
-  et langue se choisissent dans la barre d'état. Ajouter un skin ou une langue = ajouter un JSON.
-- Tests de garde : ni couleur ni texte en dur ; parité des langues ; contraste WCAG AA de chaque skin.
+- Skins (ADR-012) : packs JSON validés, Fantasy médiéval et Parchemin, densité standard / table.
+- Stockage (ADR-013) : `settings.json` (thème, densité, langue conservés), une base SQLite par campagne avec migrations
+  (`src/lib/storage/`), dossier de données déplaçable par la clé `dataDir`. Aucune campagne n'est encore créée (étape 5).
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (84 tests TS, 1 test Rust) ; `tauri build --debug` + `--smoke-test` : OK.
-- App Tauri réelle : sonde temporaire prouvant que le skin s'applique sous la CSP (avec contre-test en échec).
-- Version compilée dans un WebKitGTK **hors écran** (900×600 et 1280×800) : 2 skins × 2 densités sans rechargement,
-  onglets conservés, ornements affichés, rien ne déborde.
+- `pnpm verify` vert (101 tests TS, 15 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- Le smoke test exerce maintenant le stockage, dans un dossier temporaire supprimé ensuite.
+- App Tauri réelle, dossiers jetables : base créée et relue ; base plus récente refusée et intacte ; `dataDir` respecté ;
+  dossier absent signalé sans être créé ; réglages appliqués au démarrage et réécrits (sonde temporaire + contre-test).
+- WebKitGTK hors écran avec faux backend : sélecteurs, redémarrage, avertissements (illisible, non enregistré,
+  inaccessible).
 
 ## Pas testé / limites
-- Pas de clics ni de frappes réels dans la fenêtre Tauri (événements simulés en JavaScript) ; parcours au clavier et
-  anneau de focus non vérifiés à l'œil ; listes déroulantes jamais ouvertes ; skins et langue non essayés sous Windows.
-- Thème, densité, langue et onglets ne sont pas conservés au redémarrage (stockage : 1.4).
+- Pas de clics ni de frappes réels dans la fenêtre Tauri ; parcours au clavier non vérifié à l'œil.
+- **Windows non essayé pour les phases 1.x** : la CI n'a pas tourné (rien de poussé).
+- La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
+- Les onglets ouverts ne sont pas conservés au redémarrage.
 - **Windows 11** : la CI de l'étape 0 et le spike sur PC réel (2026-12-11) sont OK (voir `spikes/README.md`).
 - **Saisie clavier réelle** (accents, touches mortes) : OK sous WebView2 et WebKitGTK Wayland (2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
@@ -34,6 +38,10 @@ _Dernière mise à jour : 2026-12-12 (phase 1.3)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- 1.5 : si `settings.json` est illisible, les bases sont refusées jusqu'à la prochaine écriture des réglages (le dossier
+  par défaut est alors repris ; l'ancien fichier reste en `settings.invalid.json`). L'écran Réglages devra proposer de
+  rechoisir le dossier, et dire quoi faire des données lors d'un changement de dossier.
+- 1.8 : deux fenêtres qui migrent la même base en même temps (la seconde échouerait).
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).
 - Déplacer les sélecteurs de la barre d'état dans les Réglages (1.5).
 - Onglets identifiés par module ; prévoir des onglets « document » (une fiche, une scène) aux étapes 6 et 7.
@@ -47,6 +55,7 @@ _Dernière mise à jour : 2026-12-12 (phase 1.3)_
 
 ## Comment reprendre
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
-2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app.
-3. Après validation de 1.3 : fusionner `feat/1-3-tokens`, créer `feat/1-4-storage`, annoncer objectif / fichiers / critères / tests,
+2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app
+   (`TOMETERMINAL_HOME=/un/dossier` pour ne pas toucher à ses vrais réglages).
+3. Après validation de 1.4 : fusionner `feat/1-4-storage`, créer `feat/1-5-settings`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

@@ -19,5 +19,8 @@
   "status.skin": "Thème",
   "status.density": "Densité",
   "density.standard": "Affichage standard",
-  "density.table": "Mode table"
+  "density.table": "Mode table",
+  "status.settings.loadFailed": "Réglages inaccessibles : rien ne sera enregistré",
+  "status.settings.invalid": "Réglages illisibles : valeurs par défaut",
+  "status.settings.saveFailed": "Réglages non enregistrés"
 }

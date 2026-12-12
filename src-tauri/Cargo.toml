@@ -5,7 +5,7 @@ description = "Local-first companion app for solo tabletop role-playing games"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/patboudrum/TomeTerminal"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"
 
 [lib]
 name = "tome_terminal_lib"
@@ -15,6 +15,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "limits", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tauri = { version = "2", features = [] }
 
 [profile.release]

@@ -1,13 +1,13 @@
 <script lang="ts">
   import '$lib/styles/tokens.css';
   import '$lib/styles/base.css';
-  import { invoke } from '@tauri-apps/api/core';
   import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { isTauri } from '$lib/app-info';
   import { getLocale } from '$lib/i18n';
+  import { reportReady } from '$lib/report-ready';
   import { getModule, HOME, moduleFromPath, type ModuleId } from '$lib/shell/modules';
   import Rail from '$lib/shell/Rail.svelte';
   import StatusBar from '$lib/shell/StatusBar.svelte';
@@ -42,9 +42,9 @@
     shell.querySelector<HTMLElement>('.tabs [aria-current="page"]')?.focus();
   }
 
-  // Tells the Rust side that the page, the CSP and the IPC bridge all work (used by the CI smoke test).
+  // Used by the CI smoke test.
   onMount(() => {
-    if (isTauri()) void invoke('app_ready');
+    if (isTauri()) void reportReady();
   });
 </script>
 

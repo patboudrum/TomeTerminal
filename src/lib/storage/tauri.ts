@@ -1,0 +1,17 @@
+import { invoke } from '@tauri-apps/api/core';
+import type { SettingsIO } from '$lib/settings/store';
+import type { Database, Row } from './database';
+
+export function tauriDatabase(campaign: string): Database {
+  return {
+    query: (sql, params = []) =>
+      invoke<Row[]>('db_query', { campaign, statement: { sql, params } }),
+    batch: (statements) => invoke('db_batch', { campaign, statements }),
+    backup: (version) => invoke('db_backup', { campaign, version })
+  };
+}
+
+export const tauriSettingsIO: SettingsIO = {
+  load: () => invoke<string | null>('settings_load'),
+  save: (contents) => invoke('settings_save', { contents })
+};

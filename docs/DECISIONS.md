@@ -77,3 +77,19 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   la chaîne CSS. Le contraste WCAG AA des skins livrés est vérifié par un test.
 - **Densité** (standard / table) : séparée du skin (ADR-006), portée par des tokens CSS et la taille de police racine.
 - **Conséquences** : ombres, textures et couleur secondaire s'ajouteront au format quand un composant s'en servira.
+
+## ADR-013 — Stockage : passerelle SQL, migrations en TypeScript, réglages JSON (précise ADR-004)
+- **Décision** : `rusqlite` 0.44 (MIT, SQLite intégré, domaine public) derrière trois commandes (`db_query`, `db_batch`,
+  `db_backup`) confinées à la base d'une campagne. Le schéma et les migrations (`PRAGMA user_version`) restent en TypeScript
+  pur, derrière l'interface `Database` (repli Electron), testés sur le SQLite intégré à Node.
+- **Écartés** : `tauri-plugin-sql` (migrations figées à la compilation par base, chemins mal adaptés à un fichier par
+  campagne) ; commandes métier en Rust (contraire à « logique métier en TypeScript »).
+- **Garde-fous** : `ATTACH` et `VACUUM INTO` impossibles ; identifiant de campagne restreint ; `db_query` en lecture seule ;
+  lot atomique ; sauvegarde avant migration ; base plus récente que l'application refusée.
+- **Fichiers** : `<données>/campaigns/<id>/campaign.sqlite` ; journal SQLite par défaut (pas de WAL, pour la
+  synchronisation externe) ; `settings.json` dans le dossier de configuration, écrit de façon atomique, clés inconnues
+  conservées, fichier illisible gardé en `settings.invalid.json`.
+- **Dossier de données** : clé `dataDir` de `settings.json` ; il doit exister (jamais recréé en silence).
+- `TOMETERMINAL_HOME` remplace les deux dossiers (essais, future version portable).
+- **Conséquences** : Rust ≥ 1.89 (exigé par `rusqlite`) ; compilation C de SQLite à la première construction.
+  `@types/node` (MIT) ajouté pour typer les tests.

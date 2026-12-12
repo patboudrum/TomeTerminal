@@ -19,5 +19,8 @@
   "status.skin": "Theme",
   "status.density": "Density",
   "density.standard": "Standard display",
-  "density.table": "Table mode"
+  "density.table": "Table mode",
+  "status.settings.loadFailed": "Settings unavailable: nothing will be saved",
+  "status.settings.invalid": "Unreadable settings: defaults applied",
+  "status.settings.saveFailed": "Settings not saved"
 }

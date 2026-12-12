@@ -1,24 +1,34 @@
 <script lang="ts">
   import { APP_NAME, APP_VERSION } from '$lib/app-info';
-  import { getLocale, languageName, LOCALES, setLocale, t } from '$lib/i18n';
-  import { DENSITIES, getDensity, getSkin, setDensity, setSkin, skinName, SKINS } from '$lib/skins';
+  import { getLocale, languageName, LOCALES, t } from '$lib/i18n';
+  import {
+    chooseDensity,
+    chooseLocale,
+    chooseSkin,
+    getSettingsWarning
+  } from '$lib/settings/preferences.svelte';
+  import { DENSITIES, getDensity, getSkin, skinName, SKINS } from '$lib/skins';
   import StatusSelect from './StatusSelect.svelte';
+
+  const warning = $derived(getSettingsWarning());
 </script>
 
 <footer>
-  <span class="campaign">{t('status.noCampaign')}</span>
+  <span class="campaign" role="status">
+    {warning ? t(`status.settings.${warning}`) : t('status.noCampaign')}
+  </span>
   <div class="end">
     <StatusSelect
       label={t('status.skin')}
       value={getSkin().id}
       options={SKINS.map((skin) => ({ value: skin.id, label: skinName(skin, getLocale()) }))}
-      onchange={setSkin}
+      onchange={chooseSkin}
     />
     <StatusSelect
       label={t('status.density')}
       value={getDensity()}
       options={DENSITIES.map((density) => ({ value: density, label: t(`density.${density}`) }))}
-      onchange={setDensity}
+      onchange={chooseDensity}
     />
     <StatusSelect
       label={t('status.language')}
@@ -28,7 +38,7 @@
         label: languageName(locale),
         lang: locale
       }))}
-      onchange={setLocale}
+      onchange={chooseLocale}
     />
     <span>{APP_NAME} {APP_VERSION}</span>
   </div>
