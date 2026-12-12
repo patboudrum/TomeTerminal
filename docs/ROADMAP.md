@@ -79,7 +79,7 @@
 
 - [x] 4.1 Moteur d'oracle Oui/Non (probabilités, « oui, mais… », doubles/événements aléatoires) — **validée le 2026-12-12**
 - [x] 4.2 Interface d'oracle + oracles de signification — **validée le 2026-12-12**
-- [~] 4.3 Tension / chaos, listes de fils narratifs et de personnages de la scène — faite, en attente de validation
+- [x] 4.3 Tension / chaos, listes de fils narratifs et de personnages de la scène — **validée le 2026-12-12**
 - [ ] 4.4 Générateurs (PNJ, lieux, accroches, rebondissements) et packs d'oracles validés par schéma
 
 ## Étape 5 — Campagnes
@@ -175,3 +175,4 @@
 | 2026-12-12 | 3.4 | **Validée** ; fusion locale dans `main` autorisée (sans push) ; étape 3 terminée |
 | 2026-12-12 | 4.1 | **Validée** (événement lu sur le même d100) ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 4.2 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 4.3 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
