@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 3.4 à valider)_
+_Dernière mise à jour : 2026-12-12 (étape 3 terminée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -12,7 +12,9 @@ _Dernière mise à jour : 2026-12-12 (phase 3.4 à valider)_
 - **Phase 3.1 (modèle des tables et tirage) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.2 (éditeur de tables) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 3.4 (import / export) codée, à valider** : branche `feat/3-4-table-import`, **non fusionnée**.
+- **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main` en local
+  (**non poussée**).
+- Prochaine phase : la première de l'**étape 4** (voir `docs/ROADMAP.md`), à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.

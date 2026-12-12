@@ -73,7 +73,7 @@
 - [x] 3.1 Modèle de données et tirage (pondéré, plages, `d66`, `d100`) — **validée le 2026-12-12**
 - [x] 3.2 Éditeur (création, duplication, dossiers, tags, recherche, favoris) — **validée le 2026-12-12**, avec un filtre par étiquettes
 - [x] 3.3 Sous-tables, renvois entre tables, détection de boucles, lancers multiples — **validée le 2026-12-12**
-- [~] 3.4 Import / export (JSON, CSV, Markdown), packs par langue — à valider
+- [x] 3.4 Import / export (JSON, CSV, Markdown), packs par langue — **validée le 2026-12-12**
 
 ## Étape 4 — Oracles
 
@@ -172,3 +172,4 @@
 | 2026-12-12 | 3.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 3.2 | **Validée** après ajout du filtre par étiquettes ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 3.3 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 3.4 | **Validée** ; fusion locale dans `main` autorisée (sans push) ; étape 3 terminée |
