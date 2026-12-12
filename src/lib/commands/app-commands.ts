@@ -20,6 +20,14 @@ export interface CommandContext {
   readonly animations: boolean;
   readonly textSizes: readonly number[];
   readonly textSize: number;
+  /** Absent outside the desktop app, where there is only one window. */
+  readonly windows?: {
+    /** True in a window that shows a single module. */
+    readonly detached: boolean;
+    detach(id: ModuleId): void;
+    attach(): void;
+    close(): void;
+  };
   openModule(id: ModuleId): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
@@ -52,8 +60,25 @@ function navigation(c: CommandContext): Command[] {
   });
 
   const { active } = c;
+  const { windows } = c;
   const tabs: Command[] = [];
-  if (active && active !== HOME) {
+  if (windows?.detached) {
+    tabs.push(
+      {
+        id: 'window:attach',
+        group: 'navigation',
+        title: c.t('window.attach'),
+        run: windows.attach
+      },
+      {
+        id: 'window:close',
+        group: 'navigation',
+        title: c.t('window.close'),
+        chords: KEYMAP.closeTab,
+        run: windows.close
+      }
+    );
+  } else if (active && active !== HOME) {
     tabs.push({
       id: 'tab:close',
       group: 'navigation',
@@ -61,6 +86,14 @@ function navigation(c: CommandContext): Command[] {
       chords: KEYMAP.closeTab,
       run: () => c.closeTab(active)
     });
+    if (windows) {
+      tabs.push({
+        id: 'window:detach',
+        group: 'navigation',
+        title: c.t('window.detach'),
+        run: () => windows.detach(active)
+      });
+    }
   }
   if (c.tabs.length > 1) {
     tabs.push(

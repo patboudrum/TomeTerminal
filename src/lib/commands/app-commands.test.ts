@@ -93,3 +93,36 @@ describe('buildCommands', () => {
     expect(c.choose).toHaveBeenLastCalledWith({ animations: true });
   });
 });
+
+describe('window commands', () => {
+  const windows = (detached: boolean) => ({
+    detached,
+    detach: vi.fn(),
+    attach: vi.fn(),
+    close: vi.fn()
+  });
+
+  it('are absent in a plain browser', () => {
+    const c = context({ tabs: ['dashboard', 'dice'], active: 'dice' });
+    expect(ids(c).filter((id) => id.startsWith('window:'))).toEqual([]);
+  });
+
+  it('detaches the active tab, never the dashboard', () => {
+    expect(ids(context({ windows: windows(false) }))).not.toContain('window:detach');
+    const actions = windows(false);
+    const c = context({ tabs: ['dashboard', 'dice'], active: 'dice', windows: actions });
+    run(c, 'window:detach');
+    expect(actions.detach).toHaveBeenCalledWith('dice');
+  });
+
+  it('closes or reattaches a detached window, with Ctrl+W to close', () => {
+    const actions = windows(true);
+    const c = context({ tabs: [], active: 'dice', windows: actions });
+    expect(ids(c)).not.toContain('tab:close');
+    run(c, 'window:attach');
+    expect(actions.attach).toHaveBeenCalled();
+    const ctrlW = { ...digit(0), key: 'w', code: 'KeyW' };
+    findByShortcut(buildCommands(c), ctrlW, null)?.run();
+    expect(actions.close).toHaveBeenCalled();
+  });
+});

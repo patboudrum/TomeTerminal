@@ -1,0 +1,44 @@
+/**
+ * Smoke test only: opens a real detached window and makes a change from it, which goes to the
+ * main window and comes back.
+ */
+import { invoke } from '@tauri-apps/api/core';
+import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
+import { callMain } from './client';
+import { detachModule, getDetached } from './detached.svelte';
+import { smokeCallReceived } from './host';
+
+const MARK = 'detached window ✓';
+
+/** In the main window. The native side gives up after its own timeout. */
+export async function runWindowSelfCheck(): Promise<void> {
+  const arrived = smokeCallReceived();
+  await detachModule('trash', 'smoke test');
+  await arrived;
+  // Closed from the native side only: the main window must learn of it by itself.
+  await invoke('close_module', { module: 'trash' });
+  await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
+}
+
+async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (condition()) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`window self-check: ${failure}`);
+}
+
+/** In the detached window; does nothing outside the smoke test. */
+export async function runDetachedSelfCheck(): Promise<void> {
+  if (!(await invoke<boolean>('is_smoke_test'))) return;
+  try {
+    await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
+    await until(
+      () => getEntries()?.some((entry) => entry.label === MARK),
+      'the change never came back'
+    );
+    await callMain('smoke');
+  } catch (error) {
+    await invoke('app_failed', { message: String(error) });
+  }
+}

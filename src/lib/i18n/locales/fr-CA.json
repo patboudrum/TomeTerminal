@@ -100,5 +100,10 @@
   "key.shift": "Maj",
   "key.tab": "Tab",
   "key.pageUp": "Page préc.",
-  "key.pageDown": "Page suiv."
+  "key.pageDown": "Page suiv.",
+  "window.detach": "Détacher l’onglet dans une fenêtre",
+  "window.attach": "Rattacher à la fenêtre principale",
+  "window.attach.short": "Rattacher",
+  "window.close": "Fermer la fenêtre",
+  "rail.elsewhere": "{name} (dans une autre fenêtre)"
 }

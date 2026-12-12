@@ -5,19 +5,23 @@
   import Icon from './Icon.svelte';
   import { MODULES, type ModuleId } from './modules';
 
-  let { active }: { active: ModuleId | undefined } = $props();
+  let { active, detached }: { active: ModuleId | undefined; detached: readonly ModuleId[] } =
+    $props();
 
   const inRail = MODULES.filter((module) => module.section !== 'status');
 </script>
 
 <nav class="rail" aria-label={t('nav.modules')}>
   {#each inRail as module, index (module.id)}
+    {@const elsewhere = detached.includes(module.id)}
+    {@const name = elsewhere ? t('rail.elsewhere', { name: t(module.label) }) : t(module.label)}
     <a
       class:footer={module.section === 'footer'}
+      class:elsewhere
       href={resolve(module.path)}
-      title={`${t(module.label)} (${formatChord(moduleChord(index + 1), t)})`}
+      title={`${name} (${formatChord(moduleChord(index + 1), t)})`}
       aria-keyshortcuts={`Control+${index + 1}`}
-      aria-label={t(module.label)}
+      aria-label={name}
       aria-current={module.id === active ? 'page' : undefined}
     >
       <Icon name={module.id} />
@@ -60,5 +64,21 @@
 
   .footer {
     margin-top: auto;
+  }
+
+  /* The module is in its own window. */
+  .elsewhere {
+    position: relative;
+  }
+
+  .elsewhere::after {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: var(--accent);
   }
 </style>

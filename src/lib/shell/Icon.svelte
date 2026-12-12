@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import type { ModuleId } from './modules';
 
-  export type IconName = ModuleId | 'close' | 'search';
+  export type IconName = ModuleId | 'close' | 'search' | 'detach' | 'attach';
 
   // Hand-drawn for this project, on a 24×24 grid, stroke only.
   const PATHS: Record<IconName, string> = {
@@ -16,7 +16,9 @@
     settings: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
     trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
     close: 'M7 7l10 10 M17 7L7 17',
-    search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M16 16l4 4'
+    search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M16 16l4 4',
+    detach: 'M14 4h6v6 M20 4l-8 8 M18 14v6H4V6h6',
+    attach: 'M12 6v6h6 M12 12l8-8 M18 14v6H4V6h4'
   };
 </script>
 

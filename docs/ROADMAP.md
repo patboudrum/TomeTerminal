@@ -58,7 +58,7 @@
 - [x] 1.5 Réglages (langue, skin, taille de police, densité, animations, dossier de données) — **validée le 2026-12-12**
 - [x] 1.6 Corbeille et annulation à l'échelle de l'app — **validée le 2026-12-12**
 - [x] 1.7 Palette de commandes (Ctrl+K) et raccourcis clavier — **validée le 2026-12-12**
-- [ ] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres)
+- [~] 1.8 Multi-fenêtres : fenêtre détachable (état partagé entre fenêtres) — réalisée le 2026-12-12, en attente de validation
 
 ## Étape 2 — Dés
 

@@ -1,5 +1,6 @@
 /** The application's single undo history, with what the status bar says about it. */
 import type { MessageKey, MessageValues } from '$lib/i18n';
+import { isDetached, tellMain } from '$lib/windows/client';
 import { ActionFailed, createHistory, type Action } from './history';
 
 /** Translated when shown, so that it follows the language. */
@@ -21,6 +22,14 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const history = createHistory<Description>(100, () => version++);
 
+interface Next {
+  readonly nextUndo?: Description;
+  readonly nextRedo?: Description;
+}
+
+/** Set in a detached window, which has no history of its own. */
+let mirrored = $state.raw<Next | null>(null);
+
 function announce(next: Notice | null): void {
   clearTimeout(timer);
   notice = next;
@@ -41,8 +50,8 @@ async function run(direction: 'undo' | 'redo'): Promise<void> {
   }
 }
 
-export const undo = () => run('undo');
-export const redo = () => run('redo');
+export const undo = () => (isDetached() ? tellMain('undo') : run('undo'));
+export const redo = () => (isDetached() ? tellMain('redo') : run('redo'));
 
 export function record(action: Action<Description>): void {
   announce(null);
@@ -64,10 +73,16 @@ export function getNotice(): Notice | null {
 
 export function getNextUndo(): Description | undefined {
   void version;
-  return history.nextUndo()?.description;
+  return mirrored ? mirrored.nextUndo : history.nextUndo()?.description;
 }
 
 export function getNextRedo(): Description | undefined {
   void version;
-  return history.nextRedo()?.description;
+  return mirrored ? mirrored.nextRedo : history.nextRedo()?.description;
+}
+
+/** In a detached window: shows what the main window's history holds. */
+export function mirrorHistory(state: Next & { readonly notice: Notice | null }): void {
+  mirrored = { nextUndo: state.nextUndo, nextRedo: state.nextRedo };
+  notice = state.notice;
 }

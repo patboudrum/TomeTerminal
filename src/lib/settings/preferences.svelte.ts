@@ -3,6 +3,8 @@ import { isTauri } from '$lib/app-info';
 import { setLocale, systemLocale } from '$lib/i18n';
 import { DEFAULT_SKIN_ID, setAnimations, setDensity, setFontScale, setSkin } from '$lib/skins';
 import { tauriSettingsIO } from '$lib/storage/tauri';
+import { isDetached, tellMain } from '$lib/windows/client';
+import { packChanges } from '$lib/windows/protocol';
 import type { Preferences } from './settings';
 import { createSettingsStore, type SettingsIO } from './store';
 
@@ -50,6 +52,8 @@ export async function loadPreferences(): Promise<void> {
 export async function choose(changes: Preferences): Promise<void> {
   choices = { ...choices, ...changes };
   apply(choices);
+  // Only the main window writes the file.
+  if (isDetached()) return tellMain('choose', packChanges(changes));
   // After a failed load nothing is written: keep saying why.
   if (warning === 'loadFailed') return;
   try {
@@ -60,4 +64,11 @@ export async function choose(changes: Preferences): Promise<void> {
     console.error(error);
     warning = 'saveFailed';
   }
+}
+
+/** In a detached window: takes the choices held by the main one. */
+export function mirrorPreferences(next: Preferences, nextWarning: SettingsWarning | null): void {
+  choices = next;
+  warning = nextWarning;
+  apply(choices);
 }

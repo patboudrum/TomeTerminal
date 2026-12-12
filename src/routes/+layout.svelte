@@ -2,16 +2,20 @@
   import '$lib/styles/tokens.css';
   import '$lib/styles/base.css';
   import { onMount, tick } from 'svelte';
-  import { afterNavigate, goto } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { isTauri } from '$lib/app-info';
+  import { invoke } from '@tauri-apps/api/core';
+  import { APP_NAME, isTauri } from '$lib/app-info';
   import { findByShortcut } from '$lib/commands/command';
   import { currentCommands } from '$lib/commands/current.svelte';
   import { formatChord, KEYMAP, matches } from '$lib/commands/keymap';
   import Palette from '$lib/commands/Palette.svelte';
+  import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { reportReady } from '$lib/report-ready';
+  import { mirrorPreferences } from '$lib/settings/preferences.svelte';
+  import DetachedBar from '$lib/shell/DetachedBar.svelte';
   import Icon from '$lib/shell/Icon.svelte';
   import { getModule, HOME, moduleFromPath, type ModuleId } from '$lib/shell/modules';
   import Rail from '$lib/shell/Rail.svelte';
@@ -19,13 +23,42 @@
   import TabBar from '$lib/shell/TabBar.svelte';
   import { adjacentTab, closeTab, INITIAL_TABS, openTab } from '$lib/shell/tabs';
   import { applyAppearance } from '$lib/skins';
-  import { refreshTrash } from '$lib/trash/service.svelte';
+  import { mirrorTrash, refreshTrash } from '$lib/trash/service.svelte';
+  import { followMain, ownModule, tellMain } from '$lib/windows/client';
+  import {
+    attachModule,
+    detachModule,
+    focusWindow,
+    getDetached,
+    watchDetached
+  } from '$lib/windows/detached.svelte';
+  import { publish, serveDetachedWindows, takeSnapshot } from '$lib/windows/host';
+  import type { Snapshot } from '$lib/windows/protocol';
+  import { runDetachedSelfCheck } from '$lib/windows/self-check';
 
   let { children } = $props();
 
   let tabs = $state.raw(INITIAL_TABS);
   let shell: HTMLElement;
   const active = $derived(moduleFromPath(page.url.pathname)?.id);
+
+  const multiWindow = isTauri();
+  const windowTitle = (id: ModuleId) => `${t(getModule(id).label)} — ${APP_NAME}`;
+
+  // A module lives in one window: going to it leads there.
+  beforeNavigate((navigation) => {
+    if (navigation.type === 'leave' || !navigation.to) return;
+    const target = moduleFromPath(navigation.to.url.pathname)?.id;
+    if (!target) return;
+    if (ownModule) {
+      if (target === ownModule) return;
+      navigation.cancel();
+      void tellMain('open', target);
+    } else if (getDetached().includes(target)) {
+      navigation.cancel();
+      void focusWindow(target);
+    }
+  });
 
   // The URL is the source of truth: navigating to a module opens its tab.
   afterNavigate(() => {
@@ -38,6 +71,16 @@
 
   // Re-runs whenever the skin or the density changes.
   $effect(() => applyAppearance(document.documentElement));
+
+  async function detach(id: ModuleId) {
+    try {
+      await detachModule(id, windowTitle(id));
+    } catch (error) {
+      console.error(error);
+      return;
+    }
+    await close(id);
+  }
 
   async function close(id: ModuleId) {
     const next = closeTab(tabs, id, active ?? HOME);
@@ -52,11 +95,23 @@
 
   const openModule = (id: ModuleId) => void goto(resolve(getModule(id).path));
 
+  const attachOwn = () => ownModule && void tellMain('attach', ownModule);
+
+  const windows = multiWindow
+    ? {
+        detached: ownModule !== undefined,
+        detach: (id: ModuleId) => void detach(id),
+        attach: attachOwn,
+        close: () => ownModule && void attachModule(ownModule)
+      }
+    : undefined;
+
   // What the palette lists and the shortcuts run: rebuilt when the state they depend on changes.
   const commands = $derived(
     currentCommands({
-      tabs,
+      tabs: ownModule ? [] : tabs,
       active,
+      windows,
       openModule,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
@@ -76,32 +131,84 @@
     command.run();
   }
 
-  onMount(() => {
+  // The title of a detached window follows the language.
+  $effect(() => {
+    if (ownModule) void invoke('set_window_title', { title: windowTitle(ownModule) });
+  });
+
+  // Keeps the detached windows in step with the shared state.
+  $effect(() => {
+    if (ownModule) return;
+    const snapshot = takeSnapshot();
+    if (getDetached().length > 0) void publish(snapshot);
+  });
+
+  function mirror(snapshot: Snapshot) {
+    mirrorPreferences(snapshot.choices, snapshot.warning);
+    mirrorHistory(snapshot);
+    mirrorTrash(snapshot.trash, snapshot.trashFailed);
+  }
+
+  async function startDetached() {
+    await followMain(mirror);
+    await runDetachedSelfCheck();
+  }
+
+  async function startMain() {
     // For the count in the status bar.
     void refreshTrash();
+    if (!isTauri()) return;
+    await serveDetachedWindows(openModule);
+    await watchDetached();
     // Used by the CI smoke test.
-    if (isTauri()) void reportReady();
+    await reportReady();
+  }
+
+  onMount(() => {
+    void (ownModule ? startDetached() : startMain());
   });
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="shell" bind:this={shell}>
-  <div class="rail-area"><Rail {active} /></div>
-  <div class="tabs-area">
-    <TabBar {tabs} {active} onclose={close} />
-    <button
-      type="button"
-      class="palette-button"
-      title={t('palette.label')}
-      aria-label={t('palette.open')}
-      aria-keyshortcuts="Control+K"
-      onclick={() => (paletteOpen = true)}
-    >
-      <Icon name="search" size={16} />
-      <kbd>{formatChord(KEYMAP.palette[0]!, t)}</kbd>
-    </button>
-  </div>
+{#snippet paletteButton()}
+  <button
+    type="button"
+    class="bar-button palette-button"
+    title={t('palette.label')}
+    aria-label={t('palette.open')}
+    aria-keyshortcuts="Control+K"
+    onclick={() => (paletteOpen = true)}
+  >
+    <Icon name="search" size={16} />
+    <kbd>{formatChord(KEYMAP.palette[0]!, t)}</kbd>
+  </button>
+{/snippet}
+
+<div class="shell" class:detached={ownModule} bind:this={shell}>
+  {#if ownModule}
+    <div class="tabs-area">
+      <DetachedBar module={ownModule} onattach={attachOwn} />
+      {@render paletteButton()}
+    </div>
+  {:else}
+    <div class="rail-area"><Rail {active} detached={getDetached()} /></div>
+    <div class="tabs-area">
+      <TabBar {tabs} {active} onclose={close} />
+      {#if multiWindow && active && active !== HOME}
+        <button
+          type="button"
+          class="bar-button detach-button"
+          title={t('window.detach')}
+          aria-label={t('window.detach')}
+          onclick={() => active && detach(active)}
+        >
+          <Icon name="detach" size={16} />
+        </button>
+      {/if}
+      {@render paletteButton()}
+    </div>
+  {/if}
   <main>{@render children()}</main>
   <div class="status-area"><StatusBar /></div>
 </div>
@@ -119,16 +226,26 @@
     height: 100vh;
   }
 
+  .shell.detached {
+    grid-template:
+      'tabs' var(--bar-height)
+      'main' minmax(0, 1fr)
+      'status' var(--status-height)
+      / minmax(0, 1fr);
+  }
+
   .rail-area {
     grid-area: rail;
   }
 
   .tabs-area {
     grid-area: tabs;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
   }
 
-  .palette-button {
+  .bar-button {
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -142,7 +259,7 @@
     cursor: pointer;
   }
 
-  .palette-button:hover {
+  .bar-button:hover {
     color: var(--fg);
   }
 

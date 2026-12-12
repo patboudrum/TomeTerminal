@@ -16,7 +16,7 @@ import type { Command } from './command';
 
 type ShellActions = Pick<
   CommandContext,
-  'tabs' | 'active' | 'openModule' | 'closeTab' | 'cycleTab'
+  'tabs' | 'active' | 'windows' | 'openModule' | 'closeTab' | 'cycleTab'
 >;
 
 /** Call from a `$derived`: every piece of state read here is reactive. */

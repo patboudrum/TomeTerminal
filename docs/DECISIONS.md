@@ -125,3 +125,16 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Conséquences** : raccourcis non personnalisables pour l'instant ; Ctrl+1 à 8 suivent l'ordre du rail et changent
   donc si le rail change.
 
+## ADR-017 — Fenêtres détachées : un seul détenteur de l'état
+- **Contexte** : la corbeille, l'annulation et les réglages valent pour toute l'app ; chaque fenêtre est une webview
+  séparée, et les actions annulables sont des fonctions qui ne se transmettent pas.
+- **Décision** : une fenêtre détachée montre **un module** (`detached-<module>`). La fenêtre principale détient l'état
+  partagé et écrit seule : les autres lui envoient des demandes (`app:request`) et reflètent ce qu'elle publie
+  (`app:state`). Un module vit dans une seule fenêtre : y naviguer mène à sa fenêtre.
+- Les fenêtres sont créées et fermées par des commandes Rust ; la webview ne reçoit que `core:default`.
+- Fermer la fenêtre principale quitte l'application.
+- **Écarté** : un historique par fenêtre (l'annulation ne serait plus commune) ; la réplication de l'état entre fenêtres
+  (conflits d'écriture, actions à sérialiser).
+- **Conséquences** : toute écriture d'un futur module passe par une opération de `protocol.ts` ; pas de disposition
+  restaurée au démarrage.
+

@@ -1,10 +1,11 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.7 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 1.8)_
 
 ## Où on en est
 - Étape 0 terminée ; **phases 1.1 à 1.7 validées** (2026-12-12), fusionnées dans `main` et poussées.
-- Phase en cours : **1.8 fenêtre détachable**, branche `feat/1-8-windows`.
+- **Phase 1.8 (fenêtre détachable) réalisée, en attente de validation**, branche `feat/1-8-windows` (commit local, ni
+  fusionnée ni poussée). C'est la dernière phase de l'étape 1.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -17,13 +18,21 @@ _Dernière mise à jour : 2026-12-12 (phase 1.7 validée)_
   la barre d'état. **Aucun module n'a encore de contenu supprimable** ; `pnpm tauri dev` offre un élément d'essai.
 - Palette Ctrl+K et raccourcis (ADR-016) : `src/lib/commands/`, liste des raccourcis dans Réglages, bouton à droite des
   onglets. Tout nouveau module y déclare ses commandes (`app-commands.ts`).
+- Fenêtres détachées (ADR-017) : `src-tauri/src/windows.rs`, `src/lib/windows/`. **La fenêtre principale détient l'état
+  partagé et écrit seule** ; tout nouveau module qui écrit doit passer par elle.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 1.8, **vraie application** : le smoke test ouvre une fenêtre détachée, y fait un changement qui passe par la fenêtre
+  principale et revient, puis la ferme. Essais temporaires : il échoue sans la permission de la fenêtre détachée ;
+  fermer la fenêtre principale quitte l'application (et elle reste ouverte sans le gestionnaire).
+- 1.8, deux WebKitGTK hors écran reliés par un faux pont : détacher, rattacher (bouton, palette), fermer (Ctrl+W),
+  rail et Ctrl+3, corbeille et annulation communes, thème, taille du texte, langue et titres ; 2 skins, 420×360 à 150 %.
+- CI verte sous Linux et Windows pour `main` à `e446959` (phases 1.1 à 1.7).
 - 1.7 : WebKitGTK hors écran (900×600), **vraies frappes GTK** : ouverture, flèches, Entrée, Échap (focus rendu),
   recherche sans accents, Ctrl+1 à 8, Ctrl+, , onglets (suivant, précédent, fermer), taille du texte, raccourcis
   inactifs palette ouverte ; 2 skins, FR/EN, 150 %. Le pilote a révélé que Ctrl+Maj+Tab ne marchait pas (corrigé).
 - CI verte sous Linux et Windows pour `main` à `15ad754` (phases 1.1 à 1.6).
-- `pnpm verify` vert (158 tests TS, 18 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- `pnpm verify` vert (171 tests TS, 20 tests Rust) ; `tauri build --debug` + `--smoke-test` : OK.
 - Le smoke test crée aussi la bibliothèque et fait un aller-retour par la corbeille.
 - Écran Corbeille dans un WebKitGTK **hors écran** (900×600), SQL réellement exécuté, **vraies frappes GTK** : Ctrl+Z,
   Ctrl+Maj+Z, Ctrl+Y, Entrée sur la confirmation, champ de saisie non intercepté ; bouton d'essai absent en production.
@@ -36,7 +45,11 @@ _Dernière mise à jour : 2026-12-12 (phase 1.7 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
-- **Les phases 1.5 à 1.7 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
+- **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
+- 1.8 : **aucune manipulation à la main des vraies fenêtres**. Sous Wayland, la mise au premier plan d'une fenêtre
+  existante peut être refusée par le gestionnaire : à essayer. La CI Windows ne l'a pas encore exécutée.
+- 1.8 : les fenêtres détachées ne sont pas rouvertes au démarrage, ni leur taille et position conservées.
+- 1.8 : à la taille minimale et à 150 %, le message de la barre d'état est tronqué.
 - 1.7 : aucune frappe dans la vraie fenêtre (pilote hors écran seulement) ; AltGr n'est couvert que par Vitest.
 - 1.7 : les raccourcis ne sont pas personnalisables ; après une navigation, le focus revient à la page.
 - 1.7 : à 150 % en mode table, la barre de défilement du rail se dessine par-dessus la palette (WebKitGTK hors écran).
@@ -61,7 +74,7 @@ _Dernière mise à jour : 2026-12-12 (phase 1.7 validée)_
 ## Dette / idées (ne pas traiter hors phase)
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
-- 1.8 : deux fenêtres qui migrent la même base en même temps (la seconde échouerait).
+- Étapes 6 et 7 : une fenêtre détachée pourra lire la base directement, mais les migrations restent à la principale.
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).
 - Onglets identifiés par module ; prévoir des onglets « document » (une fiche, une scène) aux étapes 6 et 7.
 - Réévaluer SvelteKit 3 / TypeScript 7.1 quand ils seront stables (ADR-002).

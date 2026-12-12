@@ -1,0 +1,79 @@
+/** The side of the main window: does what detached windows ask, and publishes the shared state. */
+import { emit } from '@tauri-apps/api/event';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
+import { choose, getChoices, getSettingsWarning } from '$lib/settings/preferences.svelte';
+import type { ModuleId } from '$lib/shell/modules';
+import {
+  deleteToTrash,
+  emptyTrash,
+  getEntries,
+  hasFailed,
+  onDataFolderChanged,
+  purgeFromTrash,
+  refreshTrash,
+  restoreFromTrash
+} from '$lib/trash/service.svelte';
+import { attachModule, focusWindow, getDetached } from './detached.svelte';
+import {
+  REPLY_EVENT,
+  REQUEST_EVENT,
+  STATE_EVENT,
+  unpackChanges,
+  type Operations,
+  type Snapshot
+} from './protocol';
+import { createResponder, type Request } from './remote';
+
+/** Reactive: read in an effect, it re-runs at each change of the shared state. */
+export function takeSnapshot(): Snapshot {
+  return {
+    choices: getChoices(),
+    warning: getSettingsWarning(),
+    nextUndo: getNextUndo(),
+    nextRedo: getNextRedo(),
+    notice: getNotice(),
+    trash: getEntries(),
+    trashFailed: hasFailed()
+  };
+}
+
+export function publish(snapshot: Snapshot): Promise<void> {
+  return emit(STATE_EVENT, snapshot).catch((error: unknown) => console.error(error));
+}
+
+let smokeCall = () => {};
+
+/** For the smoke test: resolves when a detached window reports. */
+export const smokeCallReceived = () => new Promise<void>((resolve) => (smokeCall = resolve));
+
+export async function serveDetachedWindows(openModule: (id: ModuleId) => void): Promise<void> {
+  async function open(id: ModuleId) {
+    if (getDetached().includes(id)) return focusWindow(id);
+    openModule(id);
+    await focusWindow();
+  }
+
+  const handlers: { [K in keyof Operations]: (arg: Operations[K]) => unknown } = {
+    hello: () => publish(takeSnapshot()),
+    open,
+    attach: async (id) => {
+      await attachModule(id);
+      await open(id);
+    },
+    choose: (changes) => choose(unpackChanges(changes)),
+    undo,
+    redo,
+    'trash.delete': deleteToTrash,
+    'trash.restore': restoreFromTrash,
+    'trash.purge': purgeFromTrash,
+    'trash.empty': emptyTrash,
+    'trash.refresh': refreshTrash,
+    dataFolderChanged: onDataFolderChanged,
+    smoke: () => smokeCall()
+  };
+
+  const own = getCurrentWebviewWindow();
+  const respond = createResponder(handlers, (to, reply) => own.emitTo(to, REPLY_EVENT, reply));
+  await own.listen<Request>(REQUEST_EVENT, (event) => void respond(event.payload));
+}

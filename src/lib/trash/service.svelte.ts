@@ -2,6 +2,7 @@
 import { isTauri } from '$lib/app-info';
 import { clearHistory, forget, record, type Description } from '$lib/history/undo.svelte';
 import { closeLibrary, openLibrary } from '$lib/storage/library';
+import { isDetached, tellMain } from '$lib/windows/client';
 import { KIND_LABELS, KINDS } from './kinds';
 import { createTrash, type Deletion, type TrashEntry } from './trash';
 
@@ -22,6 +23,7 @@ export function hasFailed(): boolean {
 
 export async function refreshTrash(): Promise<void> {
   if (!isTauri()) return;
+  if (isDetached()) return tellMain('trash.refresh');
   try {
     entries = await trash.list();
   } catch (error) {
@@ -54,6 +56,7 @@ const then = (operation: () => Promise<unknown>) => async () => {
 
 /** The way for modules to delete something: to the trash, and undoable. */
 export function deleteToTrash(deletion: Deletion): Promise<void> {
+  if (isDetached()) return tellMain('trash.delete', deletion);
   return attempt(async () => {
     const id = await trash.move(deletion);
     record({
@@ -66,6 +69,7 @@ export function deleteToTrash(deletion: Deletion): Promise<void> {
 }
 
 export function restoreFromTrash(id: string): Promise<void> {
+  if (isDetached()) return tellMain('trash.restore', id);
   return attempt(async () => {
     const entry = await trash.restore(id);
     record({
@@ -78,6 +82,7 @@ export function restoreFromTrash(id: string): Promise<void> {
 }
 
 export function purgeFromTrash(id: string): Promise<void> {
+  if (isDetached()) return tellMain('trash.purge', id);
   return attempt(async () => {
     await trash.purge(id);
     forget(id);
@@ -85,6 +90,7 @@ export function purgeFromTrash(id: string): Promise<void> {
 }
 
 export function emptyTrash(): Promise<void> {
+  if (isDetached()) return tellMain('trash.empty');
   return attempt(async () => {
     const ids = entries?.map((entry) => entry.id) ?? [];
     await trash.empty();
@@ -94,6 +100,7 @@ export function emptyTrash(): Promise<void> {
 
 /** What was open belongs to the previous data folder. */
 export async function onDataFolderChanged(): Promise<void> {
+  if (isDetached()) return tellMain('dataFolderChanged');
   closeLibrary();
   clearHistory();
   await refreshTrash();
@@ -101,4 +108,10 @@ export async function onDataFolderChanged(): Promise<void> {
 
 export function getKindLabel(kind: string) {
   return KIND_LABELS[kind];
+}
+
+/** In a detached window: shows the trash read by the main one. */
+export function mirrorTrash(next: readonly TrashEntry[] | null, nextFailed: boolean): void {
+  entries = next;
+  failed = nextFailed;
 }

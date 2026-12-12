@@ -100,5 +100,10 @@
   "key.shift": "Shift",
   "key.tab": "Tab",
   "key.pageUp": "Page Up",
-  "key.pageDown": "Page Down"
+  "key.pageDown": "Page Down",
+  "window.detach": "Detach tab into a window",
+  "window.attach": "Reattach to the main window",
+  "window.attach.short": "Reattach",
+  "window.close": "Close window",
+  "rail.elsewhere": "{name} (in another window)"
 }

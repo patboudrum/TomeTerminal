@@ -11,6 +11,7 @@ mod settings;
 mod smoke;
 #[cfg(test)]
 mod test_support;
+mod windows;
 
 use std::path::PathBuf;
 
@@ -32,6 +33,7 @@ pub fn run() {
     let smoke = smoke::requested();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .on_window_event(windows::on_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::settings_load,
             commands::settings_save,
@@ -40,6 +42,11 @@ pub fn run() {
             commands::db_backup,
             data_folder::data_folder,
             data_folder::choose_data_folder,
+            windows::detach_module,
+            windows::focus_module,
+            windows::close_module,
+            windows::detached_modules,
+            windows::set_window_title,
             smoke::is_smoke_test,
             smoke::app_ready,
             smoke::app_failed
