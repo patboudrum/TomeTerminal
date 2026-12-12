@@ -1,6 +1,7 @@
 /** The side of the main window: does what detached windows ask, and publishes the shared state. */
 import { emit } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { getLastRoll, showRoll } from '$lib/dice/ui/roller.svelte';
 import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
 import { choose, getChoices, getSettingsWarning } from '$lib/settings/preferences.svelte';
 import type { ModuleId } from '$lib/shell/modules';
@@ -34,7 +35,8 @@ export function takeSnapshot(): Snapshot {
     nextRedo: getNextRedo(),
     notice: getNotice(),
     trash: getEntries(),
-    trashFailed: hasFailed()
+    trashFailed: hasFailed(),
+    roll: getLastRoll()
   };
 }
 
@@ -70,6 +72,7 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'trash.empty': emptyTrash,
     'trash.refresh': refreshTrash,
     dataFolderChanged: onDataFolderChanged,
+    'dice.roll': showRoll,
     smoke: () => smokeCall()
   };
 

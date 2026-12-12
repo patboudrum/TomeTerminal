@@ -164,3 +164,12 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Couverture** : `@vitest/coverage-v8` (MIT, équipe Vitest, développement seulement, rien dans l'application livrée ;
   alternative écartée : couverture native de Node, mal reliée aux sources transformées par Vite). `pnpm test` exige
   100 % sur `src/lib/dice/` seulement.
+
+## ADR-019 — Interface de jet : dernier jet partagé, jet tapé dans la palette
+- **Décision** : le dernier jet (saisie + résultat) fait partie de l'état partagé de l'ADR-017. La fenêtre qui lance tire
+  elle-même les dés, puis le transmet à la fenêtre principale (`dice.roll`), qui le republie. Il suit ainsi un module
+  détaché ou rattaché. Il n'est pas écrit sur disque (historique : 2.3).
+- **Palette** : une saisie qui est une notation valide ajoute en tête « Lancer … » (maquette B) ; le résultat s'affiche
+  dans le module Dés, ouvert au besoin.
+- **Lecture sans la couleur** : écarté, relancé, explosion et réussite diffèrent par le trait, le barré ou le fond, avec
+  une légende et un texte pour les lecteurs d'écran.

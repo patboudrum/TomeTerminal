@@ -3,6 +3,7 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
 import { callMain } from './client';
 import { detachModule, getDetached } from './detached.svelte';
@@ -15,6 +16,9 @@ export async function runWindowSelfCheck(): Promise<void> {
   const arrived = smokeCallReceived();
   await detachModule('trash', 'smoke test');
   await arrived;
+  if (getLastRoll()?.result.notation !== '2d6') {
+    throw new Error('window self-check: the roll of the detached window did not arrive');
+  }
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -32,6 +36,9 @@ async function until(condition: () => boolean | undefined, failure: string): Pro
 export async function runDetachedSelfCheck(): Promise<void> {
   if (!(await invoke<boolean>('is_smoke_test'))) return;
   try {
+    // Sent before the report below, so the main window has it by then.
+    const rejected = roll('2d6');
+    if (rejected) throw rejected;
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

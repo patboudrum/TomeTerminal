@@ -1,11 +1,12 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.1 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 2.2 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- En cours : **2.2 interface de jet**.
+- **Phase 2.2 (interface de jet) codée, à valider**, sur la branche `feat/2-2-roll-ui` (ni fusionnée ni poussée).
+- Prochaine phase : **2.3 historique**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -22,10 +23,17 @@ _Dernière mise à jour : 2026-12-12 (phase 2.1 validée)_
   partagé et écrit seule** ; tout nouveau module qui écrit doit passer par elle.
 
 ## Fait (étape 2)
-- 2.1 : moteur de dés (ADR-018), `src/lib/dice/` (`parseDice`, `rollDice`, `formatDice`). **Pas encore relié à l'application**
-  (aucune interface, aucune chaîne traduite : les codes d'erreur le seront en 2.2).
+- 2.1 : moteur de dés (ADR-018), `src/lib/dice/` (`parseDice`, `rollDice`, `formatDice`).
+- 2.2 : écran Dés (ADR-019), `src/lib/dice/ui/` et `src/routes/dice/` : saisie, dés rapides, total, détail de chaque dé,
+  erreurs FR/EN, jet tapé dans Ctrl+K, dernier jet partagé entre fenêtres. Code d'erreur ajouté au moteur : `incomplete`.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
+- 2.2, **vraie application** : le smoke test lance un jet dans la fenêtre détachée et vérifie que la principale le
+  reçoit (essai temporaire : il échoue si ce n'est pas le cas).
+- 2.2, WebKitGTK dans un compositeur virtuel (`kwin_wayland --virtual`, fenêtre réellement active), faux pont Tauri,
+  **vraies frappes GTK** : arrivée par Ctrl+3, jets répétés à l'Entrée, erreur et place du curseur, dés rapides, palette,
+  détacher / rattacher, 2 skins, FR/EN, mode table à 150 %, 420×360 ; 1000d6! affiché sans délai sensible.
+- 2.2 : `pnpm verify` vert (318 tests TS, 20 tests Rust).
 - 2.1 : `pnpm verify` vert (291 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` (instructions, branches,
   fonctions, lignes). Le moteur n'a tourné **que sous Node** : ni dans WebKitGTK ni dans WebView2.
 - 1.8, **vraie application** : le smoke test ouvre une fenêtre détachée, y fait un changement qui passe par la fenêtre
@@ -52,6 +60,11 @@ _Dernière mise à jour : 2026-12-12 (phase 2.1 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 2.2 : **aucune manipulation à la main** (souris, clavier physique), aucun lecteur d'écran, rien sous Windows / WebView2.
+- 2.2 : à 420×360 et 150 %, seuls le champ et « Lancer » sont visibles sans défiler ; en mode table à 150 % (900×600),
+  les dés rapides dépassent sous le total.
+- 2.2 : le dernier jet est perdu à la fermeture de l'application (historique : 2.3) ; rien ne bouge si un nouveau jet
+  donne le même résultat (animation : 2.5).
 - **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
 - 1.8 : **aucune manipulation à la main des vraies fenêtres**. Sous Wayland, la mise au premier plan d'une fenêtre
   existante peut être refusée par le gestionnaire : à essayer.
@@ -65,6 +78,8 @@ _Dernière mise à jour : 2026-12-12 (phase 2.1 validée)_
 - Après restauration ou suppression définitive d'une ligne, le focus retombe sur la page.
 - Phases 1.x sous Windows : avertissements de réglages (illisible, non enregistré) et `dataDir` non essayés dans l'app.
 - Animations : le réglage existe, mais l'application n'a encore aucune animation à couper (dés : 2.5).
+- Essais d'écran : un WebKitGTK **hors écran** n'a jamais le focus (`document.hasFocus()` faux) et fausse la sélection de
+  texte ; préférer le compositeur virtuel.
 - À 150 % en mode table sur une fenêtre 900×600, le bas du rail d'icônes ne s'atteint qu'en le faisant défiler.
 - La sauvegarde avant migration n'a jamais servi en vrai (une seule migration) ; elle est testée en Rust et en TS.
 - Les onglets ouverts ne sont pas conservés au redémarrage.

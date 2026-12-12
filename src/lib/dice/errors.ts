@@ -2,6 +2,7 @@ export type DiceErrorCode =
   | 'empty'
   | 'tooLong'
   | 'unexpected'
+  | 'incomplete'
   | 'missingNumber'
   | 'noDice'
   | 'tooManyTerms'

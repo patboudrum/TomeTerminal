@@ -7,10 +7,12 @@
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
   import { APP_NAME, isTauri } from '$lib/app-info';
+  import { rollCommand } from '$lib/commands/app-commands';
   import { findByShortcut } from '$lib/commands/command';
   import { currentCommands } from '$lib/commands/current.svelte';
   import { formatChord, KEYMAP, matches } from '$lib/commands/keymap';
   import Palette from '$lib/commands/Palette.svelte';
+  import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { reportReady } from '$lib/report-ready';
@@ -118,6 +120,13 @@
     })
   );
 
+  // A notation typed in the palette is rolled from anywhere, and shown in its module.
+  const suggest = (query: string) =>
+    rollCommand(query, t, (notation) => {
+      roll(notation);
+      openModule('dice');
+    });
+
   function onkeydown(event: KeyboardEvent) {
     if (KEYMAP.palette.some((chord) => matches(chord, event))) {
       event.preventDefault();
@@ -147,6 +156,7 @@
     mirrorPreferences(snapshot.choices, snapshot.warning);
     mirrorHistory(snapshot);
     mirrorTrash(snapshot.trash, snapshot.trashFailed);
+    showRoll(snapshot.roll);
   }
 
   async function startDetached() {
@@ -213,7 +223,7 @@
   <div class="status-area"><StatusBar /></div>
 </div>
 
-<Palette bind:open={paletteOpen} {commands} />
+<Palette bind:open={paletteOpen} {commands} {suggest} />
 
 <style>
   .shell {

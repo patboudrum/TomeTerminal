@@ -2,6 +2,7 @@
  * What windows say to each other. The main window holds the shared state and does all the
  * writing: detached windows ask it to act, and mirror what it publishes.
  */
+import type { Roll } from '$lib/dice/ui/roller.svelte';
 import type { Description, Notice } from '$lib/history/undo.svelte';
 import type { SettingsWarning } from '$lib/settings/preferences.svelte';
 import type { Preferences } from '$lib/settings/settings';
@@ -28,6 +29,7 @@ export interface Operations {
   'trash.empty': undefined;
   'trash.refresh': undefined;
   dataFolderChanged: undefined;
+  'dice.roll': Roll;
   smoke: undefined;
 }
 
@@ -39,6 +41,7 @@ export interface Snapshot {
   readonly notice: Notice | null;
   readonly trash: readonly TrashEntry[] | null;
   readonly trashFailed: boolean;
+  readonly roll: Roll | null;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

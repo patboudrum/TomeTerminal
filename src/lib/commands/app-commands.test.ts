@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setLocale, t } from '$lib/i18n';
-import { buildCommands, type CommandContext } from './app-commands';
+import { buildCommands, rollCommand, type CommandContext } from './app-commands';
 import { findByShortcut } from './command';
 
 function context(extra: Partial<CommandContext> = {}): CommandContext {
@@ -124,5 +124,20 @@ describe('window commands', () => {
     const ctrlW = { ...digit(0), key: 'w', code: 'KeyW' };
     findByShortcut(buildCommands(c), ctrlW, null)?.run();
     expect(actions.close).toHaveBeenCalled();
+  });
+});
+
+describe('typed roll', () => {
+  it('offers to roll a valid notation, as typed', () => {
+    setLocale('fr-CA');
+    const roll = vi.fn();
+    const command = rollCommand('d20adv', t, roll);
+    expect(command?.title).toBe('Lancer 2d20kh1');
+    command?.run();
+    expect(roll).toHaveBeenCalledWith('d20adv');
+  });
+
+  it.each(['', 'thème', '2', 'd', '2d6+'])('offers nothing for %j', (query) => {
+    expect(rollCommand(query, t, vi.fn())).toBeUndefined();
   });
 });

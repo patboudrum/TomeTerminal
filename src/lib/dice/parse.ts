@@ -34,6 +34,11 @@ function createCursor(input: string) {
       skipSpaces();
       return index;
     },
+    /** True when only spaces remain. */
+    atEnd(): boolean {
+      skipSpaces();
+      return index === input.length;
+    },
     /** Consumes the pattern if it comes next; returns it in lower case. */
     eat(pattern: RegExp): string | undefined {
       skipSpaces();
@@ -164,7 +169,7 @@ function readTerm(cursor: Cursor, sign: Sign): Term {
   const at = cursor.position();
   const value = readNumber(cursor);
   if (cursor.eat(DIE)) return readDice(cursor, sign, value, at);
-  if (value === undefined) throw new DiceError('unexpected', at);
+  if (value === undefined) throw new DiceError(cursor.atEnd() ? 'incomplete' : 'unexpected', at);
   if (value > LIMITS.constant) throw new DiceError('numberTooLarge', at);
   return { kind: 'constant', sign, value };
 }
@@ -197,7 +202,7 @@ export function parseDice(input: string): DiceExpression {
       pool = counts;
     }
 
-    if (cursor.position() === input.length) break;
+    if (cursor.atEnd()) break;
     const operator = cursor.eat(SIGN);
     if (!operator) throw new DiceError('unexpected', cursor.position());
     sign = operator === '-' ? -1 : 1;

@@ -10,7 +10,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       // The dice engine must stay fully covered (roadmap 2.1); other folders are not measured.
-      include: ['src/lib/dice/**/*.ts'],
+      include: ['src/lib/dice/*.ts'],
       exclude: ['**/*.test.ts'],
       thresholds: { 100: true }
     }

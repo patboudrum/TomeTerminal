@@ -6,14 +6,26 @@
   import { formatChord } from './keymap';
   import { searchCommands } from './search';
 
-  let { open = $bindable(false), commands }: { open?: boolean; commands: readonly Command[] } =
-    $props();
+  let {
+    open = $bindable(false),
+    commands,
+    suggest
+  }: {
+    open?: boolean;
+    commands: readonly Command[];
+    /** A command made from the query itself, listed first. */
+    suggest?: (query: string) => Command | undefined;
+  } = $props();
 
   let dialog: HTMLDialogElement;
   let query = $state('');
   let selected = $state(0);
 
-  const results = $derived(searchCommands(commands, query));
+  const results = $derived.by(() => {
+    const found = searchCommands(commands, query);
+    const made = suggest?.(query);
+    return made ? [made, ...found] : found;
+  });
   const current = $derived(Math.min(selected, results.length - 1));
 
   $effect(() => {

@@ -1,4 +1,6 @@
 /** The commands of the application, built from its current state. Pure, hence testable. */
+import { formatDice } from '$lib/dice/format';
+import { parseDice } from '$lib/dice/parse';
 import type { MessageKey, MessageValues } from '$lib/i18n';
 import { HOME, MODULES, type ModuleId } from '$lib/shell/modules';
 import type { Tabs } from '$lib/shell/tabs';
@@ -188,6 +190,26 @@ function display(c: CommandContext): Command[] {
       run: () => c.choose({ animations: !c.animations })
     }
   ];
+}
+
+/** Offers to roll the query when it is a valid dice notation. */
+export function rollCommand(
+  query: string,
+  t: CommandContext['t'],
+  roll: (notation: string) => void
+): Command | undefined {
+  let notation: string;
+  try {
+    notation = formatDice(parseDice(query));
+  } catch {
+    return undefined;
+  }
+  return {
+    id: 'dice:typed',
+    group: 'dice',
+    title: t('command.roll', { notation }),
+    run: () => roll(query)
+  };
 }
 
 export function buildCommands(context: CommandContext): Command[] {
