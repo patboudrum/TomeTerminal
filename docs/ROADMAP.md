@@ -63,7 +63,7 @@
 ## Étape 2 — Dés
 
 - [x] 2.1 Parseur et moteur (CSPRNG) : `XdY±Z`, groupes, `kh/kl`, explosifs, avantage, réserves et succès, `dF`, `d66`, `d100`, relances — **100 % testé** — **validée le 2026-12-12**
-- [~] 2.2 Interface de jet (codée, à valider)
+- [x] 2.2 Interface de jet — **validée le 2026-12-12**
 - [ ] 2.3 Historique (horodatage, détail des dés, contexte campagne/scène)
 - [ ] 2.4 Macros, préréglages, favoris
 - [ ] 2.5 Animation sobre, désactivable (`prefers-reduced-motion`)
@@ -165,3 +165,4 @@
 | 2026-12-12 | 1.7 | **Validée** ; fusion dans `main` et push de `main` autorisés |
 | 2026-12-12 | 1.8 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 1 terminée |
 | 2026-12-12 | 2.1 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
+| 2026-12-12 | 2.2 | **Validée** ; fusion locale dans `main` autorisée (sans push) |

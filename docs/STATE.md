@@ -1,12 +1,12 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 2.2 à valider)_
+_Dernière mise à jour : 2026-12-12 (phase 2.2 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
 - **Phase 2.1 (moteur de dés) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
-- **Phase 2.2 (interface de jet) codée, à valider**, sur la branche `feat/2-2-roll-ui` (ni fusionnée ni poussée).
-- Prochaine phase : **2.3 historique**, à commencer au « go ».
+- **Phase 2.2 (interface de jet) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
+- En cours : **2.3 historique**.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
