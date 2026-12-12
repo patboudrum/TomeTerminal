@@ -26,7 +26,8 @@ _Dernière mise à jour : 2026-12-12 (étape 1 validée)_
   fermer la fenêtre principale quitte l'application (et elle reste ouverte sans le gestionnaire).
 - 1.8, deux WebKitGTK hors écran reliés par un faux pont : détacher, rattacher (bouton, palette), fermer (Ctrl+W),
   rail et Ctrl+3, corbeille et annulation communes, thème, taille du texte, langue et titres ; 2 skins, 420×360 à 150 %.
-- CI verte sous Linux et Windows pour `main` à `e446959` (phases 1.1 à 1.7).
+- CI verte sous Linux et Windows pour `main` à `bd3e9d1` (étape 1 complète) : le smoke test y ouvre aussi la fenêtre
+  détachée.
 - 1.7 : WebKitGTK hors écran (900×600), **vraies frappes GTK** : ouverture, flèches, Entrée, Échap (focus rendu),
   recherche sans accents, Ctrl+1 à 8, Ctrl+, , onglets (suivant, précédent, fermer), taille du texte, raccourcis
   inactifs palette ouverte ; 2 skins, FR/EN, 150 %. Le pilote a révélé que Ctrl+Maj+Tab ne marchait pas (corrigé).
@@ -46,7 +47,7 @@ _Dernière mise à jour : 2026-12-12 (étape 1 validée)_
 ## Pas testé / limites
 - **Les phases 1.5 à 1.8 n'ont pas été essayées à la main sous Windows** (aucun essai consigné).
 - 1.8 : **aucune manipulation à la main des vraies fenêtres**. Sous Wayland, la mise au premier plan d'une fenêtre
-  existante peut être refusée par le gestionnaire : à essayer. La CI Windows ne l'a pas encore exécutée.
+  existante peut être refusée par le gestionnaire : à essayer.
 - 1.8 : les fenêtres détachées ne sont pas rouvertes au démarrage, ni leur taille et position conservées.
 - 1.8 : à la taille minimale et à 150 %, le message de la barre d'état est tronqué.
 - 1.7 : aucune frappe dans la vraie fenêtre (pilote hors écran seulement) ; AltGr n'est couvert que par Vitest.
