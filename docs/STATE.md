@@ -14,11 +14,11 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
 - **Phase 3.3 (renvois et lancers multiples) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 3 terminée** : **phase 3.4 (import / export) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
-- **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main`, non poussée.
-- **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`,
-  non poussée.
+- **Phase 4.1 (moteur d'oracle Oui/Non) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 4.2 (écran d'oracle et mots d'inspiration) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main` et poussée.
+- **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`
+  et poussée.
 - Prochaine phase : **5.1** (campagnes et scénarios), à commencer au « go ».
 
 ## Fait (étape 1)
@@ -126,6 +126,10 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
   pas encore.
 
 ## Vérifié (CI, 2026-12-12)
+- `main` à `ee22d5b` (étape 4 complète) : verte sous Linux et Windows (run 49029547019). Sous les deux, le smoke test
+  consulte l'oracle depuis la fenêtre détachée, ajoute un fil, enregistre un pack et génère avec, puis supprime et
+  rétablit : les migrations 5 à 7 et ces moteurs tournent donc sous WebView2. **Les écrans des oracles n'ont pas été
+  essayés sous Windows**, et les tests Rust ne tournent que sous Linux.
 - `main` à `c1eb1cb` (étape 3 complète) : verte sous Linux et Windows (run 49018803099). Le smoke test y enregistre une
   table depuis la fenêtre détachée, tire dessus, la supprime et la rétablit. **Ni l'import ni l'export n'y sont
   exercés** ; les tests Rust (dont ceux des fichiers) ne tournent que sous Linux.
