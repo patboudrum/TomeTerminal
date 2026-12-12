@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (étape 2 validée)_
+_Dernière mise à jour : 2026-12-12 (phase 3.1 codée, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -9,7 +9,9 @@ _Dernière mise à jour : 2026-12-12 (étape 2 validée)_
 - **Phase 2.3 (historique) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Phase 2.4 (macros et favoris) validée** (2026-12-12), fusionnée dans `main` en local (**non poussée**).
 - **Étape 2 terminée** : phases 2.1 à 2.5 validées (2026-12-12), fusionnées dans `main` et poussées.
-- Prochaine phase : **3.1 modèle des tables aléatoires et tirage**, à commencer au « go ».
+- **Phase 3.1 (modèle des tables et tirage) codée, à valider**, sur la branche `feat/3-1-table-model` (ni fusionnée ni
+  poussée).
+- Prochaine phase : **3.2 éditeur de tables**, à commencer au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -34,6 +36,15 @@ _Dernière mise à jour : 2026-12-12 (étape 2 validée)_
   à l'étape 5.
 - 2.4 : macros et favoris (ADR-021), `src/lib/dice/macros/`, migration 3 de la bibliothèque.
 - 2.5 : animation d'un nouveau jet (ADR-022).
+
+## Fait (étape 3)
+- 3.1 : modèle et tirage (ADR-023), `src/lib/tables/` (`parseTable`, `drawFromTable`, `tableDie`). **Pas encore d'écran
+  ni d'enregistrement.**
+
+## Vérifié (Fedora, 3.1, 2026-12-12)
+- `pnpm verify` vert (420 tests TS, 20 tests Rust), couverture 100 % de `src/lib/dice/` et `src/lib/tables/` ;
+  `tauri build --debug` + `--smoke-test` : OK. Les tables n'ont tourné **que sous Node** : l'application ne les appelle
+  pas encore.
 
 ## Vérifié (CI, 2026-12-12)
 - `main` à `333de9f` (étape 2 complète) : verte sous Linux et Windows (run 49001633867). Le smoke test y lance un jet
@@ -129,6 +140,9 @@ _Dernière mise à jour : 2026-12-12 (étape 2 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
+  dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister) ; « 00 »
+  pour 100 à l'import (3.4).
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).

@@ -200,3 +200,20 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Seulement un jet qui vient d'être fait** (moins d'une seconde) : ni au retour sur l'écran, ni dans l'historique. Au-delà
   de 40 dés par terme, les suivants apparaissent sans bouger.
 - **Écarté** : des dés en 3D (poids, dépendance, contraire à « sobre »).
+
+## ADR-023 — Tables aléatoires : modèle et tirage
+- **Décision** : TypeScript pur dans `src/lib/tables/`, sans dépendance. Une table est une donnée JSON versionnée
+  (`format`, `id` stable, `name`, `mode`, `entries`), validée par `parseTable` qui rend une copie neuve ; les erreurs sont
+  des codes avec l'entrée et la valeur fautives.
+- **Deux modes** : `weighted` (poids entier par entrée, 1 par défaut ; dé virtuel de la somme des poids) et `range` (dé
+  écrit dans la notation de l'ADR-018, plages `from`–`to`).
+- **Plages** : chaque résultat possible du dé appartient à **exactement une** entrée. Ni trou ni chevauchement : un tirage
+  donne toujours un résultat (une entrée « relancer » s'écrit explicitement).
+- **Dés admis** : sommes de dés et de constantes, sélection (`kh`, `dl`, avantage) et `dF` compris ; `d66` seul, ses 36
+  valeurs. Refusés : explosion, relance, réserve (résultats sans fin ou troués).
+- **Résultat** : sérialisable, avec sa copie du nom et du texte et le détail du jet, pour survivre à la table.
+- **Bornes** : 1000 entrées, poids de 1000 au plus, 1000 résultats possibles pour un dé, nom de 100 caractères, texte de
+  2000.
+- **Reporté** : enregistrement (table SQLite), dossiers, tags, favoris en 3.2 ; renvois et lancers multiples en 3.3 ;
+  import / export en 3.4. La couverture à 100 % s'étend à `src/lib/tables/`.
+
