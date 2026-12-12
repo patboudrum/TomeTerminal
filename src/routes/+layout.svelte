@@ -7,6 +7,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { isTauri } from '$lib/app-info';
+  import { getLocale } from '$lib/i18n';
   import { getModule, HOME, moduleFromPath, type ModuleId } from '$lib/shell/modules';
   import Rail from '$lib/shell/Rail.svelte';
   import StatusBar from '$lib/shell/StatusBar.svelte';
@@ -22,6 +23,10 @@
   // The URL is the source of truth: navigating to a module opens its tab.
   afterNavigate(() => {
     if (active) tabs = openTab(tabs, active);
+  });
+
+  $effect(() => {
+    document.documentElement.lang = getLocale();
   });
 
   async function close(id: ModuleId) {

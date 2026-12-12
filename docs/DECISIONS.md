@@ -54,3 +54,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Décision** : pnpm 12 ; ESLint (flat config) + Prettier + `svelte-check` ; Vitest ; `cargo fmt` / `clippy -D warnings` / `cargo test` ;
   CI GitHub Actions (qualité sur Linux, test de fumée fenêtre sur Linux et Windows). `--smoke-test` : l'app démarre, attend que le
   frontend appelle `app_ready` (preuve que page, CSP et IPC fonctionnent), puis quitte avec le code 0 (1 après 30 s sans réponse).
+
+## ADR-011 — Bibliothèque i18n : `intl-messageformat` + couche maison (précise ADR-005)
+- **Contexte** : ADR-005 envisageait Paraglide ou i18next. Il faut de l'ICU, une bascule à chaud sans rechargement et l'ajout
+  d'une langue sans toucher au code.
+- **Décision** : `intl-messageformat` 12 (FormatJS) pour l'ICU ; un fichier JSON par langue (`src/lib/i18n/locales/`),
+  découvert automatiquement ; état réactif en runes Svelte ; dates et nombres via `Intl` (natif).
+- **Écartés** : Paraglide (étape de compilation, recharge la page par défaut au changement de langue) ; i18next (l'ICU
+  demande `i18next-icu`, qui repose lui-même sur `intl-messageformat`) ; `svelte-i18n` (dernière version en 2024) ;
+  `Intl` seul (pas de syntaxe de message, pluriels à gérer à la main).
+- **Dépendance** : BSD-3-Clause (paquets `@formatjs/*` : MIT), publications régulières (nov. 2026), environ +38 Ko sur le
+  code livré (non compressé).
+- **Conséquences** : les clés sont typées d'après `fr-CA.json` ; la complétude et les variables des autres langues sont
+  garanties par les tests, pas par le compilateur. Langue au démarrage : celle du système (`navigator.languages`),
+  anglais si elle n'est pas livrée. fr-CA sert de repli pour un message manquant.

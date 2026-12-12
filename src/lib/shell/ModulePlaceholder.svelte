@@ -3,17 +3,11 @@
   import type { AppModule } from './modules';
 
   let { module }: { module: AppModule } = $props();
-
-  const step = $derived(
-    t(module.plannedIn.kind === 'phase' ? 'step.phase' : 'step.stage', {
-      number: module.plannedIn.number
-    })
-  );
 </script>
 
 <section>
   <h1>{t(module.label)}</h1>
-  <p>{t('placeholder.body', { step })}</p>
+  <p>{t('placeholder.body', { ...module.plannedIn })}</p>
 </section>
 
 <style>

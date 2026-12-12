@@ -1,27 +1,29 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (phase 1.1)_
+_Dernière mise à jour : 2026-12-12 (phase 1.2)_
 
 ## Où on en est
-- Étape 0 (cadrage) terminée ; PR #1 fusionnée dans `main`.
-- **Phase 1.1 (coquille) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
-- Phase en cours : **1.2 i18n**, branche `feat/1-2-i18n`.
+- Étape 0 terminée ; **phase 1.1 (coquille) validée** (2026-12-12), fusionnée en local dans `main` (non poussée).
+- **Phase 1.2 (i18n) réalisée, en attente de validation**, sur la branche `feat/1-2-i18n` (non poussée, non fusionnée).
+- Prochaine phase après le « go » : **1.3 design tokens + 2 skins**.
 
-## Fait (1.1)
-- Rail d'icônes, onglets de travail (tableau de bord non fermable), barre d'état, 8 modules avec page d'attente, page 404 traduite.
-- Registre des modules et logique d'onglets en TypeScript pur (`src/lib/shell/`), testés.
-- `src/lib/i18n/index.ts` : toutes les chaînes par clé, **fr-CA seulement** (remplacé en 1.2).
-- `src/lib/styles/tokens.css` : **un seul** jeu de tokens (fantasy) ; un test interdit les couleurs en dur dans les composants.
+## Fait (1.1 et 1.2)
+- Coquille : rail d'icônes, onglets de travail, barre d'état, 8 modules avec page d'attente, page 404.
+- i18n (ADR-011) : ICU, `locales/fr-CA.json` (référence) et `en.json`, langue du système au démarrage, sélecteur dans la
+  barre d'état, `<html lang>` à jour, `formatDate` / `formatNumber`. Ajouter une langue = ajouter un JSON.
+- `src/lib/styles/tokens.css` : **un seul** jeu de tokens (fantasy).
+- Tests de garde : ni couleur ni texte en dur dans les composants ; mêmes clés et variables dans toutes les langues.
 
 ## Vérifié (Fedora 44 KDE, 2026-12-12)
-- `pnpm verify` vert (29 tests TS, 1 test Rust) ; `tauri build --debug` + `--smoke-test` : OK.
-- Version compilée pilotée dans un WebKitGTK **hors écran**, à 1280×800 et 900×600 : ouverture, réactivation et fermeture
-  d'onglets, retour d'historique, lien direct, 404, molette sur la barre d'onglets ; rendu avec des tokens clairs forcés.
+- `pnpm verify` vert (59 tests TS, 1 test Rust) ; `tauri build --debug` + `--smoke-test` : OK.
+- Version compilée dans un WebKitGTK **hors écran** (900×600) : `fr_FR` → fr-CA, `en_US` et `de_DE` → anglais ; bascule
+  fr/en sans rechargement, onglets conservés ; onglets, fermeture, 404 et tokens clairs forcés.
 
 ## Pas testé / limites
-- Phase 1.1 : pas de clics ni de frappes réels dans la fenêtre Tauri (clics simulés en JavaScript) ; parcours au clavier et
-  anneau de focus non vérifiés à l'œil ; pas essayé sous Windows.
-- Les onglets ouverts ne sont pas conservés au redémarrage (stockage : 1.4) ; anglais : 1.2 ; 2e skin : 1.3.
+- Pas de clics ni de frappes réels dans la fenêtre Tauri (événements simulés en JavaScript) ; parcours au clavier et
+  anneau de focus non vérifiés à l'œil ; liste déroulante de langue jamais ouverte ; détection de langue non essayée
+  sous Windows (WebView2).
+- La langue choisie et les onglets ne sont pas conservés au redémarrage (stockage : 1.4) ; 2e skin : 1.3.
 - **Windows 11** : la CI de l'étape 0 et le spike sur PC réel (2026-12-11) sont OK (voir `spikes/README.md`).
 - **Saisie clavier réelle** (accents, touches mortes) : OK sous WebView2 et WebKitGTK Wayland (2026-12-11).
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
@@ -44,5 +46,5 @@ _Dernière mise à jour : 2026-12-12 (phase 1.1)_
 ## Comment reprendre
 1. Lire `CLAUDE.md`, ce fichier, puis `docs/ROADMAP.md`.
 2. `pnpm install` puis `pnpm verify` ; `pnpm tauri dev` pour voir l'app.
-3. Après validation de 1.1 : fusionner `feat/1-1-shell`, créer `feat/1-2-i18n`, annoncer objectif / fichiers / critères / tests,
+3. Après validation de 1.2 : fusionner `feat/1-2-i18n`, créer `feat/1-3-tokens`, annoncer objectif / fichiers / critères / tests,
    coder, tester, mettre à jour STATE et ROADMAP, commit, attendre le « go ».

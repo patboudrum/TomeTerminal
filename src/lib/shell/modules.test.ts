@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { t } from '$lib/i18n';
+import { CATALOGS, LOCALES } from '$lib/i18n/catalogs';
 import { getModule, HOME, moduleFromPath, MODULES } from './modules';
 
 describe('module registry', () => {
@@ -12,8 +12,8 @@ describe('module registry', () => {
     expect(getModule(HOME).path).toBe('/');
   });
 
-  it('labels every module', () => {
-    for (const module of MODULES) expect(t(module.label)).not.toBe('');
+  it.each(LOCALES)('labels every module in %s', (locale) => {
+    for (const module of MODULES) expect(CATALOGS[locale]?.[module.label]).toBeTruthy();
   });
 
   it('finds a module from its path, with or without a trailing slash', () => {
@@ -25,15 +25,5 @@ describe('module registry', () => {
   it('rejects unknown paths', () => {
     expect(moduleFromPath('/nope')).toBeUndefined();
     expect(moduleFromPath('/dice/nope')).toBeUndefined();
-  });
-});
-
-describe('t', () => {
-  it('fills placeholders', () => {
-    expect(t('tab.close', { name: 'Dés' })).toBe('Fermer l’onglet Dés');
-  });
-
-  it('keeps a placeholder that has no value', () => {
-    expect(t('step.phase')).toBe('phase {number}');
   });
 });

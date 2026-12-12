@@ -25,7 +25,8 @@
     "verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test && pnpm rust:fmt && pnpm rust:clippy && pnpm rust:test"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.13.0"
+    "@tauri-apps/api": "^2.13.0",
+    "intl-messageformat": "^12.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
