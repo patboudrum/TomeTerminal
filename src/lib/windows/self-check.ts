@@ -3,6 +3,16 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { newCampaignDraft, newScenarioDraft } from '$lib/campaigns/draft';
+import {
+  deleteCampaign,
+  deleteScenario,
+  getCampaigns,
+  getCurrentCampaign,
+  saveCampaign,
+  saveScenario
+} from '$lib/campaigns/service.svelte';
+import { tauriCampaignFolders } from '$lib/storage/tauri';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
@@ -15,7 +25,7 @@ import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { fromDraft, newDraft } from '$lib/tables/library/draft';
 import { deleteTable, getTables, saveTable } from '$lib/tables/library/service.svelte';
 import { draw, getLastDraw } from '$lib/tables/ui/drawer.svelte';
-import { deleteToTrash, getEntries } from '$lib/trash/service.svelte';
+import { deleteToTrash, getEntries, purgeFromTrash } from '$lib/trash/service.svelte';
 import { callMain } from './client';
 import { detachModule, getDetached } from './detached.svelte';
 import { smokeCallReceived } from './host';
@@ -45,6 +55,7 @@ export async function runWindowSelfCheck(): Promise<void> {
   await runPackSelfCheck();
   await runOracleSelfCheck();
   await runSceneSelfCheck();
+  await runCampaignSelfCheck();
   // Closed from the native side only: the main window must learn of it by itself.
   await invoke('close_module', { module: 'trash' });
   await until(() => !getDetached().includes('trash'), 'the window was not reported closed');
@@ -116,6 +127,37 @@ async function runSceneSelfCheck(): Promise<void> {
   await until(() => saved() !== undefined, 'the deleted thread did not come back');
 }
 
+/**
+ * The campaign made by the detached window: its scenario and then itself go to their trashes and
+ * come back, and a permanent deletion erases its folder.
+ */
+async function runCampaignSelfCheck(): Promise<void> {
+  const saved = () => getCampaigns()?.find((campaign) => campaign.name === MARK);
+  const scenario = () => saved()?.scenarios.find((item) => item.name === MARK);
+  await until(() => scenario() !== undefined, 'the campaign and scenario were not saved');
+  const { id } = saved()!;
+  await until(() => getCurrentCampaign()?.id === id, 'the new campaign is not the current one');
+
+  await deleteScenario(id, scenario()!.id);
+  await until(() => scenario() === undefined, 'the scenario was not deleted');
+  await undo();
+  await until(() => scenario() !== undefined, 'the deleted scenario did not come back');
+
+  await deleteCampaign(id);
+  await until(() => saved() === undefined, 'the campaign was not deleted');
+  await undo();
+  await until(() => scenario() !== undefined, 'the deleted campaign did not come back');
+
+  await deleteCampaign(id);
+  const entry = () => getEntries()?.find((item) => item.kind === 'campaign');
+  await until(() => entry() !== undefined, 'the campaign is not in the trash');
+  await purgeFromTrash(entry()!.id);
+  await until(() => entry() === undefined, 'the campaign stayed in the trash');
+  if ((await tauriCampaignFolders.list()).includes(id)) {
+    throw new Error('window self-check: the folder of the campaign was not erased');
+  }
+}
+
 async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (condition()) return;
@@ -141,6 +183,10 @@ export async function runDetachedSelfCheck(): Promise<void> {
     await until(() => getPacks()?.some((pack) => pack.name === MARK), 'the pack never came back');
     runGenerator(SMOKE_PACK.id, 'g');
     await saveSceneItem({ kind: 'thread', name: MARK });
+    const campaign = { ...newCampaignDraft('en'), name: MARK };
+    if (!(await saveCampaign(campaign))) throw new Error('the campaign was not saved');
+    const scenario = { ...newScenarioDraft(campaign.id), name: MARK };
+    if (!(await saveScenario(scenario))) throw new Error('the scenario was not saved');
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

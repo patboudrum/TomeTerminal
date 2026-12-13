@@ -17,6 +17,8 @@ export interface Preferences {
   readonly tableTags?: readonly string[] | undefined;
   /** Level of the oracle's tension counter; absent when it is off. */
   readonly tension?: number | undefined;
+  /** The campaign being played; absent when none is. */
+  readonly campaignId?: string | undefined;
 }
 
 const is = (type: 'string' | 'number' | 'boolean') => (value: unknown) => typeof value === type;
@@ -29,7 +31,8 @@ const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> 
   animations: is('boolean'),
   dataDir: is('string'),
   tableTags: (value) => Array.isArray(value) && value.every(is('string')),
-  tension: is('number')
+  tension: is('number'),
+  campaignId: is('string')
 };
 
 export function parseSettings(text: string | null): {

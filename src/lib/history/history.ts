@@ -4,6 +4,8 @@ export interface Action<D = unknown> {
   readonly description: D;
   /** What the action is about, so that it can be forgotten if that thing is gone for good. */
   readonly subject?: string;
+  /** What the subject belongs to (a campaign): forgetting it forgets the action too. */
+  readonly scope?: string;
   undo(): Promise<void>;
   redo(): Promise<void>;
 }
@@ -56,8 +58,9 @@ export function createHistory<D = unknown>(limit = 100, onChange: () => void = (
     undo: () => serial(() => step('undo')),
     redo: () => serial(() => step('redo')),
     forget(subject: string): void {
-      done = done.filter((action) => action.subject !== subject);
-      undone = undone.filter((action) => action.subject !== subject);
+      const keeps = (action: Action<D>) => action.subject !== subject && action.scope !== subject;
+      done = done.filter(keeps);
+      undone = undone.filter(keeps);
       onChange();
     },
     clear(): void {

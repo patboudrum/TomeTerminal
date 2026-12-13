@@ -27,6 +27,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     textSize: 1,
     macros: [],
     tables: [],
+    campaigns: [],
+    openCampaign: vi.fn(),
     openModule: vi.fn(),
     rollNotation: vi.fn(),
     drawTable: vi.fn(),
@@ -159,6 +161,13 @@ describe('generator commands', () => {
     ]);
     commands[1]!.run();
     expect(current.runGenerator).toHaveBeenCalledWith('mine', 'npc');
+  });
+
+  it('plays each of the other campaigns', () => {
+    const c = context({ campaigns: [{ id: 'c1', name: 'Les Terres Grises' }] });
+    expect(ids(c)).toContain('campaign:c1');
+    run(c, 'campaign:c1');
+    expect(c.openCampaign).toHaveBeenCalledWith('c1');
   });
 });
 

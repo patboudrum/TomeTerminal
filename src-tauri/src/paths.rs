@@ -1,6 +1,8 @@
 //! Where the application reads and writes: `settings.json` in the configuration directory,
 //! campaigns in the data directory, which the settings may move (`dataDir`).
 
+use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub struct Paths {
@@ -56,6 +58,37 @@ impl Paths {
         }
     }
 
+    /// Identifiers of the campaigns found in the data folder, sorted.
+    pub fn campaign_ids(&self) -> Result<Vec<String>, String> {
+        let root = self.data_dir()?.join("campaigns");
+        let entries = match fs::read_dir(&root) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(format!("cannot read {}: {error}", root.display())),
+        };
+        let mut ids: Vec<String> = entries
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|id| {
+                self.campaign_database(id)
+                    .is_ok_and(|database| database.is_file())
+            })
+            .collect();
+        ids.sort();
+        Ok(ids)
+    }
+
+    /// Erases the folder of a campaign, for good. A campaign already gone is not an error.
+    pub fn delete_campaign(&self, id: &str) -> Result<(), String> {
+        let database = self.campaign_database(id)?;
+        let folder = database.parent().ok_or("campaign without a folder")?;
+        match fs::remove_dir_all(folder) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(format!("cannot delete {}: {error}", folder.display())),
+        }
+    }
+
     /// Database file of a campaign (ADR-004: one folder and one SQLite file per campaign).
     fn campaign_database(&self, id: &str) -> Result<PathBuf, String> {
         // The identifier becomes a folder name: nothing that could leave `campaigns/`.
@@ -79,7 +112,6 @@ impl Paths {
 mod tests {
     use super::*;
     use crate::test_support::TempDir;
-    use std::fs;
 
     fn paths(root: &TempDir) -> Paths {
         Paths::new(root.path().join("config"), root.path().join("data"))
@@ -153,5 +185,43 @@ mod tests {
             assert!(paths.database(Some(id)).is_err(), "{id:?}");
         }
         assert!(paths.database(Some("my-campaign-2")).is_ok());
+    }
+
+    fn campaign_file(paths: &Paths, id: &str) -> PathBuf {
+        let file = paths.database(Some(id)).unwrap();
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, b"").unwrap();
+        file
+    }
+
+    #[test]
+    fn lists_only_the_folders_that_hold_a_campaign() {
+        let root = TempDir::new("paths-list");
+        let paths = paths(&root);
+        assert!(paths.campaign_ids().unwrap().is_empty());
+        campaign_file(&paths, "b");
+        campaign_file(&paths, "a");
+        let campaigns = root.path().join("data").join("campaigns");
+        fs::create_dir_all(campaigns.join("empty")).unwrap();
+        fs::create_dir_all(campaigns.join("Not An Id")).unwrap();
+        fs::write(campaigns.join("Not An Id").join("campaign.sqlite"), b"").unwrap();
+        assert_eq!(paths.campaign_ids().unwrap(), ["a", "b"]);
+    }
+
+    #[test]
+    fn deleting_a_campaign_erases_its_folder_and_nothing_else() {
+        let root = TempDir::new("paths-delete");
+        let paths = paths(&root);
+        let gone = campaign_file(&paths, "gone");
+        let kept = campaign_file(&paths, "kept");
+        fs::write(gone.parent().unwrap().join("map.png"), b"x").unwrap();
+        paths.delete_campaign("gone").unwrap();
+        paths.delete_campaign("gone").unwrap();
+        assert!(!gone.parent().unwrap().exists());
+        assert!(kept.exists());
+        for id in ["", "..", "../kept", "a/b"] {
+            assert!(paths.delete_campaign(id).is_err(), "{id:?}");
+        }
+        assert!(kept.exists());
     }
 }

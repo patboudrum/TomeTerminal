@@ -2,6 +2,16 @@
 import { emit } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import {
+  campaignsFailed,
+  deleteCampaign,
+  deleteScenario,
+  getCampaigns,
+  getUnreadableCampaigns,
+  moveScenario,
+  saveCampaign,
+  saveScenario
+} from '$lib/campaigns/service.svelte';
+import {
   clearRolls,
   getHistory,
   historyFailed,
@@ -92,7 +102,10 @@ export function takeSnapshot(): Snapshot {
     scene: getSceneItems(),
     sceneFailed: sceneFailed(),
     packs: getPacks(),
-    packsFailed: packsFailed()
+    packsFailed: packsFailed(),
+    campaigns: getCampaigns(),
+    campaignsUnreadable: getUnreadableCampaigns(),
+    campaignsFailed: campaignsFailed()
   };
 }
 
@@ -163,6 +176,16 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       if (!(await savePack(pack))) throw new Error('The pack was not saved');
     },
     'packs.delete': deletePack,
+    // The forms keep what was typed when the reply says it failed.
+    'campaigns.save': async (draft) => {
+      if (!(await saveCampaign(draft))) throw new Error('The campaign was not saved');
+    },
+    'campaigns.delete': deleteCampaign,
+    'scenarios.save': async (draft) => {
+      if (!(await saveScenario(draft))) throw new Error('The scenario was not saved');
+    },
+    'scenarios.move': ({ campaignId, id, step }) => moveScenario(campaignId, id, step),
+    'scenarios.delete': ({ campaignId, id }) => deleteScenario(campaignId, id),
     smoke: () => smokeCall()
   };
 

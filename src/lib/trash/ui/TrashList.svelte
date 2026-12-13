@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getCampaigns } from '$lib/campaigns/service.svelte';
   import { t } from '$lib/i18n';
   import { emptyTrash, getKindLabel, purgeFromTrash, restoreFromTrash } from '../service.svelte';
-  import type { TrashEntry } from '../trash';
+  import type { PlacedEntry } from '../several';
 
-  let { entries }: { entries: readonly TrashEntry[] } = $props();
+  let { entries }: { entries: readonly PlacedEntry[] } = $props();
+
+  const campaignName = (id: string) => getCampaigns()?.find((campaign) => campaign.id === id)?.name;
 
   // Permanent deletion takes two clicks: an entry id, or everything.
   let confirming = $state<string | null>(null);
@@ -39,11 +42,13 @@
 <ul>
   {#each entries as entry (entry.id)}
     {@const kind = getKindLabel(entry.kind)}
+    {@const campaign = entry.campaign && campaignName(entry.campaign)}
     <li>
       <div class="about">
         <strong>{entry.label}</strong>
         <span>
           {kind ? t(kind) : entry.kind} ·
+          {#if campaign}{campaign} ·{/if}
           {t('trash.deletedOn', { date: new Date(entry.deletedAt) })}
         </span>
       </div>

@@ -18,6 +18,13 @@ export const tauriSettingsIO: SettingsIO = {
   save: (contents) => invoke('settings_save', { contents })
 };
 
+/** The campaign folders of the data folder. */
+export const tauriCampaignFolders = {
+  list: () => invoke<string[]>('list_campaigns'),
+  /** Erases the folder and everything in it, for good. */
+  remove: (campaign: string) => invoke<void>('delete_campaign', { campaign })
+};
+
 export const tauriDataFolder: DataFolderService = {
   info: () => invoke<DataFolder>('data_folder'),
   choose: (title) => invoke<string | null>('choose_data_folder', { title })

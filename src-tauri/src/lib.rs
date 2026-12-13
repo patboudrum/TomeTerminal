@@ -41,6 +41,8 @@ pub fn run() {
             commands::db_query,
             commands::db_batch,
             commands::db_backup,
+            commands::list_campaigns,
+            commands::delete_campaign,
             files::import_file,
             files::export_file,
             data_folder::data_folder,

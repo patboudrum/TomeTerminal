@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
   import { APP_NAME, APP_VERSION } from '$lib/app-info';
   import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
   import { t } from '$lib/i18n';
@@ -17,7 +18,9 @@
       const action = t(notice.action.key, notice.action.values);
       return t(`status.${notice.outcome}`, { action });
     }
-    return warning ? t(`status.settings.${warning}`) : t('status.noCampaign');
+    if (warning) return t(`status.settings.${warning}`);
+    const campaign = getCurrentCampaign();
+    return campaign ? t('status.campaign', { name: campaign.name }) : t('status.noCampaign');
   });
 </script>
 

@@ -43,3 +43,13 @@ pub fn db_backup(
 ) -> Result<(), String> {
     database::backup(&paths.database(campaign.as_deref())?, version)
 }
+
+#[tauri::command(async)]
+pub fn list_campaigns(paths: State<'_, Paths>) -> Result<Vec<String>, String> {
+    paths.campaign_ids()
+}
+
+#[tauri::command(async)]
+pub fn delete_campaign(paths: State<'_, Paths>, campaign: String) -> Result<(), String> {
+    paths.delete_campaign(&campaign)
+}

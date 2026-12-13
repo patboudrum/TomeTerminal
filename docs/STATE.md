@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
+_Dernière mise à jour : 2026-12-13 (phase 5.1 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -19,7 +19,8 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
 - **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
-- Prochaine phase : **5.1** (campagnes et scénarios), à commencer au « go ».
+- **Phase 5.1 (campagnes et scénarios) faite, à valider** : branche `feat/5-1-campaigns`, ni fusionnée ni poussée.
+- Ensuite : **5.2** (sessions et scènes, contexte campagne / scène des jets), au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -65,6 +66,21 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
   migration 6.
 - 4.4 : générateurs et packs (ADR-030), `src/lib/oracles/{pack,builtin}.ts`, `builtin/`, `packs/`,
   `ui/{GeneratorButtons,PackList}.svelte`, migration 7.
+
+## Fait (étape 5)
+- 5.1 : campagnes (ADR-031), `src/lib/campaigns/` (`types`, `draft`, `store`, `trash-kinds`, service, `ui/`),
+  `src/routes/campaigns/`, migration 8 de la bibliothèque, migration 2 des bases de campagne (scénarios, corbeille),
+  corbeille à plusieurs bases (`src/lib/trash/several.ts`), campagne en cours dans la barre d'état et la palette.
+
+## Vérifié (Fedora, 5.1, 2026-12-13)
+- **Vraie application** : le smoke test crée depuis la fenêtre détachée une campagne et un scénario, supprime et
+  rétablit les deux, puis supprime la campagne définitivement et vérifie que son dossier a disparu. Bibliothèque au
+  schéma 7 passée au schéma 8 : `library.v7.bak` créé.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python), clics et touches **simulés en
+  JavaScript** : création et refus, scénarios (ajout, modification, ordre), suppressions, Ctrl+Z / Ctrl+Maj+Z, abandon,
+  corbeille, suppression définitive, rechargement, palette, 2 skins, FR/EN, 420×500 en mode table à 150 %. Aucun
+  avertissement dans la console. Deux débordements à 420 px trouvés et corrigés.
+- `pnpm verify` vert (736 tests TS, 24 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 4.4, 2026-12-12)
 - **Vraie application** : le smoke test enregistre un pack depuis la fenêtre détachée, génère avec, le supprime et le
@@ -188,6 +204,11 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.1 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. L'écran des campagnes n'a pas été
+  essayé **dans une fenêtre détachée** (le smoke test y exerce les écritures, pas l'affichage).
+- 5.1 : le skin associé et les consignes IA sont enregistrés mais sans effet (9.3, étape 8).
+- 5.1 : détacher ou rattacher ne transporte pas le brouillon ; fermer l'application le perd sans avertir.
+- 5.1 : chaque rafraîchissement ouvre toutes les bases de campagne ; rien mesuré avec des dizaines de campagnes.
 - 4.4 : **les vraies boîtes « Ouvrir » et « Enregistrer » n'ont jamais été ouvertes** pour un pack ; rien essayé à la
   main, ni sous Windows, ni au lecteur d'écran. Gros packs non mesurés. Les contenus n'ont été éprouvés par personne.
 - 4.4 : un pack s'écrit à la main dans un éditeur de texte (pas d'éditeur dans l'application) ; la page des oracles
@@ -261,7 +282,7 @@ _Dernière mise à jour : 2026-12-12 (étape 4 terminée)_
   dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister).
 - Étape 5 : rattacher les fils, les personnages (5.3) et la tension à la campagne ; reprendre les listes existantes.
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
-- Étape 5 : proposer de copier les campagnes lors d'un changement de dossier de données.
+- 5.7 : proposer de copier les campagnes lors d'un changement de dossier de données (annoncé par l'ADR-014).
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
 - Étapes 6 et 7 : une fenêtre détachée pourra lire la base directement, mais les migrations restent à la principale.
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).

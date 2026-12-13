@@ -90,6 +90,15 @@ describe('history', () => {
     expect(history.nextUndo()?.description).toBe('add 2');
   });
 
+  it('forgets what belongs to a subject that is gone', () => {
+    const { add } = counter();
+    const history = createHistory<string>();
+    history.record(add(1, 'other'));
+    history.record({ ...add(2, 'scenario'), scope: 'campaign' });
+    history.forget('campaign');
+    expect(history.nextUndo()?.description).toBe('add 1');
+  });
+
   it('keeps a bounded number of actions and reports changes', async () => {
     const { state, add } = counter();
     const changed = vi.fn();

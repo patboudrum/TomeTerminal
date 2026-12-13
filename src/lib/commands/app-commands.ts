@@ -39,6 +39,8 @@ export interface CommandContext {
     readonly name: string;
     readonly pack?: string;
   }[];
+  /** The campaigns other than the current one. */
+  readonly campaigns: readonly { id: string; name: string }[];
   /** Favorites first. */
   readonly tables: readonly { id: string; name: string }[];
   /** Absent outside the desktop app, where there is only one window. */
@@ -56,6 +58,7 @@ export interface CommandContext {
   suggestWords(oracle: MeaningOracle): void;
   drawFromScene(kind: SceneKind): void;
   runGenerator(packId: string, generatorId: string): void;
+  openCampaign(id: string): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -157,6 +160,14 @@ const tables = (c: CommandContext): Command[] =>
     group: 'tables',
     title: c.t('command.table', { name }),
     run: () => c.drawTable(id)
+  }));
+
+const campaigns = (c: CommandContext): Command[] =>
+  c.campaigns.map(({ id, name }) => ({
+    id: `campaign:${id}`,
+    group: 'campaigns',
+    title: c.t('command.campaign', { name }),
+    run: () => c.openCampaign(id)
   }));
 
 /** Even odds first: it is what typing "yes" and Enter should ask. */
@@ -300,6 +311,7 @@ export function buildCommands(context: CommandContext): Command[] {
     ...macros(context),
     ...tables(context),
     ...oracles(context),
+    ...campaigns(context),
     ...edit(context),
     ...display(context)
   ];

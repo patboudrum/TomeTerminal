@@ -7,6 +7,8 @@
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
   import { APP_NAME, isTauri } from '$lib/app-info';
+  import { screen as campaignScreen } from '$lib/campaigns/ui/screen.svelte';
+  import { mirrorCampaigns, setCurrentCampaign } from '$lib/campaigns/service.svelte';
   import { rollCommand } from '$lib/commands/app-commands';
   import { findByShortcut } from '$lib/commands/command';
   import { currentCommands } from '$lib/commands/current.svelte';
@@ -138,6 +140,7 @@
       suggestWords,
       drawFromScene: showSceneDraw,
       runGenerator: showGenerated,
+      openCampaign,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -185,6 +188,12 @@
     openModule('oracles');
   }
 
+  function openCampaign(id: string) {
+    void setCurrentCampaign(id);
+    campaignScreen.selected = id;
+    openModule('campaigns');
+  }
+
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
 
   function onkeydown(event: KeyboardEvent) {
@@ -225,6 +234,7 @@
     mirrorOracleHistory(snapshot.oracleHistory, snapshot.oracleFailed);
     mirrorScene(snapshot.scene, snapshot.sceneFailed);
     mirrorPacks(snapshot.packs, snapshot.packsFailed);
+    mirrorCampaigns(snapshot.campaigns, snapshot.campaignsUnreadable, snapshot.campaignsFailed);
   }
 
   async function startDetached() {

@@ -84,5 +84,10 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
         imported_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 8,
+    // Campaigns in the trash: their folders stay until the deletion is made permanent.
+    statements: ['CREATE TABLE deleted_campaigns (id TEXT PRIMARY KEY) STRICT']
   }
 ];

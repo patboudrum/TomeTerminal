@@ -25,6 +25,13 @@ export type Deletion = Pick<TrashEntry, 'kind' | 'label' | 'payload'>;
 export interface TrashKind {
   remove(payload: unknown): readonly Statement[];
   restore(payload: unknown): readonly Statement[];
+  /**
+   * For what lives outside the database: erases it when the deletion is made permanent, and
+   * returns the statements to run with the removal of the entry.
+   */
+  purge?(payload: unknown): Promise<readonly Statement[]>;
+  /** The history scope that no longer exists once the item is gone for good. */
+  scopeOf?(payload: unknown): string;
 }
 
 export type TrashKinds = Readonly<Record<string, TrashKind>>;
@@ -53,6 +60,14 @@ export function createTrash(
     params: [id]
   });
 
+  async function purge(id: string): Promise<void> {
+    const db = await open();
+    const [row] = await db.query('SELECT kind FROM trash WHERE id = ?', [id]);
+    const kind = row && kinds[String(row.kind)];
+    const extra = kind?.purge ? await kind.purge((await find(id)).payload) : [];
+    await db.batch([...extra, erase(id)]);
+  }
+
   return {
     /** Passing the `id` of an earlier entry redoes that deletion under the same identity. */
     async move(deletion: Deletion, id: string = newId()): Promise<string> {
@@ -76,12 +91,15 @@ export function createTrash(
       return entry;
     },
 
-    async purge(id: string): Promise<void> {
-      await (await open()).batch([erase(id)]);
-    },
+    purge,
 
     async empty(): Promise<void> {
-      await (await open()).batch([{ sql: 'DELETE FROM trash' }]);
+      const db = await open();
+      // One at a time for those with something to erase: a failure then keeps their entries.
+      for (const row of await db.query('SELECT id, kind FROM trash')) {
+        if (kinds[String(row.kind)]?.purge) await purge(String(row.id));
+      }
+      await db.batch([{ sql: 'DELETE FROM trash' }]);
     },
 
     /** Most recently deleted first. */

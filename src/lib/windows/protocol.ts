@@ -2,6 +2,8 @@
  * What windows say to each other. The main window holds the shared state and does all the
  * writing: detached windows ask it to act, and mirror what it publishes.
  */
+import type { CampaignDraft, ScenarioDraft } from '$lib/campaigns/draft';
+import type { LoadedCampaign } from '$lib/campaigns/types';
 import type { Page, Roll } from '$lib/dice/history/store';
 import type { Macro, MacroDraft } from '$lib/dice/macros/store';
 import type { Description, Notice } from '$lib/history/undo.svelte';
@@ -15,7 +17,7 @@ import type { ModuleId } from '$lib/shell/modules';
 import type { StoredTable, TableDraft } from '$lib/tables/library/draft';
 import type { ImportRequest } from '$lib/tables/library/service.svelte';
 import type { LastDraw } from '$lib/tables/ui/last-draw';
-import type { Deletion, TrashEntry } from '$lib/trash/trash';
+import type { PlacedDeletion, PlacedEntry } from '$lib/trash/several';
 
 export const REQUEST_EVENT = 'app:request';
 export const REPLY_EVENT = 'app:reply';
@@ -31,7 +33,7 @@ export interface Operations {
   choose: PackedChanges;
   undo: undefined;
   redo: undefined;
-  'trash.delete': Deletion;
+  'trash.delete': PlacedDeletion;
   'trash.restore': string;
   'trash.purge': string;
   'trash.empty': undefined;
@@ -58,6 +60,11 @@ export interface Operations {
   'scene.delete': string;
   'packs.save': OraclePack;
   'packs.delete': string;
+  'campaigns.save': CampaignDraft;
+  'campaigns.delete': string;
+  'scenarios.save': ScenarioDraft;
+  'scenarios.move': { readonly campaignId: string; readonly id: string; readonly step: -1 | 1 };
+  'scenarios.delete': { readonly campaignId: string; readonly id: string };
   smoke: undefined;
 }
 
@@ -67,7 +74,7 @@ export interface Snapshot {
   readonly nextUndo?: Description;
   readonly nextRedo?: Description;
   readonly notice: Notice | null;
-  readonly trash: readonly TrashEntry[] | null;
+  readonly trash: readonly PlacedEntry[] | null;
   readonly trashFailed: boolean;
   readonly roll: Roll | null;
   readonly history: Page | null;
@@ -84,6 +91,9 @@ export interface Snapshot {
   readonly sceneFailed: boolean;
   readonly packs: readonly OraclePack[] | null;
   readonly packsFailed: boolean;
+  readonly campaigns: readonly LoadedCampaign[] | null;
+  readonly campaignsUnreadable: number;
+  readonly campaignsFailed: boolean;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

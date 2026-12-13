@@ -329,3 +329,19 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Attribution** : nom, langue, auteur et licence (« non précisée » sinon) affichés avec chaque pack.
 - **Résultat** : gardé dans l'historique avec sa copie des textes, pour survivre au pack.
 - **Reporté** : éditeur de générateurs ; mots d'inspiration au format pack ; poids.
+
+## ADR-031 — Campagnes : un dossier autonome, masqué puis effacé (complète ADR-004 et ADR-015)
+- **Où est une campagne** : tout est dans `campaigns/<id>/campaign.sqlite`, y compris sa définition (clé `campaign` de
+  `meta`), ses scénarios et sa corbeille. L'identifiant est le nom du dossier. La liste vient des dossiers (commande
+  Rust `list_campaigns`). **Écarté** : un registre dans la bibliothèque (la campagne n'aurait pas été transportable).
+- **Suppression** : la bibliothèque note l'identifiant (`deleted_campaigns`, migration 8) dans la même transaction que
+  l'entrée de corbeille ; le dossier reste intact et la restauration rend tout. La suppression définitive efface le
+  dossier (commande `delete_campaign`, confinée à `campaigns/<id>`), seule écriture de fichiers hors base ajoutée ici.
+- **Jamais recréée** : lire ou modifier une campagne disparue échoue au lieu de recréer un dossier vide ; ses actions
+  annulables sont oubliées (`scope` de l'historique).
+- **Corbeille** : l'écran réunit celle de la bibliothèque et celles de toutes les campagnes non supprimées.
+- **Campagne en cours** : réglage `campaignId`, partagé entre fenêtres. Une campagne créée le devient.
+- **Annuler une création** met la campagne à la corbeille plutôt que de l'effacer.
+- **Champs** : genre et système en texte libre (suggestions pour le genre), langue du contenu, skin associé (appliqué
+  en 9.3), consignes IA (étape 8). Un scénario a un titre, un résumé et un rang.
+- **Reporté** : copie des campagnes au changement de dossier de données, duplication, archivage, export (5.7).
