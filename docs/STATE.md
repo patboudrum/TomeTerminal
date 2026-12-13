@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.1 à valider)_
+_Dernière mise à jour : 2026-12-13 (phase 5.1 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -19,8 +19,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.1 à valider)_
 - **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
-- **Phase 5.1 (campagnes et scénarios) faite, à valider** : branche `feat/5-1-campaigns`, ni fusionnée ni poussée.
-- Ensuite : **5.2** (sessions et scènes, contexte campagne / scène des jets), au « go ».
+- **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main`, non poussée.
+- En cours : **5.2** (sessions et scènes, contexte campagne / scène des jets).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.

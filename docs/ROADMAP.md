@@ -84,7 +84,7 @@
 
 ## Étape 5 — Campagnes
 
-- [~] 5.1 Campagnes et scénarios/chapitres (genre, skin associé, langue, prompt IA) — faite, **à valider**
+- [x] 5.1 Campagnes et scénarios/chapitres (genre, skin associé, langue, prompt IA) — **validée le 2026-12-13**
 - [ ] 5.2 Sessions et scènes — dont le contexte campagne/scène des jets (reporté de 2.3)
 - [ ] 5.3 Éléments : personnages, lieux, factions, objets, fils, notes
 - [ ] 5.4 Horloges et jauges de progression
@@ -177,3 +177,4 @@
 | 2026-12-12 | 4.2 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 4.3 | **Validée** ; fusion locale dans `main` autorisée (sans push) |
 | 2026-12-12 | 4.4 | **Validée** ; fusion locale dans `main` autorisée (sans push) ; étape 4 terminée |
+| 2026-12-13 | 5.1 | **Validée** (« go » pour la 5.2) ; fusion locale dans `main` (sans push) |
