@@ -380,7 +380,10 @@
     font-size: 0.75rem;
   }
 
+  /* Positioned: what is absolute in a page (text for screen readers) scrolls with it, instead of
+     making the whole window taller. */
   main {
+    position: relative;
     grid-area: main;
     overflow: auto;
   }

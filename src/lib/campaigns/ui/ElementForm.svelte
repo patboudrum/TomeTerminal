@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
   import { saveElement } from '../element-service.svelte';
+  import { isProgressKind, isValidProgress, PROGRESS_SIZES } from '../progress';
   import { ELEMENT_LIMITS } from '../types';
   import { screen } from './screen.svelte';
 
@@ -9,8 +10,10 @@
   const draft = screen.element!;
   // A note has a title and a text.
   const note = draft.kind === 'note';
+  const progress = isProgressKind(draft.kind) ? draft.kind : undefined;
 
   let missing = $state(false);
+  let invalid = $state(false);
   let saving = $state(false);
   let name: HTMLInputElement;
 
@@ -21,6 +24,8 @@
     if (saving) return;
     missing = !draft.name.trim();
     if (missing) return name.focus();
+    invalid = progress !== undefined && !isValidProgress(progress, draft.value, draft.size);
+    if (invalid) return;
     saving = true;
     const saved = await saveElement($state.snapshot(draft));
     saving = false;
@@ -48,6 +53,33 @@
       bind:value={draft.description}
       maxlength={ELEMENT_LIMITS.description}></textarea>
   </label>
+  {#if progress}
+    <div class="numbers">
+      <label>
+        <span>{t(`elements.${progress}.size`, PROGRESS_SIZES[progress])}</span>
+        <input
+          type="number"
+          bind:value={draft.size}
+          min={PROGRESS_SIZES[progress].min}
+          max={PROGRESS_SIZES[progress].max}
+          aria-invalid={invalid ? 'true' : undefined}
+        />
+      </label>
+      <label>
+        <span>{t(`elements.${progress}.value`)}</span>
+        <input
+          type="number"
+          bind:value={draft.value}
+          min="0"
+          max={draft.size}
+          aria-invalid={invalid ? 'true' : undefined}
+        />
+      </label>
+    </div>
+    {#if invalid}
+      <p role="alert">{t('elements.progress.invalid', PROGRESS_SIZES[progress])}</p>
+    {/if}
+  {/if}
   {#if draft.kind === 'character'}
     <label class="check">
       <input type="checkbox" bind:checked={draft.player} aria-describedby="player-help" />
@@ -77,6 +109,12 @@
     flex-direction: column;
     gap: 0.125rem;
     color: var(--muted);
+  }
+
+  .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
   }
 
   .check {

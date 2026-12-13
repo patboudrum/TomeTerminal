@@ -4,7 +4,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { newCampaignDraft, newElementDraft, newStoryDraft } from '$lib/campaigns/draft';
-import { deleteElement, saveElement } from '$lib/campaigns/element-service.svelte';
+import { deleteElement, saveElement, stepElement } from '$lib/campaigns/element-service.svelte';
 import { currentScene } from '$lib/campaigns/story';
 import { LEVELS } from '$lib/campaigns/types';
 import {
@@ -142,12 +142,21 @@ async function runSceneSelfCheck(): Promise<void> {
   await until(() => saved() !== undefined, 'the deleted thread did not come back');
 }
 
-/** The free thread joins the campaign; an element goes to its trash and back. */
+/** The free thread joins the campaign; a clock moves; an element goes to its trash and back. */
 async function runElementSelfCheck(id: string): Promise<void> {
   const campaign = () => getCampaigns()?.find((item) => item.id === id);
   const element = () => campaign()?.elements.find((item) => item.kind === 'location');
   await until(() => element() !== undefined, 'the element was not saved');
   await until(() => campaign()?.tension === 3, 'the tension was not saved');
+
+  const clock = () => campaign()?.elements.find((item) => item.kind === 'clock');
+  await until(() => clock()?.value === 1, 'the clock did not advance');
+  // At once, as two quick clicks: both must count.
+  const clockId = clock()!.id;
+  await Promise.all([stepElement(id, clockId, 1), stepElement(id, clockId, 1)]);
+  await until(() => clock()?.value === 3, 'the clock lost a step');
+  await undo();
+  await until(() => clock()?.value === 2, 'the step was not undone');
 
   const free = getFreeItems()!.length;
   await adoptSceneItems();
@@ -243,6 +252,9 @@ export async function runDetachedSelfCheck(): Promise<void> {
     }
     const element = { ...newElementDraft(campaign.id, 'location'), name: MARK };
     if (!(await saveElement(element))) throw new Error('the element was not saved');
+    const clock = { ...newElementDraft(campaign.id, 'clock'), name: MARK };
+    if (!(await saveElement(clock))) throw new Error('the clock was not saved');
+    await callMain('elements.step', { campaignId: campaign.id, id: clock.id, step: 1 });
     await setCampaignTension(campaign.id, 3);
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(

@@ -8,11 +8,12 @@ const isKind = (value: unknown): value is ElementKind =>
   (ELEMENT_KINDS as readonly unknown[]).includes(value);
 
 export function insertElement(element: CampaignElement, verb = 'INSERT'): Statement {
-  const { id, kind, name, description, active, player, createdAt } = element;
+  const { id, kind, name, description, active, player, value, size, createdAt } = element;
   return {
-    sql: `${verb} INTO elements (id, kind, name, description, active, player, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    params: [id, kind, name, description, Number(active), Number(player), createdAt]
+    sql: `${verb} INTO elements
+      (id, kind, name, description, active, player, value, size, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    params: [id, kind, name, description, Number(active), Number(player), value, size, createdAt]
   };
 }
 
@@ -31,6 +32,8 @@ export const toElement = (row: Row): CampaignElement | undefined =>
         description: String(row.description),
         active: row.active === 1,
         player: row.player === 1,
+        value: Number(row.value),
+        size: Number(row.size),
         createdAt: String(row.created_at)
       }
     : undefined;
@@ -51,7 +54,12 @@ function fromPayload(payload: unknown): CampaignElement {
   ) {
     throw new Error('Invalid element payload');
   }
-  return element as CampaignElement;
+  // Entries made before clocks and gauges have neither number.
+  const { value = 0, size = 0 } = element;
+  if (typeof value !== 'number' || typeof size !== 'number') {
+    throw new Error('Invalid element payload');
+  }
+  return { ...(element as CampaignElement), value, size };
 }
 
 /** In the database of the campaign; the kind of the entry is that of the element. */
@@ -86,5 +94,7 @@ export function sceneItemsOf(elements: readonly CampaignElement[]): SceneItem[] 
 export const elementFromSceneItem = (item: SceneItem): CampaignElement => ({
   ...item,
   description: '',
-  player: false
+  player: false,
+  value: 0,
+  size: 0
 });

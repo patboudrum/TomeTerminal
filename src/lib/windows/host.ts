@@ -13,7 +13,12 @@ import {
   saveStoryItem,
   setCampaignTension
 } from '$lib/campaigns/service.svelte';
-import { deleteElement, saveElement, toggleElement } from '$lib/campaigns/element-service.svelte';
+import {
+  deleteElement,
+  saveElement,
+  stepElement,
+  toggleElement
+} from '$lib/campaigns/element-service.svelte';
 import {
   clearRolls,
   getHistory,
@@ -200,6 +205,10 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       if (!(await toggleElement(campaignId, id))) throw new Error('The element was not changed');
     },
     'elements.delete': ({ campaignId, id }) => deleteElement(campaignId, id),
+    'elements.step': async ({ campaignId, id, step }) => {
+      if (!(await stepElement(campaignId, id, step)))
+        throw new Error('The element was not changed');
+    },
     'campaigns.tension': ({ campaignId, level }) => setCampaignTension(campaignId, level),
     'scene.adopt': adoptSceneItems,
     smoke: () => smokeCall()

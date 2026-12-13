@@ -372,3 +372,15 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Corbeille** : celle de la campagne ; la sorte de l'entrée est celle de l'élément.
 - **Reporté** : liens entre éléments, réordonnancement, recherche, reprise élément par élément, affichage en tableau de
   bord (5.6), tension hors campagne reprise par une campagne.
+
+## ADR-034 — Horloges et jauges : deux sortes d'éléments (complète ADR-033)
+- **Des éléments comme les autres** : sortes `clock` et `gauge` de la table `elements`, avec deux nombres, `value` et
+  `size` (migration 5 des campagnes, 0 pour les autres sortes). Même corbeille, même vue, même palette.
+- **Bornes** : une horloge a de 2 à 12 segments, une jauge un maximum de 1 à 999 ; la valeur va de 0 au maximum. Pas de
+  valeur négative.
+- **Un pas à la fois** (− / +), exécutés l'un après l'autre pour que deux clics rapides comptent tous deux. Chaque pas
+  est **annulable** : l'annulation reste ainsi dans l'ordre avec les modifications faites au formulaire.
+- **Dessin** : SVG calculé ici, aux couleurs du skin, sans dépendance ; le nombre est toujours écrit à côté, le dessin
+  est donc masqué aux lecteurs d'écran.
+- **Reporté** : saisir un écart (−5), raccourcis et commandes de palette pour avancer, déclencher quelque chose à la fin,
+  affichage au tableau de bord (5.6), liaison avec les champs des feuilles (7.x).

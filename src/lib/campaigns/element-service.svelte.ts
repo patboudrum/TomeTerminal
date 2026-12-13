@@ -2,6 +2,7 @@
 import { record } from '$lib/history/undo.svelte';
 import { callMain, isDetached, tellMain } from '$lib/windows/client';
 import { toElement, type ElementDraft } from './draft';
+import { clampValue, isProgressKind } from './progress';
 import { ask, changeCampaigns, refreshCampaigns, toTrash } from './service.svelte';
 import { campaignStore as store } from './tauri';
 
@@ -39,6 +40,34 @@ export function toggleElement(campaignId: string, id: string): Promise<boolean> 
     const element = await store.findElement(campaignId, id);
     if (element) await store.setElementActive(campaignId, id, !element.active);
   });
+}
+
+/** One after the other: two quick clicks must count twice. */
+let stepping: Promise<unknown> = Promise.resolve();
+
+/** One segment or point up (1) or down (-1), undoably; nothing at either end. */
+export function stepElement(campaignId: string, id: string, step: 1 | -1): Promise<boolean> {
+  if (isDetached()) return ask(callMain('elements.step', { campaignId, id, step }));
+  const done = stepping.then(() =>
+    changeCampaigns(async () => {
+      const element = await store.findElement(campaignId, id);
+      if (!element || !isProgressKind(element.kind)) return;
+      const { name, size, value: before } = element;
+      const after = clampValue(clampValue(before, size) + step, size);
+      if (after === before) return;
+      const write = (value: number) => store.setElementValue(campaignId, id, value);
+      await write(after);
+      record({
+        description: { key: 'history.elementStep', values: { name } },
+        subject: id,
+        scope: campaignId,
+        undo: () => write(before).then(refreshCampaigns),
+        redo: () => write(after).then(refreshCampaigns)
+      });
+    })
+  );
+  stepping = done;
+  return done;
 }
 
 /** To the trash of the campaign, hence undoable. */

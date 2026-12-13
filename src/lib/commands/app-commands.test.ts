@@ -1,3 +1,4 @@
+import { ELEMENT_KINDS } from '$lib/campaigns/types';
 import { describe, expect, it, vi } from 'vitest';
 import { setLocale, t } from '$lib/i18n';
 import { buildCommands, rollCommand, type CommandContext } from './app-commands';
@@ -183,7 +184,7 @@ describe('generator commands', () => {
   it('shows each kind of element, only while a campaign is played', () => {
     expect(ids(context()).filter((id) => id.startsWith('elements:'))).toEqual([]);
     const c = context({ inCampaign: true });
-    expect(ids(c).filter((id) => id.startsWith('elements:'))).toHaveLength(6);
+    expect(ids(c).filter((id) => id.startsWith('elements:'))).toHaveLength(ELEMENT_KINDS.length);
     run(c, 'elements:faction');
     expect(c.openElements).toHaveBeenCalledWith('faction');
   });

@@ -70,6 +70,7 @@ export interface Operations {
   'elements.save': ElementDraft;
   'elements.toggle': { readonly campaignId: string; readonly id: string };
   'elements.delete': { readonly campaignId: string; readonly id: string };
+  'elements.step': { readonly campaignId: string; readonly id: string; readonly step: -1 | 1 };
   'campaigns.tension': { readonly campaignId: string; readonly level: number };
   'scene.adopt': undefined;
   smoke: undefined;

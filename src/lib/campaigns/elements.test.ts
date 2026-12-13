@@ -67,6 +67,15 @@ describe('element drafts', () => {
     );
   });
 
+  it('gives a level to clocks and gauges only, and refuses one out of bounds', () => {
+    const clock = { ...newElementDraft('c', 'clock'), name: 'n' };
+    expect(toElement(clock)).toMatchObject({ value: 0, size: 6 });
+    expect(toElement({ ...newElementDraft('c', 'gauge'), name: 'n' }).size).toBe(10);
+    expect(toElement(draft({ name: 'n', value: 3, size: 8 }))).toMatchObject({ value: 0, size: 0 });
+    expect(() => toElement({ ...clock, value: 7 })).toThrow();
+    expect(() => toElement({ ...clock, size: null })).toThrow();
+  });
+
   it('keeps the kind, state and date of the element changed', () => {
     const before = element('thread', 'a', 1, { active: false });
     const edit = editElementDraft('c', before);
@@ -119,7 +128,9 @@ describe('element store', () => {
     for (const [rank, kind] of ELEMENT_KINDS.entries()) {
       await store.insertElement('c', element(kind, kind, rank));
     }
-    await db.batch([{ sql: "INSERT INTO elements VALUES ('x', 'spell', 'n', '', 1, 0, '2030')" }]);
+    await db.batch([
+      { sql: "INSERT INTO elements VALUES ('x', 'spell', 'n', '', 1, 0, '2030', 0, 0)" }
+    ]);
     expect((await loaded()).elements.map((e) => e.kind)).toEqual([...ELEMENT_KINDS]);
     expect(await store.findElement('c', 'x')).toBeUndefined();
   });
@@ -137,6 +148,30 @@ describe('element store', () => {
       player: true,
       active: false
     });
+  });
+
+  it('keeps the level and size of a clock', async () => {
+    const { store } = await setup();
+    const made = element('clock', 'a');
+    await store.insertElement('c', made);
+    await store.setElementValue('c', made.id, 2);
+    expect(await store.findElement('c', made.id)).toEqual({ ...made, value: 2 });
+    await store.updateElement('c', { ...made, value: 1, size: 4 });
+    expect(await store.findElement('c', made.id)).toEqual({ ...made, value: 1, size: 4 });
+  });
+
+  it('restores an entry made before clocks and gauges', async () => {
+    const { db, loaded, trash } = await setup();
+    const { value, size, ...old } = element('note', 'a');
+    const id = 'before';
+    await db.batch([
+      {
+        sql: "INSERT INTO trash VALUES (?, 'note', 'a', ?, '2026-12-13')",
+        params: [id, JSON.stringify(old)]
+      }
+    ]);
+    await trash.restore(id);
+    expect((await loaded()).elements).toEqual([{ ...old, value, size }]);
   });
 
   it('keeps the tension of the campaign', async () => {

@@ -1,4 +1,5 @@
 /** What the player types, and what it becomes. */
+import { isProgressKind, isValidProgress, PROGRESS_SIZES } from './progress';
 import {
   CAMPAIGN_LIMITS,
   ELEMENT_LIMITS,
@@ -33,6 +34,9 @@ export interface ElementDraft {
   name: string;
   description: string;
   player: boolean;
+  /** Both `null` while their field is empty. */
+  value: number | null;
+  size: number | null;
 }
 
 export const newElementDraft = (campaignId: string, kind: ElementKind): ElementDraft => ({
@@ -42,7 +46,9 @@ export const newElementDraft = (campaignId: string, kind: ElementKind): ElementD
   kind,
   name: '',
   description: '',
-  player: false
+  player: false,
+  value: 0,
+  size: isProgressKind(kind) ? PROGRESS_SIZES[kind].initial : 0
 });
 
 export const editElementDraft = (campaignId: string, element: CampaignElement): ElementDraft => ({
@@ -52,7 +58,9 @@ export const editElementDraft = (campaignId: string, element: CampaignElement): 
   kind: element.kind,
   name: element.name,
   description: element.description,
-  player: element.player
+  player: element.player,
+  value: element.value,
+  size: element.size
 });
 
 export const newCampaignDraft = (language: string): CampaignDraft => ({
@@ -134,6 +142,12 @@ export function toStoryItem(draft: StoryDraft, existing?: StoryItem): StoryItem 
   };
 }
 
+function progress(kind: ElementKind, value: number | null, size: number | null) {
+  if (!isProgressKind(kind)) return { value: 0, size: 0 };
+  if (!isValidProgress(kind, value, size)) throw new Error('Invalid draft');
+  return { value: value!, size: size! };
+}
+
 /** Same for an element; only a character can be the player's. */
 export function toElement(draft: ElementDraft, existing?: CampaignElement): CampaignElement {
   const kind = existing?.kind ?? draft.kind;
@@ -144,6 +158,7 @@ export function toElement(draft: ElementDraft, existing?: CampaignElement): Camp
     description: text(draft.description, ELEMENT_LIMITS.description),
     active: existing?.active ?? true,
     player: kind === 'character' && draft.player,
+    ...progress(kind, draft.value, draft.size),
     createdAt: existing?.createdAt ?? new Date().toISOString()
   };
 }

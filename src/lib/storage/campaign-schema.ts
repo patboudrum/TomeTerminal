@@ -60,5 +60,13 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         created_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 5,
+    // Clocks and gauges (ADR-034); the other elements keep 0.
+    statements: [
+      'ALTER TABLE elements ADD COLUMN value INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE elements ADD COLUMN size INTEGER NOT NULL DEFAULT 0'
+    ]
   }
 ];

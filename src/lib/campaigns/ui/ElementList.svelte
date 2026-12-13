@@ -5,8 +5,10 @@
   import { editElementDraft, newElementDraft } from '../draft';
   import { deleteElement, toggleElement } from '../element-service.svelte';
   import { sortElements } from '../elements';
+  import { isProgressKind } from '../progress';
   import { ELEMENT_KINDS, type ElementKind, type LoadedCampaign } from '../types';
   import ElementForm from './ElementForm.svelte';
+  import Progress from './Progress.svelte';
   import { screen } from './screen.svelte';
 
   let { campaign }: { campaign: LoadedCampaign } = $props();
@@ -84,6 +86,9 @@
               {#if !element.active && toggled}<em>({t(`scene.${toggled}.closed`)})</em>{/if}
               {#if element.description}<p>{element.description}</p>{/if}
             </div>
+            {#if isProgressKind(element.kind)}
+              <Progress campaignId={campaign.id} {element} />
+            {/if}
             <span class="actions">
               {#if toggled}
                 <button

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.3 validée)_
+_Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -23,7 +23,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.3 validée)_
 - **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main`, non poussée.
 - **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
   poussée.
-- En cours : **5.4** (horloges et jauges de progression).
+- **Phase 5.4 (horloges et jauges) faite, à valider** (branche `feat/5-4-clocks`).
+- Ensuite : **5.5** (médias : images et cartes).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -81,6 +82,19 @@ _Dernière mise à jour : 2026-12-13 (phase 5.3 validée)_
 - 5.3 : éléments (ADR-033), `src/lib/campaigns/{elements,element-service.svelte}.ts`, `ui/{ElementList,ElementForm}
   .svelte`, vue « Éléments » à côté de l'histoire, migration 4 des campagnes. L'oracle lit les fils, les PNJ et la tension
   de la campagne en cours ; bouton de reprise des listes hors campagne ; palette « Voir les éléments ».
+
+- 5.4 : horloges et jauges (ADR-034), `src/lib/campaigns/progress.ts`, `ui/Progress.svelte`, migration 5 des campagnes.
+
+## Vérifié (Fedora, 5.4, 2026-12-13)
+- **Vraie application** : le smoke test crée une horloge depuis la fenêtre détachée, l'avance, puis deux fois d'un coup
+  (les deux pas comptent), et annule un pas. Lancé sur des données produites par le code de la 5.3 : campagne 4 → 5 avec
+  `campaign.v4.bak`, personnage, tension et entrée de corbeille conservés.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python), clics et touches **simulés en
+  JavaScript** : saisies refusées, trois clics d'affilée, bornes, Ctrl+Z / Ctrl+Maj+Z, suppression et annulation,
+  restauration d'un élément supprimé avec la 5.3, rechargement, palette, 2 skins, FR/EN, 420×560 en mode table à 150 %.
+- Défaut trouvé et corrigé : un texte réservé aux lecteurs d'écran, placé loin dans une page, rendait **toute la fenêtre**
+  défilante (document de 2 201 px pour 560). La zone principale le contient désormais.
+- `pnpm verify` vert (781 tests TS, 24 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.3, 2026-12-13)
 - **Vraie application** : le smoke test crée un élément et règle la tension depuis la fenêtre détachée, reprend les
@@ -236,6 +250,10 @@ _Dernière mise à jour : 2026-12-13 (phase 5.3 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.4 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran (l'annonce du compteur n'a pas été
+  entendue), ni affichage dans une fenêtre détachée.
+- 5.4 : un pas par clic (pour une grande jauge, saisir la valeur dans le formulaire) ; les horloges ne se voient que dans
+  la vue Éléments, en attendant le tableau de bord (5.6).
 - 5.3 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran, ni affichage des éléments dans une
   fenêtre détachée (résoudre et reprendre n'y sont pas exercés non plus).
 - 5.3 : la reprise déplace les deux listes d'un coup, sans choix ni fusion des doublons de nom ; une fois l'application

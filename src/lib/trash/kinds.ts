@@ -31,6 +31,8 @@ export const KINDS: TrashKinds = {
   faction: elementTrashKind,
   item: elementTrashKind,
   thread: elementTrashKind,
+  clock: elementTrashKind,
+  gauge: elementTrashKind,
   note: elementTrashKind
 };
 
@@ -51,5 +53,7 @@ export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   faction: 'trash.kind.faction',
   item: 'trash.kind.item',
   thread: 'trash.kind.thread',
+  clock: 'trash.kind.clock',
+  gauge: 'trash.kind.gauge',
   note: 'trash.kind.note'
 };

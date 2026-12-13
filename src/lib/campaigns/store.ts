@@ -217,15 +217,24 @@ export function createCampaignStore(sources: CampaignSources) {
     },
 
     /** Changes what the form holds; nothing when the element is gone. */
-    async updateElement(campaignId: string, { id, name, description, player }: CampaignElement) {
+    async updateElement(campaignId: string, element: CampaignElement) {
+      const { id, name, description, player, value, size } = element;
       await (
         await open(campaignId)
       ).batch([
         {
-          sql: 'UPDATE elements SET name = ?, description = ?, player = ? WHERE id = ?',
-          params: [name, description, Number(player), id]
+          sql: `UPDATE elements SET name = ?, description = ?, player = ?, value = ?, size = ?
+            WHERE id = ?`,
+          params: [name, description, Number(player), value, size, id]
         }
       ]);
+    },
+
+    /** The level of a clock or gauge alone. */
+    async setElementValue(campaignId: string, id: string, value: number): Promise<void> {
+      await (
+        await open(campaignId)
+      ).batch([{ sql: 'UPDATE elements SET value = ? WHERE id = ?', params: [value, id] }]);
     },
 
     async setElementActive(campaignId: string, id: string, active: boolean): Promise<void> {

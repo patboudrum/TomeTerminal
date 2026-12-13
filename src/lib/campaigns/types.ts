@@ -12,6 +12,8 @@ export const ELEMENT_KINDS = [
   'faction',
   'item',
   'thread',
+  'clock',
+  'gauge',
   'note'
 ] as const;
 export type ElementKind = (typeof ELEMENT_KINDS)[number];
@@ -25,6 +27,10 @@ export interface CampaignElement {
   readonly active: boolean;
   /** A character played by the player, not by the oracle. */
   readonly player: boolean;
+  /** Filled segments of a clock, or level of a gauge; 0 for the other kinds. */
+  readonly value: number;
+  /** Segments of a clock, or maximum of a gauge; 0 for the other kinds. */
+  readonly size: number;
   /** ISO 8601. */
   readonly createdAt: string;
 }
