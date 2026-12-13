@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { t } from '$lib/i18n';
   import GeneratorButtons from '$lib/oracles/ui/GeneratorButtons.svelte';
   import PackList from '$lib/oracles/ui/PackList.svelte';
@@ -9,13 +10,25 @@
   import OracleOutcome from '$lib/oracles/ui/OracleOutcome.svelte';
   import SceneList from '$lib/oracles/ui/SceneList.svelte';
   import { currentTension, getLastEntry, oracleForm } from '$lib/oracles/ui/oracle.svelte';
-  import { sceneFailed } from '$lib/oracles/scene/service.svelte';
+  import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
+  import { adoptSceneItems, getFreeItems, sceneFailed } from '$lib/oracles/scene/service.svelte';
   import { SCENE_KINDS } from '$lib/oracles/types';
 
   let outcome: HTMLDivElement;
+  let scope: HTMLParagraphElement;
+
+  const campaign = $derived(getCurrentCampaign());
+  const free = $derived(getFreeItems()?.length ?? 0);
 
   // A draw from a list further down shows up here.
   const showOutcome = () => outcome.scrollIntoView({ block: 'nearest' });
+
+  // The button goes away with what it moved: its focus goes to what says where it went.
+  async function adopt() {
+    await adoptSceneItems();
+    await tick();
+    scope.focus();
+  }
 </script>
 
 <div class="page">
@@ -39,6 +52,16 @@
   {#if sceneFailed()}
     <p class="alert" role="alert">{t('scene.failed')}</p>
   {/if}
+  <div class="scope">
+    <p bind:this={scope} tabindex="-1">
+      {campaign ? t('oracle.scope.campaign', { name: campaign.name }) : t('oracle.scope.free')}
+    </p>
+    {#if campaign && free > 0}
+      <button type="button" class="button" onclick={adopt}>
+        {t('scene.adopt', { count: free })}
+      </button>
+    {/if}
+  </div>
   <div class="scene">
     {#each SCENE_KINDS as kind (kind)}
       <SceneList {kind} ondraw={showOutcome} />
@@ -52,14 +75,16 @@
   .page {
     max-width: 52rem;
     margin: 0 auto;
-    padding: 1.5rem 2rem 3rem;
+    padding: 1.5rem min(2rem, 4vw) 3rem;
   }
 
   h1 {
     margin: 0 0 1rem;
     color: var(--accent);
     font-family: var(--font-head);
+    font-size: min(2em, 7vw);
     text-align: center;
+    overflow-wrap: anywhere;
   }
 
   /* A minimum height: what follows moves little from one result to the next. */
@@ -77,7 +102,22 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: 1.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
     margin-top: 2rem;
+  }
+
+  .scope p {
+    margin: 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
   }
 
   .none {

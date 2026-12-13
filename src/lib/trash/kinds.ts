@@ -1,3 +1,4 @@
+import { elementTrashKind } from '$lib/campaigns/elements';
 import { CAMPAIGN_KIND, campaignTrashKind, storyTrashKind } from '$lib/campaigns/trash-kinds';
 import { HISTORY_KIND, historyTrashKind } from '$lib/dice/history/store';
 import { MACRO_KIND, macroTrashKind } from '$lib/dice/macros/store';
@@ -23,7 +24,14 @@ export const KINDS: TrashKinds = {
   // The kind of a scenario, session or scene is its level.
   scenario: storyTrashKind('scenario'),
   session: storyTrashKind('session'),
-  scene: storyTrashKind('scene')
+  scene: storyTrashKind('scene'),
+  // Likewise, the kind of an element of a campaign is its own.
+  character: elementTrashKind,
+  location: elementTrashKind,
+  faction: elementTrashKind,
+  item: elementTrashKind,
+  thread: elementTrashKind,
+  note: elementTrashKind
 };
 
 export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
@@ -37,5 +45,11 @@ export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   [CAMPAIGN_KIND]: 'trash.kind.campaign',
   scenario: 'trash.kind.scenario',
   session: 'trash.kind.session',
-  scene: 'trash.kind.scene'
+  scene: 'trash.kind.scene',
+  character: 'trash.kind.character',
+  location: 'trash.kind.location',
+  faction: 'trash.kind.faction',
+  item: 'trash.kind.item',
+  thread: 'trash.kind.thread',
+  note: 'trash.kind.note'
 };

@@ -1,5 +1,6 @@
 /** What the campaigns screen keeps while the player goes elsewhere. */
-import type { CampaignDraft, StoryDraft } from '../draft';
+import type { CampaignDraft, ElementDraft, StoryDraft } from '../draft';
+import type { ElementKind } from '../types';
 
 export const screen = $state<{
   /** The campaign shown; `null` for the current one. */
@@ -10,4 +11,17 @@ export const screen = $state<{
   story: StoryDraft | null;
   /** Which items show their contents; absent means as by default. */
   open: Record<string, boolean>;
-}>({ selected: null, draft: null, story: null, open: {} });
+  /** Which part of a campaign is looked at. */
+  view: 'story' | 'elements';
+  kind: ElementKind;
+  /** The element being written, if any. */
+  element: ElementDraft | null;
+}>({
+  selected: null,
+  draft: null,
+  story: null,
+  open: {},
+  view: 'story',
+  kind: 'character',
+  element: null
+});

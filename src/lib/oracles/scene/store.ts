@@ -31,6 +31,11 @@ const insert = ({ id, kind, name, active, createdAt }: SceneItem): Statement => 
   params: [id, kind, name, Number(active), createdAt]
 });
 
+function insertOrIgnore(item: SceneItem): Statement {
+  const { sql, params } = insert(item);
+  return { sql: sql.replace('INSERT', 'INSERT OR IGNORE'), ...(params && { params }) };
+}
+
 const remove = (id: string): Statement => ({
   sql: 'DELETE FROM scene_items WHERE id = ?',
   params: [id]
@@ -94,6 +99,15 @@ export function createSceneStore(open: () => Promise<Database>) {
         params: [name, Number(active), id]
       }),
 
-    remove: (id: string) => run(remove(id))
+    remove: (id: string) => run(remove(id)),
+
+    /** Adds those that are not there; for items that come back from a campaign. */
+    async insertAll(items: readonly SceneItem[]): Promise<void> {
+      await (await open()).batch(items.map(insertOrIgnore));
+    },
+
+    async removeAll(ids: readonly string[]): Promise<void> {
+      await (await open()).batch(ids.map(remove));
+    }
   };
 }

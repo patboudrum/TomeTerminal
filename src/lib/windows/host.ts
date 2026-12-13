@@ -10,8 +10,10 @@ import {
   moveStoryItem,
   playScene,
   saveCampaign,
-  saveStoryItem
+  saveStoryItem,
+  setCampaignTension
 } from '$lib/campaigns/service.svelte';
+import { deleteElement, saveElement, toggleElement } from '$lib/campaigns/element-service.svelte';
 import {
   clearRolls,
   getHistory,
@@ -38,8 +40,9 @@ import {
 } from '$lib/oracles/history/service.svelte';
 import { deletePack, getPacks, packsFailed, savePack } from '$lib/oracles/packs/service.svelte';
 import {
+  adoptSceneItems,
   deleteSceneItem,
-  getSceneItems,
+  getFreeItems,
   saveSceneItem,
   sceneFailed,
   toggleSceneItem
@@ -102,7 +105,7 @@ export function takeSnapshot(): Snapshot {
     oracle: getLastEntry(),
     oracleHistory: getOracleHistory(),
     oracleFailed: oracleHistoryFailed(),
-    scene: getSceneItems(),
+    scene: getFreeItems(),
     sceneFailed: sceneFailed(),
     packs: getPacks(),
     packsFailed: packsFailed(),
@@ -190,6 +193,15 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'story.move': ({ step, ...item }) => moveStoryItem(item, step),
     'story.delete': deleteStoryItem,
     'story.play': ({ campaignId, sceneId }) => playScene(campaignId, sceneId),
+    'elements.save': async (draft) => {
+      if (!(await saveElement(draft))) throw new Error('The element was not saved');
+    },
+    'elements.toggle': async ({ campaignId, id }) => {
+      if (!(await toggleElement(campaignId, id))) throw new Error('The element was not changed');
+    },
+    'elements.delete': ({ campaignId, id }) => deleteElement(campaignId, id),
+    'campaigns.tension': ({ campaignId, level }) => setCampaignTension(campaignId, level),
+    'scene.adopt': adoptSceneItems,
     smoke: () => smokeCall()
   };
 

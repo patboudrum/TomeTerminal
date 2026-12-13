@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { formatNumber, t } from '$lib/i18n';
-  import { choose } from '$lib/settings/preferences.svelte';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
   import {
     LIKELIHOODS,
@@ -11,7 +10,7 @@
     type Likelihood
   } from '../types';
   import { oracleChance } from '../yes-no';
-  import { askQuestion, currentTension, drawWords, oracleForm } from './oracle.svelte';
+  import { askQuestion, currentTension, setTension, drawWords, oracleForm } from './oracle.svelte';
 
   /** The result, below everything that can produce one. */
   let { children }: { children: Snippet } = $props();
@@ -78,7 +77,7 @@
     name="tension"
     value={String(currentTension())}
     options={levels}
-    onchange={(value) => void choose({ tension: Number(value) || undefined })}
+    onchange={(value) => void setTension(Number(value))}
   />
 </div>
 

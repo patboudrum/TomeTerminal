@@ -36,6 +36,7 @@ type ShellActions = Pick<
   | 'runGenerator'
   | 'openCampaign'
   | 'openScene'
+  | 'openElements'
   | 'closeTab'
   | 'cycleTab'
 >;
@@ -50,6 +51,7 @@ export function currentCommands(shell: ShellActions): Command[] {
     ...shell,
     t,
     macros: getMacros() ?? [],
+    inCampaign: campaign !== undefined,
     campaigns: (getCampaigns() ?? []).filter(({ id }) => id !== getChoices().campaignId),
     scenes: (campaign ? allScenes(campaign) : [])
       .filter(({ scene }) => scene.id !== campaign?.currentSceneId)

@@ -7,6 +7,7 @@
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
   import { APP_NAME, isTauri } from '$lib/app-info';
+  import type { ElementKind } from '$lib/campaigns/types';
   import { screen as campaignScreen } from '$lib/campaigns/ui/screen.svelte';
   import {
     getCurrentCampaign,
@@ -147,6 +148,7 @@
       runGenerator: showGenerated,
       openCampaign,
       openScene,
+      openElements,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -205,6 +207,14 @@
     if (!campaign) return;
     void playScene(campaign.id, sceneId);
     campaignScreen.selected = campaign.id;
+    campaignScreen.view = 'story';
+    openModule('campaigns');
+  }
+
+  function openElements(kind: ElementKind) {
+    campaignScreen.selected = getCurrentCampaign()?.id ?? null;
+    campaignScreen.view = 'elements';
+    campaignScreen.kind = kind;
     openModule('campaigns');
   }
 

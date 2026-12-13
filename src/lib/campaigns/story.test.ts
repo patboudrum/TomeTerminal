@@ -21,6 +21,8 @@ const campaign = (currentSceneId = ''): LoadedCampaign => ({
   aiPrompt: '',
   createdAt: '2026-12-13',
   currentSceneId,
+  elements: [],
+  tension: 0,
   scenarios: buildTree({
     scenario: [item('a'), item('b')],
     session: [item('s1', 'b'), item('s2', 'a'), item('lost', 'gone')],

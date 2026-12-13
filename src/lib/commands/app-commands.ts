@@ -1,6 +1,7 @@
 /** The commands of the application, built from its current state. Pure, hence testable. */
 import { formatDice } from '$lib/dice/format';
 import { parseDice } from '$lib/dice/parse';
+import { ELEMENT_KINDS, type ElementKind } from '$lib/campaigns/types';
 import type { MessageKey, MessageValues } from '$lib/i18n';
 import {
   MEANING_ORACLES,
@@ -41,6 +42,8 @@ export interface CommandContext {
   }[];
   /** The campaigns other than the current one. */
   readonly campaigns: readonly { id: string; name: string }[];
+  /** True when a campaign is being played. */
+  readonly inCampaign: boolean;
   /** The scenes of the current campaign, other than the one being played. */
   readonly scenes: readonly { id: string; name: string; session: string }[];
   /** Favorites first. */
@@ -62,6 +65,7 @@ export interface CommandContext {
   runGenerator(packId: string, generatorId: string): void;
   openCampaign(id: string): void;
   openScene(id: string): void;
+  openElements(kind: ElementKind): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -171,6 +175,12 @@ const campaigns = (c: CommandContext): Command[] => [
     group: 'campaigns',
     title: c.t('command.scene', { name, session }),
     run: () => c.openScene(id)
+  })),
+  ...(c.inCampaign ? ELEMENT_KINDS : []).map((kind): Command => ({
+    id: `elements:${kind}`,
+    group: 'campaigns',
+    title: c.t('command.elements', { name: c.t(`elements.${kind}.title`) }),
+    run: () => c.openElements(kind)
   })),
   ...c.campaigns.map(({ id, name }): Command => ({
     id: `campaign:${id}`,

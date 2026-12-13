@@ -2,9 +2,10 @@
  * The latest consultation of the application, and what is typed on the screen. The entry is shared
  * state: the main window holds it, so that it survives a module moving between windows.
  */
+import { getCurrentCampaign, setCampaignTension } from '$lib/campaigns/service.svelte';
 import { createDie } from '$lib/dice';
 import { getLocale } from '$lib/i18n';
-import { getChoices } from '$lib/settings/preferences.svelte';
+import { choose, getChoices } from '$lib/settings/preferences.svelte';
 import { isDetached, tellMain } from '$lib/windows/client';
 import { builtinPack } from '../builtin';
 import { consult, drawFocus, generate, inspire } from '../entry';
@@ -39,7 +40,17 @@ function keep(entry: OracleEntry): void {
   else void recordEntry(entry);
 }
 
-export const currentTension = (): number => tensionLevel(getChoices().tension);
+/** The tension of the current campaign, else the one set outside campaigns. */
+export function currentTension(): number {
+  const campaign = getCurrentCampaign();
+  return tensionLevel(campaign ? campaign.tension : getChoices().tension);
+}
+
+export function setTension(level: number): Promise<void> {
+  const campaign = getCurrentCampaign();
+  if (campaign) return setCampaignTension(campaign.id, level);
+  return choose({ tension: level || undefined });
+}
 
 export function askQuestion(question: string, likelihood: Likelihood): void {
   const scene = { tension: currentTension(), items: getSceneItems() ?? [] };

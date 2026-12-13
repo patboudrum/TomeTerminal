@@ -64,7 +64,8 @@ export async function refreshCampaigns(): Promise<void> {
   }
 }
 
-async function attempt(operation: () => Promise<void>): Promise<boolean> {
+/** Runs a change and reads the campaigns again; false when it did not go through. */
+export async function changeCampaigns(operation: () => Promise<void>): Promise<boolean> {
   try {
     await operation();
     failed = false;
@@ -77,7 +78,7 @@ async function attempt(operation: () => Promise<void>): Promise<boolean> {
 }
 
 /** Sends to the main window; false when it could not do it. */
-const ask = (request: Promise<void>): Promise<boolean> =>
+export const ask = (request: Promise<void>): Promise<boolean> =>
   request.then(
     () => true,
     (error: unknown) => {
@@ -86,7 +87,7 @@ const ask = (request: Promise<void>): Promise<boolean> =>
     }
   );
 
-async function toTrash(deletion: Parameters<typeof deleteToTrash>[0]): Promise<void> {
+export async function toTrash(deletion: Parameters<typeof deleteToTrash>[0]): Promise<void> {
   await deleteToTrash(deletion);
   // The trash keeps its own failures to itself.
   if (trashFailed()) throw new Error('Not deleted');
@@ -95,7 +96,7 @@ async function toTrash(deletion: Parameters<typeof deleteToTrash>[0]): Promise<v
 /** Creates or changes a campaign; a new one becomes the campaign being played. Undoable. */
 export function saveCampaign(draft: CampaignDraft): Promise<boolean> {
   if (isDetached()) return ask(callMain('campaigns.save', draft));
-  return attempt(async () => {
+  return changeCampaigns(async () => {
     const before = draft.isNew ? undefined : await store.find(draft.id);
     if (!draft.isNew && !before) throw new Error('This campaign is gone');
     const after = toCampaign(draft, before);
@@ -144,7 +145,7 @@ const deletionOf = ({ id, name }: { id: string; name: string }) => ({
 /** To the trash, hence undoable: the folder stays until the deletion is made permanent. */
 export function deleteCampaign(id: string): Promise<void> {
   if (isDetached()) return tellMain('campaigns.delete', id);
-  return attempt(async () => {
+  return changeCampaigns(async () => {
     const campaign = await store.find(id);
     if (campaign) await toTrash(deletionOf(campaign));
   }).then(() => undefined);
@@ -153,7 +154,7 @@ export function deleteCampaign(id: string): Promise<void> {
 export function saveStoryItem(draft: StoryDraft): Promise<boolean> {
   if (isDetached()) return ask(callMain('story.save', draft));
   const { campaignId, level } = draft;
-  return attempt(async () => {
+  return changeCampaigns(async () => {
     const before = draft.isNew ? undefined : await store.findItem(campaignId, level, draft.id);
     if (!draft.isNew && !before) throw new Error('This item is gone');
     let after = toStoryItem(draft, before);
@@ -183,13 +184,13 @@ export function saveStoryItem(draft: StoryDraft): Promise<boolean> {
 /** Not recorded for undo: the opposite button undoes it. */
 export function moveStoryItem({ campaignId, level, id }: ItemRef, step: -1 | 1): Promise<void> {
   if (isDetached()) return tellMain('story.move', { campaignId, level, id, step });
-  return attempt(() => store.move(campaignId, level, id, step)).then(() => undefined);
+  return changeCampaigns(() => store.move(campaignId, level, id, step)).then(() => undefined);
 }
 
 /** To the trash of the campaign with all it holds, hence undoable. */
 export function deleteStoryItem({ campaignId, level, id }: ItemRef): Promise<void> {
   if (isDetached()) return tellMain('story.delete', { campaignId, level, id });
-  return attempt(async () => {
+  return changeCampaigns(async () => {
     const item = await store.findItem(campaignId, level, id);
     if (!item) return;
     await toTrash({ kind: level, label: item.name, payload: item, campaign: campaignId });
@@ -199,8 +200,13 @@ export function deleteStoryItem({ campaignId, level, id }: ItemRef): Promise<voi
 /** Plays a scene, and its campaign with it; `''` leaves the scene. Not undoable. */
 export async function playScene(campaignId: string, sceneId: string): Promise<void> {
   if (isDetached()) return tellMain('story.play', { campaignId, sceneId });
-  const done = await attempt(() => store.setCurrentScene(campaignId, sceneId));
+  const done = await changeCampaigns(() => store.setCurrentScene(campaignId, sceneId));
   if (done && sceneId) await setCurrentCampaign(campaignId);
+}
+
+export function setCampaignTension(campaignId: string, level: number): Promise<void> {
+  if (isDetached()) return tellMain('campaigns.tension', { campaignId, level });
+  return changeCampaigns(() => store.setTension(campaignId, level)).then(() => undefined);
 }
 
 /** The campaign and scene being played, to note on what happens now. */

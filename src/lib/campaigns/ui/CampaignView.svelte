@@ -1,9 +1,11 @@
 <script lang="ts">
   import { languageName, getLocale, t } from '$lib/i18n';
+  import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
   import { skinName, SKINS } from '$lib/skins';
   import { editCampaignDraft } from '../draft';
   import { deleteCampaign, setCurrentCampaign } from '../service.svelte';
   import type { LoadedCampaign } from '../types';
+  import ElementList from './ElementList.svelte';
   import StoryList from './StoryList.svelte';
   import { screen } from './screen.svelte';
 
@@ -57,17 +59,40 @@
   <button type="button" class="button" onclick={remove}>{t('campaigns.delete')}</button>
 </div>
 
-<section aria-labelledby="story-title">
-  <h3 id="story-title">{t('story.title')}</h3>
-  <StoryList {campaign} level="scenario" parentId="" items={campaign.scenarios} />
-</section>
+<div class="view">
+  <ChoiceGroup
+    label={t('campaigns.view')}
+    name="campaign-view"
+    value={screen.view}
+    options={[
+      { value: 'story', label: t('campaigns.view.story') },
+      { value: 'elements', label: t('campaigns.view.elements') }
+    ]}
+    onchange={(value) => (screen.view = value === 'elements' ? 'elements' : 'story')}
+  />
+</div>
+
+{#if screen.view === 'story'}
+  <section aria-labelledby="story-title">
+    <h3 id="story-title">{t('story.title')}</h3>
+    <StoryList {campaign} level="scenario" parentId="" items={campaign.scenarios} />
+  </section>
+{:else}
+  <ElementList {campaign} />
+{/if}
 
 <style>
   h3 {
-    margin: 1.5rem 0 0.5rem;
+    margin: 0.75rem 0 0.5rem;
     color: var(--accent);
     font-family: var(--font-head);
     font-size: 1rem;
+  }
+
+  .view {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.75rem;
   }
 
   h2 {

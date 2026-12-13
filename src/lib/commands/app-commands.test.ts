@@ -31,6 +31,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     openCampaign: vi.fn(),
     scenes: [],
     openScene: vi.fn(),
+    openElements: vi.fn(),
+    inCampaign: false,
     openModule: vi.fn(),
     rollNotation: vi.fn(),
     drawTable: vi.fn(),
@@ -176,6 +178,14 @@ describe('generator commands', () => {
     const c = context({ scenes: [{ id: 's1', name: 'Le quai', session: 'Session 1' }] });
     run(c, 'play-scene:s1');
     expect(c.openScene).toHaveBeenCalledWith('s1');
+  });
+
+  it('shows each kind of element, only while a campaign is played', () => {
+    expect(ids(context()).filter((id) => id.startsWith('elements:'))).toEqual([]);
+    const c = context({ inCampaign: true });
+    expect(ids(c).filter((id) => id.startsWith('elements:'))).toHaveLength(6);
+    run(c, 'elements:faction');
+    expect(c.openElements).toHaveBeenCalledWith('faction');
   });
 });
 

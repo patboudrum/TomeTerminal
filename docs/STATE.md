@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.2 validée)_
+_Dernière mise à jour : 2026-12-13 (phase 5.3 faite, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -21,7 +21,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.2 validée)_
   et poussée.
 - **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main`, non poussée.
 - **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main`, non poussée.
-- En cours : **5.3** (personnages, lieux, factions, objets, fils, notes).
+- **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) faite, à valider** (branche `feat/5-3-elements`).
+- Ensuite : **5.4** (horloges et jauges).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -76,6 +77,19 @@ _Dernière mise à jour : 2026-12-13 (phase 5.2 validée)_
 - 5.2 : sessions et scènes (ADR-032), `src/lib/campaigns/{story,store,trash-kinds}.ts`, `ui/{StoryList,StoryForm}
   .svelte`, migration 3 des campagnes, migration 9 de la bibliothèque (contexte des jets), scène en cours dans la barre
   d'état et la palette.
+- 5.3 : éléments (ADR-033), `src/lib/campaigns/{elements,element-service.svelte}.ts`, `ui/{ElementList,ElementForm}
+  .svelte`, vue « Éléments » à côté de l'histoire, migration 4 des campagnes. L'oracle lit les fils, les PNJ et la tension
+  de la campagne en cours ; bouton de reprise des listes hors campagne ; palette « Voir les éléments ».
+
+## Vérifié (Fedora, 5.3, 2026-12-13)
+- **Vraie application** : le smoke test crée un élément et règle la tension depuis la fenêtre détachée, reprend les
+  listes puis annule, supprime l'élément et le rétablit. Lancé sur des données produites par le code de la 5.2, avec
+  une campagne en cours : campagne 3 → 4 avec `campaign.v3.bak`, histoire conservée.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python), clics et touches **simulés en
+  JavaScript** : les six sortes, modification, suppression, annulation, corbeille, reprise et annulation, PNJ tiré et PJ
+  jamais, tension par campagne, renommage depuis l'oracle sans perdre la description, palette, 2 skins, FR/EN, 420×560
+  en mode table à 150 %. Deux défauts corrigés : focus perdu après la reprise, titre « Oracles » débordant à 420 px.
+- `pnpm verify` vert (772 tests TS, 24 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.2, 2026-12-13)
 - **Vraie application** : le smoke test crée scénario, session et scène depuis la fenêtre détachée, lance un jet et
@@ -221,6 +235,11 @@ _Dernière mise à jour : 2026-12-13 (phase 5.2 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.3 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran, ni affichage des éléments dans une
+  fenêtre détachée (résoudre et reprendre n'y sont pas exercés non plus).
+- 5.3 : la reprise déplace les deux listes d'un coup, sans choix ni fusion des doublons de nom ; une fois l'application
+  fermée, rien ne ramène un élément hors campagne.
+- 5.3 : pas de lien entre éléments, ni de recherche ni de réordonnancement ; les notes sont du texte brut.
 - 5.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran, ni affichage de l'arbre dans une
   fenêtre détachée.
 - 5.2 : avec beaucoup de sessions, la page s'allonge (boutons sous chaque élément, tous les niveaux sur un écran) ; pas
@@ -302,7 +321,6 @@ _Dernière mise à jour : 2026-12-13 (phase 5.2 validée)_
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
   dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister).
-- Étape 5 : rattacher les fils, les personnages (5.3) et la tension à la campagne ; reprendre les listes existantes.
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - 5.7 : proposer de copier les campagnes lors d'un changement de dossier de données (annoncé par l'ADR-014).
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).

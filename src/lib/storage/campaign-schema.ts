@@ -46,5 +46,19 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         created_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 4,
+    statements: [
+      `CREATE TABLE elements (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        active INTEGER NOT NULL,
+        player INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

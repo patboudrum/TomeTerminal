@@ -359,3 +359,16 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Reporté** : contexte des consultations d'oracle et des tirages de table ; filtre de l'historique ; date de partie
   d'une session distincte de sa date de création.
 
+## ADR-033 — Éléments de campagne ; listes et tension par campagne (complète ADR-029 et ADR-031)
+- **Une seule table** `elements` par campagne (migration 4) : six sortes (personnage, lieu, faction, objet, fil, note),
+  un nom, un texte, un état (en jeu ou non) et, pour un personnage, « joueur ». Une sorte inconnue est ignorée à la
+  lecture.
+- **L'oracle suit la campagne en cours** : ses fils et ses personnages non joueurs, et sa tension (`meta`, clé
+  `tension`). Sans campagne, les listes de la bibliothèque et la tension des réglages restent.
+- **Personnages joueurs** : jamais tirés au sort.
+- **Reprise explicite** : les listes hors campagne ne bougent pas seules (on ne sait pas à quelle campagne elles
+  appartiennent) ; un bouton les déplace toutes, annulable. La destination est écrite avant d'effacer la source : une
+  panne laisse un doublon plutôt qu'une perte.
+- **Corbeille** : celle de la campagne ; la sorte de l'entrée est celle de l'élément.
+- **Reporté** : liens entre éléments, réordonnancement, recherche, reprise élément par élément, affichage en tableau de
+  bord (5.6), tension hors campagne reprise par une campagne.

@@ -3,7 +3,8 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
-import { newCampaignDraft, newStoryDraft } from '$lib/campaigns/draft';
+import { newCampaignDraft, newElementDraft, newStoryDraft } from '$lib/campaigns/draft';
+import { deleteElement, saveElement } from '$lib/campaigns/element-service.svelte';
 import { currentScene } from '$lib/campaigns/story';
 import { LEVELS } from '$lib/campaigns/types';
 import {
@@ -12,7 +13,9 @@ import {
   getCampaigns,
   getCurrentCampaign,
   saveCampaign,
-  saveStoryItem
+  saveStoryItem,
+  setCampaignTension,
+  setCurrentCampaign
 } from '$lib/campaigns/service.svelte';
 import { tauriCampaignFolders } from '$lib/storage/tauri';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
@@ -21,7 +24,13 @@ import { undo } from '$lib/history/undo.svelte';
 import { clearOracleHistory, getOracleHistory } from '$lib/oracles/history/service.svelte';
 import { parsePack } from '$lib/oracles/pack';
 import { deletePack, getPacks } from '$lib/oracles/packs/service.svelte';
-import { deleteSceneItem, getSceneItems, saveSceneItem } from '$lib/oracles/scene/service.svelte';
+import {
+  adoptSceneItems,
+  deleteSceneItem,
+  getFreeItems,
+  getSceneItems,
+  saveSceneItem
+} from '$lib/oracles/scene/service.svelte';
 import { askQuestion, getLastEntry, runGenerator } from '$lib/oracles/ui/oracle.svelte';
 import { getLastRoll, roll } from '$lib/dice/ui/roller.svelte';
 import { fromDraft, newDraft } from '$lib/tables/library/draft';
@@ -45,6 +54,8 @@ const SMOKE_PACK = parsePack({
 
 /** In the main window. The native side gives up after its own timeout. */
 export async function runWindowSelfCheck(): Promise<void> {
+  // What the detached window adds to the oracle must go to the free lists, not to a campaign.
+  await setCurrentCampaign(undefined);
   const arrived = smokeCallReceived();
   await detachModule('trash', 'smoke test');
   await arrived;
@@ -121,12 +132,36 @@ async function runPackSelfCheck(): Promise<void> {
 
 /** The thread added by the detached window: deleted to the trash, and back with undo. */
 async function runSceneSelfCheck(): Promise<void> {
+  // The thread was added before any campaign: its free list is the one to look at.
+  await setCurrentCampaign(undefined);
   const saved = () => getSceneItems()?.find((item) => item.name === MARK);
   await until(() => saved() !== undefined, 'the thread was not saved');
   await deleteSceneItem(saved()!.id);
   await until(() => saved() === undefined, 'the thread was not deleted');
   await undo();
   await until(() => saved() !== undefined, 'the deleted thread did not come back');
+}
+
+/** The free thread joins the campaign; an element goes to its trash and back. */
+async function runElementSelfCheck(id: string): Promise<void> {
+  const campaign = () => getCampaigns()?.find((item) => item.id === id);
+  const element = () => campaign()?.elements.find((item) => item.kind === 'location');
+  await until(() => element() !== undefined, 'the element was not saved');
+  await until(() => campaign()?.tension === 3, 'the tension was not saved');
+
+  const free = getFreeItems()!.length;
+  await adoptSceneItems();
+  await until(
+    () => getFreeItems()?.length === 0 && getSceneItems()?.some((item) => item.name === MARK),
+    'the free thread did not join the campaign'
+  );
+  await undo();
+  await until(() => getFreeItems()?.length === free, 'the thread did not leave the campaign again');
+
+  await deleteElement(id, element()!.id);
+  await until(() => element() === undefined, 'the element was not deleted');
+  await undo();
+  await until(() => element() !== undefined, 'the deleted element did not come back');
 }
 
 /**
@@ -139,6 +174,7 @@ async function runCampaignSelfCheck(): Promise<void> {
   const scene = () => scenario()?.children[0]?.children[0];
   await until(() => scene() !== undefined, 'the campaign and its scene were not saved');
   const { id } = saved()!;
+  await setCurrentCampaign(id);
   await until(() => getCurrentCampaign()?.id === id, 'the new campaign is not the current one');
   await until(() => currentScene(saved())?.scene.name === MARK, 'the new scene is not played');
 
@@ -154,6 +190,8 @@ async function runCampaignSelfCheck(): Promise<void> {
   await until(() => scenario() === undefined, 'the scenario was not deleted');
   await undo();
   await until(() => scene() !== undefined, 'the deleted scenario did not come back whole');
+
+  await runElementSelfCheck(id);
 
   await deleteCampaign(id);
   await until(() => saved() === undefined, 'the campaign was not deleted');
@@ -203,6 +241,9 @@ export async function runDetachedSelfCheck(): Promise<void> {
       if (!(await saveStoryItem(item))) throw new Error(`the ${level} was not saved`);
       parentId = item.id;
     }
+    const element = { ...newElementDraft(campaign.id, 'location'), name: MARK };
+    if (!(await saveElement(element))) throw new Error('the element was not saved');
+    await setCampaignTension(campaign.id, 3);
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

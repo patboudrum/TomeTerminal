@@ -3,9 +3,17 @@
  * only remembers which ones are in the trash.
  */
 import type { Database, Row } from '$lib/storage/database';
+import { elementsOf, insertElement, removeElement, toElement } from './elements';
 import { buildTree, childLevel } from './story';
 import { insertItem, PARENT_COLUMN, removeItem, tableOf } from './trash-kinds';
-import type { Campaign, Level, LoadedCampaign, StoryItem, StoryNode } from './types';
+import type {
+  Campaign,
+  CampaignElement,
+  Level,
+  LoadedCampaign,
+  StoryItem,
+  StoryNode
+} from './types';
 
 export interface CampaignSources {
   library(): Promise<Database>;
@@ -24,6 +32,7 @@ export interface CampaignList {
 
 const DEFINITION = 'campaign';
 const CURRENT_SCENE = 'currentScene';
+const TENSION = 'tension';
 const FIELDS = ['genre', 'system', 'language', 'skin', 'aiPrompt', 'createdAt'] as const;
 
 /** The stored definition; the folder name is the identifier, so a copied folder stays usable. */
@@ -114,7 +123,9 @@ export function createCampaignStore(sources: CampaignSources) {
           campaigns.push({
             ...campaign,
             scenarios: await treeOf(db),
-            currentSceneId: (await metaOf(db, CURRENT_SCENE)) ?? ''
+            currentSceneId: (await metaOf(db, CURRENT_SCENE)) ?? '',
+            elements: await elementsOf(db),
+            tension: Number(await metaOf(db, TENSION)) || 0
           });
         } catch (error) {
           console.error(error);
@@ -192,6 +203,52 @@ export function createCampaignStore(sources: CampaignSources) {
           params: [position, siblingId]
         }))
       );
+    },
+
+    async findElement(campaignId: string, id: string): Promise<CampaignElement | undefined> {
+      const [row] = await (
+        await open(campaignId)
+      ).query('SELECT * FROM elements WHERE id = ?', [id]);
+      return row && toElement(row);
+    },
+
+    async insertElement(campaignId: string, element: CampaignElement): Promise<void> {
+      await (await open(campaignId)).batch([insertElement(element)]);
+    },
+
+    /** Changes what the form holds; nothing when the element is gone. */
+    async updateElement(campaignId: string, { id, name, description, player }: CampaignElement) {
+      await (
+        await open(campaignId)
+      ).batch([
+        {
+          sql: 'UPDATE elements SET name = ?, description = ?, player = ? WHERE id = ?',
+          params: [name, description, Number(player), id]
+        }
+      ]);
+    },
+
+    async setElementActive(campaignId: string, id: string, active: boolean): Promise<void> {
+      await (
+        await open(campaignId)
+      ).batch([
+        { sql: 'UPDATE elements SET active = ? WHERE id = ?', params: [Number(active), id] }
+      ]);
+    },
+
+    /** Adds several at once; one already there is left as it is. */
+    async adoptElements(campaignId: string, elements: readonly CampaignElement[]): Promise<void> {
+      await (
+        await open(campaignId)
+      ).batch(elements.map((element) => insertElement(element, 'INSERT OR IGNORE')));
+    },
+
+    async removeElements(campaignId: string, ids: readonly string[]): Promise<void> {
+      await (await open(campaignId)).batch(ids.map(removeElement));
+    },
+
+    async setTension(campaignId: string, level: number): Promise<void> {
+      await setMeta(await open(campaignId), TENSION, String(level));
     },
 
     /** Empty for none. */

@@ -1,8 +1,11 @@
 /** What the player types, and what it becomes. */
 import {
   CAMPAIGN_LIMITS,
+  ELEMENT_LIMITS,
   STORY_LIMITS,
   type Campaign,
+  type CampaignElement,
+  type ElementKind,
   type Level,
   type LoadedCampaign,
   type StoryItem
@@ -22,6 +25,36 @@ export interface StoryDraft {
   name: string;
   summary: string;
 }
+export interface ElementDraft {
+  id: string;
+  isNew: boolean;
+  campaignId: string;
+  kind: ElementKind;
+  name: string;
+  description: string;
+  player: boolean;
+}
+
+export const newElementDraft = (campaignId: string, kind: ElementKind): ElementDraft => ({
+  id: crypto.randomUUID(),
+  isNew: true,
+  campaignId,
+  kind,
+  name: '',
+  description: '',
+  player: false
+});
+
+export const editElementDraft = (campaignId: string, element: CampaignElement): ElementDraft => ({
+  id: element.id,
+  isNew: false,
+  campaignId,
+  kind: element.kind,
+  name: element.name,
+  description: element.description,
+  player: element.player
+});
+
 export const newCampaignDraft = (language: string): CampaignDraft => ({
   id: crypto.randomUUID(),
   isNew: true,
@@ -97,6 +130,20 @@ export function toStoryItem(draft: StoryDraft, existing?: StoryItem): StoryItem 
     name: text(draft.name, STORY_LIMITS.name, true),
     summary: text(draft.summary, STORY_LIMITS.summary),
     position: existing?.position ?? 0,
+    createdAt: existing?.createdAt ?? new Date().toISOString()
+  };
+}
+
+/** Same for an element; only a character can be the player's. */
+export function toElement(draft: ElementDraft, existing?: CampaignElement): CampaignElement {
+  const kind = existing?.kind ?? draft.kind;
+  return {
+    id: draft.id,
+    kind,
+    name: text(draft.name, ELEMENT_LIMITS.name, true),
+    description: text(draft.description, ELEMENT_LIMITS.description),
+    active: existing?.active ?? true,
+    player: kind === 'character' && draft.player,
     createdAt: existing?.createdAt ?? new Date().toISOString()
   };
 }

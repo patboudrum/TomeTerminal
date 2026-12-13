@@ -3,6 +3,32 @@
 export const CAMPAIGN_LIMITS = { name: 100, genre: 60, system: 100, aiPrompt: 4000 } as const;
 export const STORY_LIMITS = { name: 150, summary: 4000 } as const;
 
+export const ELEMENT_LIMITS = { name: 100, description: 4000 } as const;
+
+/** What a campaign keeps track of, besides its story (ADR-033). */
+export const ELEMENT_KINDS = [
+  'character',
+  'location',
+  'faction',
+  'item',
+  'thread',
+  'note'
+] as const;
+export type ElementKind = (typeof ELEMENT_KINDS)[number];
+
+export interface CampaignElement {
+  readonly id: string;
+  readonly kind: ElementKind;
+  readonly name: string;
+  readonly description: string;
+  /** False for a resolved thread or a character who left. */
+  readonly active: boolean;
+  /** A character played by the player, not by the oracle. */
+  readonly player: boolean;
+  /** ISO 8601. */
+  readonly createdAt: string;
+}
+
 /** Suggestions only: the genre is free text. */
 export const GENRES = [
   'fantasy',
@@ -57,4 +83,8 @@ export interface LoadedCampaign extends Campaign {
   readonly scenarios: readonly StoryNode[];
   /** The scene being played, if any; may name a scene that is in the trash. */
   readonly currentSceneId: string;
+  /** In the order they were added. */
+  readonly elements: readonly CampaignElement[];
+  /** Level of the oracle's tension counter; 0 when it is off. */
+  readonly tension: number;
 }
