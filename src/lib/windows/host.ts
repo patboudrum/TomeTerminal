@@ -4,12 +4,13 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import {
   campaignsFailed,
   deleteCampaign,
-  deleteScenario,
+  deleteStoryItem,
   getCampaigns,
   getUnreadableCampaigns,
-  moveScenario,
+  moveStoryItem,
+  playScene,
   saveCampaign,
-  saveScenario
+  saveStoryItem
 } from '$lib/campaigns/service.svelte';
 import {
   clearRolls,
@@ -50,6 +51,7 @@ import {
   emptyTrash,
   getEntries,
   hasFailed,
+  needsParent,
   onDataFolderChanged,
   purgeFromTrash,
   refreshTrash,
@@ -88,6 +90,7 @@ export function takeSnapshot(): Snapshot {
     // Detached windows act on entries by id: what it takes to restore them stays here.
     trash: getEntries()?.map((entry) => ({ ...entry, payload: null })) ?? null,
     trashFailed: hasFailed(),
+    trashNeedsParent: needsParent(),
     roll: getLastRoll(),
     history: getHistory(),
     historyFailed: historyFailed(),
@@ -181,11 +184,12 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       if (!(await saveCampaign(draft))) throw new Error('The campaign was not saved');
     },
     'campaigns.delete': deleteCampaign,
-    'scenarios.save': async (draft) => {
-      if (!(await saveScenario(draft))) throw new Error('The scenario was not saved');
+    'story.save': async (draft) => {
+      if (!(await saveStoryItem(draft))) throw new Error('The item was not saved');
     },
-    'scenarios.move': ({ campaignId, id, step }) => moveScenario(campaignId, id, step),
-    'scenarios.delete': ({ campaignId, id }) => deleteScenario(campaignId, id),
+    'story.move': ({ step, ...item }) => moveStoryItem(item, step),
+    'story.delete': deleteStoryItem,
+    'story.play': ({ campaignId, sceneId }) => playScene(campaignId, sceneId),
     smoke: () => smokeCall()
   };
 

@@ -89,5 +89,10 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
     version: 8,
     // Campaigns in the trash: their folders stay until the deletion is made permanent.
     statements: ['CREATE TABLE deleted_campaigns (id TEXT PRIMARY KEY) STRICT']
+  },
+  {
+    version: 9,
+    // The campaign and scene a roll was made in, as JSON; NULL outside a campaign.
+    statements: ['ALTER TABLE rolls ADD COLUMN context TEXT']
   }
 ];

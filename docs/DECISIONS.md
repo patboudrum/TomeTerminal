@@ -345,3 +345,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Champs** : genre et système en texte libre (suggestions pour le genre), langue du contenu, skin associé (appliqué
   en 9.3), consignes IA (étape 8). Un scénario a un titre, un résumé et un rang.
 - **Reporté** : copie des campagnes au changement de dossier de données, duplication, archivage, export (5.7).
+
+## ADR-032 — Sessions, scènes et contexte des jets (complète ADR-020 et ADR-031)
+- **Hiérarchie stricte** : scénario → session → scène. Tables `sessions` et `scenes` (migration 3 des campagnes), avec
+  clés étrangères **sans cascade** : rien ne disparaît sans avoir été copié dans la corbeille.
+- **Corbeille** : un élément part avec tout ce qu'il contient, dans une seule entrée, et revient entier. Un élément
+  supprimé séparément ne se restaure qu'après ce qui le contenait (l'écran le dit). Supprimer définitivement un parent
+  retire aussi les entrées devenues impossibles à restaurer.
+- **Scène en cours** : mémorisée dans chaque campagne (`meta`, clé `currentScene`) ; une scène créée le devient. La
+  session et le scénario en découlent. Non annulable.
+- **Contexte d'un jet** : la fenêtre principale note la campagne et la scène, **noms copiés**, dans la colonne `context`
+  de `rolls` (migration 9 de la bibliothèque). Il survit à un renommage ou à une suppression.
+- **Reporté** : contexte des consultations d'oracle et des tirages de table ; filtre de l'historique ; date de partie
+  d'une session distincte de sa date de création.
+

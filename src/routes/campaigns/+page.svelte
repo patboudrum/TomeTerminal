@@ -23,7 +23,7 @@
 
   async function select(id: string) {
     screen.selected = id;
-    screen.scenario = null;
+    screen.story = null;
     await tick();
     // Below the list on a narrow window.
     detail?.scrollIntoView({ block: 'nearest' });

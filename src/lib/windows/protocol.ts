@@ -2,7 +2,8 @@
  * What windows say to each other. The main window holds the shared state and does all the
  * writing: detached windows ask it to act, and mirror what it publishes.
  */
-import type { CampaignDraft, ScenarioDraft } from '$lib/campaigns/draft';
+import type { CampaignDraft, StoryDraft } from '$lib/campaigns/draft';
+import type { ItemRef } from '$lib/campaigns/service.svelte';
 import type { LoadedCampaign } from '$lib/campaigns/types';
 import type { Page, Roll } from '$lib/dice/history/store';
 import type { Macro, MacroDraft } from '$lib/dice/macros/store';
@@ -62,9 +63,10 @@ export interface Operations {
   'packs.delete': string;
   'campaigns.save': CampaignDraft;
   'campaigns.delete': string;
-  'scenarios.save': ScenarioDraft;
-  'scenarios.move': { readonly campaignId: string; readonly id: string; readonly step: -1 | 1 };
-  'scenarios.delete': { readonly campaignId: string; readonly id: string };
+  'story.save': StoryDraft;
+  'story.move': ItemRef & { readonly step: -1 | 1 };
+  'story.delete': ItemRef;
+  'story.play': { readonly campaignId: string; readonly sceneId: string };
   smoke: undefined;
 }
 
@@ -76,6 +78,7 @@ export interface Snapshot {
   readonly notice: Notice | null;
   readonly trash: readonly PlacedEntry[] | null;
   readonly trashFailed: boolean;
+  readonly trashNeedsParent: boolean;
   readonly roll: Roll | null;
   readonly history: Page | null;
   readonly historyFailed: boolean;

@@ -1,7 +1,7 @@
-/** A campaign and its scenarios. Each campaign lives in its own database (ADR-004, ADR-031). */
+/** A campaign and what it holds. Each campaign lives in its own database (ADR-004, ADR-031). */
 
 export const CAMPAIGN_LIMITS = { name: 100, genre: 60, system: 100, aiPrompt: 4000 } as const;
-export const SCENARIO_LIMITS = { name: 150, summary: 4000 } as const;
+export const STORY_LIMITS = { name: 150, summary: 4000 } as const;
 
 /** Suggestions only: the genre is free text. */
 export const GENRES = [
@@ -32,17 +32,29 @@ export interface Campaign {
   readonly createdAt: string;
 }
 
-/** A scenario or chapter. */
-export interface Scenario {
+/** The three levels under a campaign (ADR-032), from the outermost. */
+export const LEVELS = ['scenario', 'session', 'scene'] as const;
+export type Level = (typeof LEVELS)[number];
+
+/** A scenario (or chapter), a session or a scene. */
+export interface StoryItem {
   readonly id: string;
+  /** The item it belongs to; empty for a scenario. */
+  readonly parentId: string;
   readonly name: string;
   readonly summary: string;
-  /** Rank within the campaign. */
+  /** Rank among its siblings. */
   readonly position: number;
   readonly createdAt: string;
 }
 
+export interface StoryNode extends StoryItem {
+  /** In reading order; a scene has none. */
+  readonly children: readonly StoryNode[];
+}
+
 export interface LoadedCampaign extends Campaign {
-  /** In reading order. */
-  readonly scenarios: readonly Scenario[];
+  readonly scenarios: readonly StoryNode[];
+  /** The scene being played, if any; may name a scene that is in the trash. */
+  readonly currentSceneId: string;
 }

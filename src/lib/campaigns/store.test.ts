@@ -5,9 +5,10 @@ import { migrate } from '$lib/storage/migrations';
 import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { createTrashes } from '$lib/trash/several';
 import { createTrash, type TrashKinds } from '$lib/trash/trash';
-import { newCampaignDraft, newScenarioDraft, toCampaign, toScenario } from './draft';
+import { newCampaignDraft, newStoryDraft, toCampaign, toStoryItem } from './draft';
 import { createCampaignStore } from './store';
-import { CAMPAIGN_KIND, campaignTrashKind, SCENARIO_KIND, scenarioTrashKind } from './trash-kinds';
+import { CAMPAIGN_KIND, campaignTrashKind, storyTrashKind } from './trash-kinds';
+import type { Level, StoryNode } from './types';
 
 /** A data folder in memory: one database per campaign, as on disk. */
 async function setup() {
@@ -26,7 +27,9 @@ async function setup() {
   });
   const kinds: TrashKinds = {
     [CAMPAIGN_KIND]: campaignTrashKind(async (id) => void files.delete(id)),
-    [SCENARIO_KIND]: scenarioTrashKind
+    scenario: storyTrashKind('scenario'),
+    session: storyTrashKind('session'),
+    scene: storyTrashKind('scene')
   };
   let tick = 0;
   const trashOf = (campaign?: string) =>
@@ -46,7 +49,20 @@ async function campaign({ store }: Setup, name: string, createdAt = '2026-12-13'
   return made;
 }
 
-const scenario = (name: string) => toScenario({ ...newScenarioDraft('c'), name });
+const item = (name: string, level: Level = 'scenario', parentId = '') =>
+  toStoryItem({ ...newStoryDraft(level, 'c', parentId), name });
+
+/** A scenario with one session holding two scenes. */
+async function story({ store }: Setup, campaignId: string) {
+  const act = await store.add(campaignId, 'scenario', item('act'));
+  const night = await store.add(campaignId, 'session', item('night', 'session', act.id));
+  const quay = await store.add(campaignId, 'scene', item('quay', 'scene', night.id));
+  const inn = await store.add(campaignId, 'scene', item('inn', 'scene', night.id));
+  return { act, night, quay, inn };
+}
+
+const outline = (nodes: readonly StoryNode[]): unknown[] =>
+  nodes.map((node) => (node.children.length ? [node.name, outline(node.children)] : node.name));
 
 const deletion = ({ id, name }: { id: string; name: string }) => ({
   kind: CAMPAIGN_KIND,
@@ -55,7 +71,7 @@ const deletion = ({ id, name }: { id: string; name: string }) => ({
 });
 
 const titles = async ({ store }: Setup) =>
-  (await store.list()).campaigns.map((c) => [c.name, c.scenarios.map((s) => s.name)]);
+  (await store.list()).campaigns.map((c) => [c.name, outline(c.scenarios)]);
 
 describe('campaign store', () => {
   it('lists the campaigns in the order of their creation', async () => {
@@ -100,34 +116,71 @@ describe('campaign store', () => {
     const s = await setup();
     expect(await s.store.find('gone')).toBeUndefined();
     await expect(s.store.open('gone')).rejects.toThrow('No such campaign');
-    await expect(s.store.addScenario('gone', scenario('x'))).rejects.toThrow();
+    await expect(s.store.add('gone', 'scenario', item('x'))).rejects.toThrow();
     expect(s.files.size).toBe(0);
   });
 
-  it('adds, renames, reorders and removes scenarios', async () => {
+  it('adds, renames, reorders and removes among siblings', async () => {
     const s = await setup();
     const { id } = await campaign(s, 'c');
     const [a, b, c] = [
-      await s.store.addScenario(id, scenario('a')),
-      await s.store.addScenario(id, scenario('b')),
-      await s.store.addScenario(id, scenario('c'))
+      await s.store.add(id, 'scenario', item('a')),
+      await s.store.add(id, 'scenario', item('b')),
+      await s.store.add(id, 'scenario', item('c'))
     ];
     expect([a.position, b.position, c.position]).toEqual([0, 1, 2]);
 
-    await s.store.moveScenario(id, c.id, -1);
+    await s.store.move(id, 'scenario', c.id, -1);
     expect(await titles(s)).toEqual([['c', ['a', 'c', 'b']]]);
-    // Nothing at either end, or for a scenario that is gone.
-    await s.store.moveScenario(id, a.id, -1);
-    await s.store.moveScenario(id, b.id, 1);
-    await s.store.moveScenario(id, 'gone', 1);
+    // Nothing at either end, or for an item that is gone.
+    await s.store.move(id, 'scenario', a.id, -1);
+    await s.store.move(id, 'scenario', b.id, 1);
+    await s.store.move(id, 'scenario', 'gone', 1);
     expect(await titles(s)).toEqual([['c', ['a', 'c', 'b']]]);
 
-    await s.store.updateScenario(id, { ...a, name: 'A', summary: 's' });
-    expect(await s.store.findScenario(id, a.id)).toEqual({ ...a, name: 'A', summary: 's' });
-    await s.store.removeScenario(id, a.id);
-    expect(await s.store.findScenario(id, a.id)).toBeUndefined();
-    await s.store.insertScenario(id, a);
+    await s.store.update(id, 'scenario', { ...a, name: 'A', summary: 's' });
+    const renamed = { ...a, name: 'A', summary: 's', children: [] };
+    expect(await s.store.findItem(id, 'scenario', a.id)).toEqual(renamed);
+    await s.store.remove(id, 'scenario', a.id);
+    expect(await s.store.findItem(id, 'scenario', a.id)).toBeUndefined();
+    await s.store.insert(id, 'scenario', a);
     expect(await titles(s)).toEqual([['c', ['a', 'c', 'b']]]);
+  });
+
+  it('ranks and moves sessions and scenes within their parent only', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const { act, inn } = await story(s, id);
+    const other = await s.store.add(id, 'session', item('dawn', 'session', act.id));
+    const lone = await s.store.add(id, 'scene', item('road', 'scene', other.id));
+    expect([other.position, lone.position]).toEqual([1, 0]);
+    await s.store.move(id, 'scene', inn.id, -1);
+    await s.store.move(id, 'scene', lone.id, -1);
+    const sessions = [
+      ['night', ['inn', 'quay']],
+      ['dawn', ['road']]
+    ];
+    expect(await titles(s)).toEqual([['c', [['act', sessions]]]]);
+    expect((await s.store.findItem(id, 'scene', lone.id))?.parentId).toBe(other.id);
+  });
+
+  it('refuses an orphan, and removing what still holds something', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const { act, night } = await story(s, id);
+    await expect(s.store.add(id, 'scene', item('x', 'scene', 'gone'))).rejects.toThrow();
+    await expect(s.store.remove(id, 'scenario', act.id)).rejects.toThrow();
+    await expect(s.store.remove(id, 'session', night.id)).rejects.toThrow();
+    expect((await s.store.findItem(id, 'session', night.id))?.children).toHaveLength(2);
+  });
+
+  it('remembers the scene being played in the campaign itself', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const { quay } = await story(s, id);
+    expect((await s.store.list()).campaigns[0]?.currentSceneId).toBe('');
+    await s.store.setCurrentScene(id, quay.id);
+    expect((await s.store.list()).campaigns[0]?.currentSceneId).toBe(quay.id);
   });
 });
 
@@ -135,7 +188,7 @@ describe('campaign trash', () => {
   it('hides a deleted campaign, and brings it back whole', async () => {
     const s = await setup();
     const made = await campaign(s, 'c');
-    await s.store.addScenario(made.id, scenario('a'));
+    await s.store.add(made.id, 'scenario', item('a'));
     const id = await s.trashOf().move(deletion(made));
     expect(await titles(s)).toEqual([]);
     expect(s.files.has(made.id)).toBe(true);
@@ -170,21 +223,82 @@ describe('campaign trash', () => {
     expect(await titles(s)).toEqual([]);
   });
 
-  it('puts a scenario in the trash of its campaign, and back at its rank', async () => {
+  /** As the service does it: the item read with everything under it. */
+  async function toTrash(s: Setup, campaignId: string, level: Level, id: string) {
+    const found = (await s.store.findItem(campaignId, level, id))!;
+    return s.trashOf(campaignId).move({ kind: level, label: found.name, payload: found });
+  }
+
+  const whole = [['c', [['act', [['night', ['quay', 'inn']]]]]]];
+
+  it.each(['scenario', 'session', 'scene'] as const)(
+    'takes a %s away with what it holds, and brings all of it back',
+    async (level) => {
+      const s = await setup();
+      const { id } = await campaign(s, 'c');
+      const made = await story(s, id);
+      const chosen = { scenario: made.act, session: made.night, scene: made.quay }[level];
+      const entry = await toTrash(s, id, level, chosen.id);
+      expect(await titles(s)).not.toEqual(whole);
+      await s.trashOf(id).restore(entry);
+      expect(await titles(s)).toEqual(whole);
+    }
+  );
+
+  it('restores what held an item before the item', async () => {
     const s = await setup();
     const { id } = await campaign(s, 'c');
-    const a = await s.store.addScenario(id, scenario('a'));
-    await s.store.addScenario(id, scenario('b'));
-    const entry = await s.trashOf(id).move({ kind: SCENARIO_KIND, label: 'a', payload: a });
-    expect(await titles(s)).toEqual([['c', ['b']]]);
+    const { night, quay } = await story(s, id);
+    const scene = await toTrash(s, id, 'scene', quay.id);
+    const session = await toTrash(s, id, 'session', night.id);
+    await expect(s.trashOf(id).restore(scene)).rejects.toThrow(/foreign key/i);
+    await s.trashOf(id).restore(session);
+    await s.trashOf(id).restore(scene);
+    expect(await titles(s)).toEqual(whole);
+  });
+
+  it('drops the entries that a permanent deletion leaves without a home', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const { act, night, quay } = await story(s, id);
+    await toTrash(s, id, 'scene', quay.id);
+    await toTrash(s, id, 'session', night.id);
+    const top = await toTrash(s, id, 'scenario', act.id);
+    const kept = await s.store.add(id, 'scenario', item('kept'));
+    await toTrash(s, id, 'scenario', kept.id);
+    await s.trashOf(id).purge(top);
+    expect((await s.trashOf(id).list()).map((entry) => entry.label)).toEqual(['kept']);
+  });
+
+  it('empties a trash whose entries depend on each other', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const { night, quay } = await story(s, id);
+    await toTrash(s, id, 'scene', quay.id);
+    await toTrash(s, id, 'session', night.id);
+    await s.trashOf(id).empty();
+    expect(await s.trashOf(id).list()).toEqual([]);
+  });
+
+  it('still restores a scenario deleted before sessions existed', async () => {
+    const s = await setup();
+    const { id } = await campaign(s, 'c');
+    const payload = { id: 'old', name: 'old', summary: '', position: 0, createdAt: '2026' };
+    await s.store.insert(id, 'scenario', { ...payload, parentId: '' });
+    const entry = await s.trashOf(id).move({ kind: 'scenario', label: 'old', payload });
     await s.trashOf(id).restore(entry);
-    expect(await titles(s)).toEqual([['c', ['a', 'b']]]);
+    expect(await titles(s)).toEqual([['c', ['old']]]);
   });
 
   it('refuses payloads it did not make', () => {
-    for (const payload of [null, {}, { id: 'a', name: 'n' }]) {
-      expect(() => scenarioTrashKind.restore(payload)).toThrow(/payload/);
+    const good = { id: 'a', name: 'n', summary: '', position: 0, createdAt: 'd' };
+    for (const payload of [null, {}, { id: 'a', name: 'n' }, { ...good, children: 'x' }]) {
+      expect(() => storyTrashKind('scenario').restore(payload)).toThrow(/payload/);
     }
+    // A session needs its parent; a scene holds nothing.
+    expect(() => storyTrashKind('session').restore(good)).toThrow(/payload/);
+    const full = { ...good, parentId: 'p', children: [good] };
+    expect(() => storyTrashKind('scene').restore(full)).toThrow(/payload/);
     expect(() => campaignTrashKind(async () => {}).remove({})).toThrow(/payload/);
   });
 });
@@ -194,10 +308,10 @@ describe('several trashes', () => {
     const s = await setup();
     const kept = await campaign(s, 'kept');
     const gone = await campaign(s, 'gone');
-    const a = await s.store.addScenario(kept.id, scenario('a'));
-    const b = await s.store.addScenario(gone.id, scenario('b'));
-    await s.trashOf(kept.id).move({ kind: SCENARIO_KIND, label: 'a', payload: a });
-    await s.trashOf(gone.id).move({ kind: SCENARIO_KIND, label: 'b', payload: b });
+    const a = await s.store.add(kept.id, 'scenario', item('a'));
+    const b = await s.store.add(gone.id, 'scenario', item('b'));
+    await s.trashOf(kept.id).move({ kind: 'scenario', label: 'a', payload: a });
+    await s.trashOf(gone.id).move({ kind: 'scenario', label: 'b', payload: b });
     await s.trashOf().move(deletion(gone));
     return { ...s, kept, gone };
   }

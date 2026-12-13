@@ -10,10 +10,18 @@ import {
   recover
 } from '$lib/trash/service.svelte';
 import { callMain, isDetached, tellMain } from '$lib/windows/client';
-import { toCampaign, toScenario, type CampaignDraft, type ScenarioDraft } from './draft';
+import { toCampaign, toStoryItem, type CampaignDraft, type StoryDraft } from './draft';
+import { playContext } from './story';
 import { campaignStore as store } from './tauri';
-import { CAMPAIGN_KIND, SCENARIO_KIND } from './trash-kinds';
-import type { LoadedCampaign } from './types';
+import { CAMPAIGN_KIND } from './trash-kinds';
+import type { Level, LoadedCampaign } from './types';
+
+/** Where an item of a campaign is. */
+export interface ItemRef {
+  readonly campaignId: string;
+  readonly level: Level;
+  readonly id: string;
+}
 
 /** `null` until loaded, or when the library cannot be opened. */
 let campaigns = $state.raw<readonly LoadedCampaign[] | null>(null);
@@ -142,24 +150,26 @@ export function deleteCampaign(id: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export function saveScenario(draft: ScenarioDraft): Promise<boolean> {
-  if (isDetached()) return ask(callMain('scenarios.save', draft));
-  const { campaignId } = draft;
+export function saveStoryItem(draft: StoryDraft): Promise<boolean> {
+  if (isDetached()) return ask(callMain('story.save', draft));
+  const { campaignId, level } = draft;
   return attempt(async () => {
-    const before = draft.isNew ? undefined : await store.findScenario(campaignId, draft.id);
-    if (!draft.isNew && !before) throw new Error('This scenario is gone');
-    let after = toScenario(draft, before);
-    if (before) await store.updateScenario(campaignId, after);
-    else after = await store.addScenario(campaignId, after);
+    const before = draft.isNew ? undefined : await store.findItem(campaignId, level, draft.id);
+    if (!draft.isNew && !before) throw new Error('This item is gone');
+    let after = toStoryItem(draft, before);
+    if (before) await store.update(campaignId, level, after);
+    else {
+      after = await store.add(campaignId, level, after);
+      // A new scene is the one being played.
+      if (level === 'scene') await store.setCurrentScene(campaignId, after.id);
+    }
     const write = () =>
-      before ? store.updateScenario(campaignId, after) : store.insertScenario(campaignId, after);
+      before ? store.update(campaignId, level, after) : store.insert(campaignId, level, after);
     const revert = () =>
-      before
-        ? store.updateScenario(campaignId, before)
-        : store.removeScenario(campaignId, after.id);
+      before ? store.update(campaignId, level, before) : store.remove(campaignId, level, after.id);
     record({
       description: {
-        key: before ? 'history.scenarioEdit' : 'history.scenarioAdd',
+        key: `history.story.${level}${before ? 'Edit' : 'Add'}`,
         values: { name: after.name }
       },
       subject: after.id,
@@ -171,24 +181,31 @@ export function saveScenario(draft: ScenarioDraft): Promise<boolean> {
 }
 
 /** Not recorded for undo: the opposite button undoes it. */
-export function moveScenario(campaignId: string, id: string, step: -1 | 1): Promise<void> {
-  if (isDetached()) return tellMain('scenarios.move', { campaignId, id, step });
-  return attempt(() => store.moveScenario(campaignId, id, step)).then(() => undefined);
+export function moveStoryItem({ campaignId, level, id }: ItemRef, step: -1 | 1): Promise<void> {
+  if (isDetached()) return tellMain('story.move', { campaignId, level, id, step });
+  return attempt(() => store.move(campaignId, level, id, step)).then(() => undefined);
 }
 
-/** To the trash of the campaign, hence undoable. */
-export function deleteScenario(campaignId: string, id: string): Promise<void> {
-  if (isDetached()) return tellMain('scenarios.delete', { campaignId, id });
+/** To the trash of the campaign with all it holds, hence undoable. */
+export function deleteStoryItem({ campaignId, level, id }: ItemRef): Promise<void> {
+  if (isDetached()) return tellMain('story.delete', { campaignId, level, id });
   return attempt(async () => {
-    const scenario = await store.findScenario(campaignId, id);
-    if (!scenario) return;
-    await toTrash({
-      kind: SCENARIO_KIND,
-      label: scenario.name,
-      payload: scenario,
-      campaign: campaignId
-    });
+    const item = await store.findItem(campaignId, level, id);
+    if (!item) return;
+    await toTrash({ kind: level, label: item.name, payload: item, campaign: campaignId });
   }).then(() => undefined);
+}
+
+/** Plays a scene, and its campaign with it; `''` leaves the scene. Not undoable. */
+export async function playScene(campaignId: string, sceneId: string): Promise<void> {
+  if (isDetached()) return tellMain('story.play', { campaignId, sceneId });
+  const done = await attempt(() => store.setCurrentScene(campaignId, sceneId));
+  if (done && sceneId) await setCurrentCampaign(campaignId);
+}
+
+/** The campaign and scene being played, to note on what happens now. */
+export function getPlayContext() {
+  return playContext(getCurrentCampaign());
 }
 
 /** In a detached window: shows what the main one read. */

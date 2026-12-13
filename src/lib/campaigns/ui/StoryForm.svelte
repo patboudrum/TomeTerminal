@@ -1,12 +1,12 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { saveScenario } from '../service.svelte';
-  import { SCENARIO_LIMITS } from '../types';
+  import { saveStoryItem } from '../service.svelte';
+  import { STORY_LIMITS } from '../types';
   import { screen } from './screen.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
-  const draft = screen.scenario!;
+  const draft = screen.story!;
 
   let missing = $state(false);
   let saving = $state(false);
@@ -20,28 +20,31 @@
     missing = !draft.name.trim();
     if (missing) return name.focus();
     saving = true;
-    const saved = await saveScenario($state.snapshot(draft));
+    const saved = await saveStoryItem($state.snapshot(draft));
     saving = false;
-    if (saved) onclose();
+    if (!saved) return;
+    // What was just made shows where to go on.
+    screen.open[draft.id] = true;
+    onclose();
   }
 </script>
 
 <form {onsubmit} novalidate>
   <label>
-    <span>{t('scenarios.name')}</span>
+    <span>{t('story.name')}</span>
     <input
       type="text"
       bind:this={name}
       bind:value={draft.name}
-      maxlength={SCENARIO_LIMITS.name}
+      maxlength={STORY_LIMITS.name}
       autocomplete="off"
       aria-invalid={missing ? 'true' : undefined}
       {@attach focus}
     />
   </label>
   <label>
-    <span>{t('scenarios.summary')}</span>
-    <textarea rows="3" bind:value={draft.summary} maxlength={SCENARIO_LIMITS.summary}></textarea>
+    <span>{t('story.summary')}</span>
+    <textarea rows="3" bind:value={draft.summary} maxlength={STORY_LIMITS.summary}></textarea>
   </label>
   {#if missing}
     <p role="alert">{t('campaigns.error.name')}</p>
@@ -57,6 +60,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    padding: 0.25rem 0;
   }
 
   label {
@@ -92,6 +96,7 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
 </style>

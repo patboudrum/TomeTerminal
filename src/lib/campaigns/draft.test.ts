@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   editCampaignDraft,
-  editScenarioDraft,
+  editStoryDraft,
   newCampaignDraft,
-  newScenarioDraft,
+  newStoryDraft,
   toCampaign,
-  toScenario
+  toStoryItem
 } from './draft';
-import { CAMPAIGN_LIMITS, SCENARIO_LIMITS } from './types';
+import { CAMPAIGN_LIMITS, STORY_LIMITS } from './types';
 
 const filled = () => ({
   ...newCampaignDraft('fr-CA'),
@@ -48,23 +48,29 @@ describe('campaign drafts', () => {
   });
 });
 
-describe('scenario drafts', () => {
-  it('makes a scenario, then changes it in place', () => {
-    const before = toScenario({ ...newScenarioDraft('c'), name: ' Prologue ' });
-    expect(before).toMatchObject({ name: 'Prologue', summary: '', position: 0 });
-    const draft = editScenarioDraft('c', { ...before, position: 3 });
-    expect(draft).toMatchObject({ id: before.id, isNew: false, campaignId: 'c' });
-    expect(toScenario({ ...draft, summary: 'x' }, { ...before, position: 3 })).toEqual({
-      ...before,
-      summary: 'x',
-      position: 3
+describe('story drafts', () => {
+  it('makes an item under its parent, then changes it in place', () => {
+    const before = toStoryItem({ ...newStoryDraft('session', 'c', 'parent'), name: ' Un ' });
+    expect(before).toMatchObject({ name: 'Un', parentId: 'parent', summary: '', position: 0 });
+    const placed = { ...before, position: 3 };
+    const draft = editStoryDraft('session', 'c', placed);
+    expect(draft).toMatchObject({ id: before.id, isNew: false, campaignId: 'c', level: 'session' });
+    // An edit never moves the item under another one.
+    expect(toStoryItem({ ...draft, parentId: 'other', summary: 'x' }, placed)).toEqual({
+      ...placed,
+      summary: 'x'
     });
   });
 
+  it('starts with the name it is given, and belongs to nothing by default', () => {
+    expect(newStoryDraft('scenario', 'c')).toMatchObject({ parentId: '', name: '' });
+    expect(newStoryDraft('session', 'c', 'p', 'Session 2').name).toBe('Session 2');
+  });
+
   it('refuses a missing title or a summary too long', () => {
-    const draft = newScenarioDraft('c');
-    expect(() => toScenario(draft)).toThrow();
-    const summary = 'a'.repeat(SCENARIO_LIMITS.summary + 1);
-    expect(() => toScenario({ ...draft, name: 'n', summary })).toThrow();
+    const draft = newStoryDraft('scene', 'c', 'p');
+    expect(() => toStoryItem(draft)).toThrow();
+    const summary = 'a'.repeat(STORY_LIMITS.summary + 1);
+    expect(() => toStoryItem({ ...draft, name: 'n', summary })).toThrow();
   });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
+  import { currentScene } from '$lib/campaigns/story';
   import { APP_NAME, APP_VERSION } from '$lib/app-info';
   import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
   import { t } from '$lib/i18n';
@@ -20,7 +21,11 @@
     }
     if (warning) return t(`status.settings.${warning}`);
     const campaign = getCurrentCampaign();
-    return campaign ? t('status.campaign', { name: campaign.name }) : t('status.noCampaign');
+    if (!campaign) return t('status.noCampaign');
+    const scene = currentScene(campaign)?.scene;
+    return scene
+      ? t('status.scene', { campaign: campaign.name, scene: scene.name })
+      : t('status.campaign', { name: campaign.name });
   });
 </script>
 

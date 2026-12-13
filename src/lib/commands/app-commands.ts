@@ -41,6 +41,8 @@ export interface CommandContext {
   }[];
   /** The campaigns other than the current one. */
   readonly campaigns: readonly { id: string; name: string }[];
+  /** The scenes of the current campaign, other than the one being played. */
+  readonly scenes: readonly { id: string; name: string; session: string }[];
   /** Favorites first. */
   readonly tables: readonly { id: string; name: string }[];
   /** Absent outside the desktop app, where there is only one window. */
@@ -59,6 +61,7 @@ export interface CommandContext {
   drawFromScene(kind: SceneKind): void;
   runGenerator(packId: string, generatorId: string): void;
   openCampaign(id: string): void;
+  openScene(id: string): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -162,13 +165,20 @@ const tables = (c: CommandContext): Command[] =>
     run: () => c.drawTable(id)
   }));
 
-const campaigns = (c: CommandContext): Command[] =>
-  c.campaigns.map(({ id, name }) => ({
+const campaigns = (c: CommandContext): Command[] => [
+  ...c.scenes.map(({ id, name, session }): Command => ({
+    id: `play-scene:${id}`,
+    group: 'campaigns',
+    title: c.t('command.scene', { name, session }),
+    run: () => c.openScene(id)
+  })),
+  ...c.campaigns.map(({ id, name }): Command => ({
     id: `campaign:${id}`,
     group: 'campaigns',
     title: c.t('command.campaign', { name }),
     run: () => c.openCampaign(id)
-  }));
+  }))
+];
 
 /** Even odds first: it is what typing "yes" and Enter should ask. */
 const PALETTE_ODDS: readonly Likelihood[] = [

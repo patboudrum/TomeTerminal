@@ -8,7 +8,12 @@
   import { invoke } from '@tauri-apps/api/core';
   import { APP_NAME, isTauri } from '$lib/app-info';
   import { screen as campaignScreen } from '$lib/campaigns/ui/screen.svelte';
-  import { mirrorCampaigns, setCurrentCampaign } from '$lib/campaigns/service.svelte';
+  import {
+    getCurrentCampaign,
+    mirrorCampaigns,
+    playScene,
+    setCurrentCampaign
+  } from '$lib/campaigns/service.svelte';
   import { rollCommand } from '$lib/commands/app-commands';
   import { findByShortcut } from '$lib/commands/command';
   import { currentCommands } from '$lib/commands/current.svelte';
@@ -141,6 +146,7 @@
       drawFromScene: showSceneDraw,
       runGenerator: showGenerated,
       openCampaign,
+      openScene,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -194,6 +200,14 @@
     openModule('campaigns');
   }
 
+  function openScene(sceneId: string) {
+    const campaign = getCurrentCampaign();
+    if (!campaign) return;
+    void playScene(campaign.id, sceneId);
+    campaignScreen.selected = campaign.id;
+    openModule('campaigns');
+  }
+
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
 
   function onkeydown(event: KeyboardEvent) {
@@ -224,7 +238,7 @@
   function mirror(snapshot: Snapshot) {
     mirrorPreferences(snapshot.choices, snapshot.warning);
     mirrorHistory(snapshot);
-    mirrorTrash(snapshot.trash, snapshot.trashFailed);
+    mirrorTrash(snapshot.trash, snapshot.trashFailed, snapshot.trashNeedsParent);
     showRoll(snapshot.roll);
     mirrorRolls(snapshot.history, snapshot.historyFailed);
     mirrorMacros(snapshot.macros, snapshot.macrosFailed);

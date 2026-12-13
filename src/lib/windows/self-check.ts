@@ -3,14 +3,16 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
-import { newCampaignDraft, newScenarioDraft } from '$lib/campaigns/draft';
+import { newCampaignDraft, newStoryDraft } from '$lib/campaigns/draft';
+import { currentScene } from '$lib/campaigns/story';
+import { LEVELS } from '$lib/campaigns/types';
 import {
   deleteCampaign,
-  deleteScenario,
+  deleteStoryItem,
   getCampaigns,
   getCurrentCampaign,
   saveCampaign,
-  saveScenario
+  saveStoryItem
 } from '$lib/campaigns/service.svelte';
 import { tauriCampaignFolders } from '$lib/storage/tauri';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
@@ -128,25 +130,35 @@ async function runSceneSelfCheck(): Promise<void> {
 }
 
 /**
- * The campaign made by the detached window: its scenario and then itself go to their trashes and
- * come back, and a permanent deletion erases its folder.
+ * The campaign made by the detached window: its story and then itself go to their trashes and
+ * come back, a roll notes where it was made, and a permanent deletion erases the folder.
  */
 async function runCampaignSelfCheck(): Promise<void> {
   const saved = () => getCampaigns()?.find((campaign) => campaign.name === MARK);
   const scenario = () => saved()?.scenarios.find((item) => item.name === MARK);
-  await until(() => scenario() !== undefined, 'the campaign and scenario were not saved');
+  const scene = () => scenario()?.children[0]?.children[0];
+  await until(() => scene() !== undefined, 'the campaign and its scene were not saved');
   const { id } = saved()!;
   await until(() => getCurrentCampaign()?.id === id, 'the new campaign is not the current one');
+  await until(() => currentScene(saved())?.scene.name === MARK, 'the new scene is not played');
 
-  await deleteScenario(id, scenario()!.id);
+  roll('1d20');
+  const noted = () =>
+    getHistory()?.rolls.some(
+      (entry) => entry.result.notation === '1d20' && entry.context?.scene === MARK
+    );
+  await until(noted, 'the roll did not note the scene');
+
+  // With its session and scene, under the foreign keys of the database.
+  await deleteStoryItem({ campaignId: id, level: 'scenario', id: scenario()!.id });
   await until(() => scenario() === undefined, 'the scenario was not deleted');
   await undo();
-  await until(() => scenario() !== undefined, 'the deleted scenario did not come back');
+  await until(() => scene() !== undefined, 'the deleted scenario did not come back whole');
 
   await deleteCampaign(id);
   await until(() => saved() === undefined, 'the campaign was not deleted');
   await undo();
-  await until(() => scenario() !== undefined, 'the deleted campaign did not come back');
+  await until(() => scene() !== undefined, 'the deleted campaign did not come back');
 
   await deleteCampaign(id);
   const entry = () => getEntries()?.find((item) => item.kind === 'campaign');
@@ -185,8 +197,12 @@ export async function runDetachedSelfCheck(): Promise<void> {
     await saveSceneItem({ kind: 'thread', name: MARK });
     const campaign = { ...newCampaignDraft('en'), name: MARK };
     if (!(await saveCampaign(campaign))) throw new Error('the campaign was not saved');
-    const scenario = { ...newScenarioDraft(campaign.id), name: MARK };
-    if (!(await saveScenario(scenario))) throw new Error('the scenario was not saved');
+    let parentId = '';
+    for (const level of LEVELS) {
+      const item = newStoryDraft(level, campaign.id, parentId, MARK);
+      if (!(await saveStoryItem(item))) throw new Error(`the ${level} was not saved`);
+      parentId = item.id;
+    }
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

@@ -1,5 +1,6 @@
 /** The history as the interface uses it. The main window reads and writes; others mirror it. */
 import { isTauri } from '$lib/app-info';
+import { getPlayContext } from '$lib/campaigns/service.svelte';
 import { t } from '$lib/i18n';
 import { openLibrary } from '$lib/storage/library';
 import {
@@ -55,7 +56,9 @@ async function attempt(operation: () => Promise<void>): Promise<void> {
 /** In the main window only: detached windows send their rolls there. */
 export async function recordRoll(roll: Roll): Promise<void> {
   if (!isTauri()) return;
-  await attempt(() => store.add(roll));
+  // Read here, in the main window, which knows what is being played.
+  const context = getPlayContext();
+  await attempt(() => store.add({ ...roll, ...(context && { context }) }));
   await refreshHistory();
 }
 

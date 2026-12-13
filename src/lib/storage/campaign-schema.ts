@@ -24,5 +24,27 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         deleted_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 3,
+    // Nothing cascades: an item is only removed once what it holds is (ADR-032).
+    statements: [
+      `CREATE TABLE sessions (
+        id TEXT PRIMARY KEY,
+        scenario_id TEXT NOT NULL REFERENCES scenarios (id),
+        name TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`,
+      `CREATE TABLE scenes (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL REFERENCES sessions (id),
+        name TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

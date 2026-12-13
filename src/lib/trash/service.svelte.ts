@@ -17,9 +17,16 @@ const trashes = createTrashes(campaignStore.ids, trashOf);
 /** `null` until loaded, or when the library cannot be opened. */
 let entries = $state.raw<readonly PlacedEntry[] | null>(null);
 let failed = $state(false);
+/** The last restoration failed because what held the item is itself gone or in the trash. */
+let orphaned = $state(false);
 
 export function getEntries(): readonly PlacedEntry[] | null {
   return entries;
+}
+
+/** Why it did not, when that is known: something else has to be restored first. */
+export function needsParent(): boolean {
+  return orphaned;
 }
 
 /** True when the last operation did not go through. */
@@ -50,9 +57,11 @@ async function attempt(operation: () => Promise<void>): Promise<void> {
   try {
     await operation();
     failed = false;
+    orphaned = false;
   } catch (error) {
     console.error(error);
     failed = true;
+    orphaned = /foreign key/i.test(String(error));
   }
   await refreshTrash();
 }
@@ -156,7 +165,12 @@ export function getKindLabel(kind: string) {
 }
 
 /** In a detached window: shows the trash read by the main one. */
-export function mirrorTrash(next: readonly PlacedEntry[] | null, nextFailed: boolean): void {
+export function mirrorTrash(
+  next: readonly PlacedEntry[] | null,
+  nextFailed: boolean,
+  nextOrphaned: boolean
+): void {
   entries = next;
   failed = nextFailed;
+  orphaned = nextOrphaned;
 }

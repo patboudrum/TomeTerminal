@@ -1,24 +1,27 @@
 /** What the player types, and what it becomes. */
 import {
   CAMPAIGN_LIMITS,
-  SCENARIO_LIMITS,
+  STORY_LIMITS,
   type Campaign,
-  type Scenario,
-  type LoadedCampaign
+  type Level,
+  type LoadedCampaign,
+  type StoryItem
 } from './types';
 
 type CampaignField = 'name' | 'genre' | 'system' | 'language' | 'skin' | 'aiPrompt';
 
 export type CampaignDraft = { id: string; isNew: boolean } & { [K in CampaignField]: string };
 
-export interface ScenarioDraft {
+export interface StoryDraft {
+  level: Level;
   id: string;
   isNew: boolean;
   campaignId: string;
+  /** Empty for a scenario. */
+  parentId: string;
   name: string;
   summary: string;
 }
-
 export const newCampaignDraft = (language: string): CampaignDraft => ({
   id: crypto.randomUUID(),
   isNew: true,
@@ -41,20 +44,29 @@ export const editCampaignDraft = (campaign: Campaign | LoadedCampaign): Campaign
   aiPrompt: campaign.aiPrompt
 });
 
-export const newScenarioDraft = (campaignId: string): ScenarioDraft => ({
+export const newStoryDraft = (
+  level: Level,
+  campaignId: string,
+  parentId = '',
+  name = ''
+): StoryDraft => ({
+  level,
   id: crypto.randomUUID(),
   isNew: true,
   campaignId,
-  name: '',
+  parentId,
+  name,
   summary: ''
 });
 
-export const editScenarioDraft = (campaignId: string, scenario: Scenario): ScenarioDraft => ({
-  id: scenario.id,
+export const editStoryDraft = (level: Level, campaignId: string, item: StoryItem): StoryDraft => ({
+  level,
+  id: item.id,
   isNew: false,
   campaignId,
-  name: scenario.name,
-  summary: scenario.summary
+  parentId: item.parentId,
+  name: item.name,
+  summary: item.summary
 });
 
 function text(value: string, limit: number, required = false): string {
@@ -77,12 +89,13 @@ export function toCampaign(draft: CampaignDraft, existing?: Campaign): Campaign 
   };
 }
 
-/** Same for a scenario; a new one takes its rank when it is stored. */
-export function toScenario(draft: ScenarioDraft, existing?: Scenario): Scenario {
+/** Same for a scenario, session or scene; a new one takes its rank when it is stored. */
+export function toStoryItem(draft: StoryDraft, existing?: StoryItem): StoryItem {
   return {
     id: draft.id,
-    name: text(draft.name, SCENARIO_LIMITS.name, true),
-    summary: text(draft.summary, SCENARIO_LIMITS.summary),
+    parentId: existing?.parentId ?? draft.parentId,
+    name: text(draft.name, STORY_LIMITS.name, true),
+    summary: text(draft.summary, STORY_LIMITS.summary),
     position: existing?.position ?? 0,
     createdAt: existing?.createdAt ?? new Date().toISOString()
   };

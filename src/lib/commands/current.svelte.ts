@@ -1,5 +1,6 @@
 /** Feeds `buildCommands` with the live state of the application. */
-import { getCampaigns } from '$lib/campaigns/service.svelte';
+import { getCampaigns, getCurrentCampaign } from '$lib/campaigns/service.svelte';
+import { allScenes } from '$lib/campaigns/story';
 import { getMacros } from '$lib/dice/macros/service.svelte';
 import { getNextRedo, getNextUndo, redo, undo } from '$lib/history/undo.svelte';
 import { getLocale, languageName, LOCALES, t } from '$lib/i18n';
@@ -34,6 +35,7 @@ type ShellActions = Pick<
   | 'drawFromScene'
   | 'runGenerator'
   | 'openCampaign'
+  | 'openScene'
   | 'closeTab'
   | 'cycleTab'
 >;
@@ -43,11 +45,15 @@ export function currentCommands(shell: ShellActions): Command[] {
   const locale = getLocale();
   const nextUndo = getNextUndo();
   const nextRedo = getNextRedo();
+  const campaign = getCurrentCampaign();
   return buildCommands({
     ...shell,
     t,
     macros: getMacros() ?? [],
     campaigns: (getCampaigns() ?? []).filter(({ id }) => id !== getChoices().campaignId),
+    scenes: (campaign ? allScenes(campaign) : [])
+      .filter(({ scene }) => scene.id !== campaign?.currentSceneId)
+      .map(({ scene, session }) => ({ id: scene.id, name: scene.name, session: session.name })),
     generators: getAllPacks().flatMap((pack, index) =>
       pack.generators.map(({ id, name }) => ({
         packId: pack.id,

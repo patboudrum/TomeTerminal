@@ -3,8 +3,9 @@
  * only remembers which ones are in the trash.
  */
 import type { Database, Row } from '$lib/storage/database';
-import { insertScenario, removeScenario } from './trash-kinds';
-import type { Campaign, LoadedCampaign, Scenario } from './types';
+import { buildTree, childLevel } from './story';
+import { insertItem, PARENT_COLUMN, removeItem, tableOf } from './trash-kinds';
+import type { Campaign, Level, LoadedCampaign, StoryItem, StoryNode } from './types';
 
 export interface CampaignSources {
   library(): Promise<Database>;
@@ -22,6 +23,7 @@ export interface CampaignList {
 }
 
 const DEFINITION = 'campaign';
+const CURRENT_SCENE = 'currentScene';
 const FIELDS = ['genre', 'system', 'language', 'skin', 'aiPrompt', 'createdAt'] as const;
 
 /** The stored definition; the folder name is the identifier, so a copied folder stays usable. */
@@ -34,16 +36,39 @@ function parseDefinition(id: string, json: string): Campaign {
   return { id, name: data.name, ...rest } as Campaign;
 }
 
-const toScenario = (row: Row): Scenario => ({
+const toItem = (level: Level, row: Row): StoryItem => ({
   id: String(row.id),
+  parentId: PARENT_COLUMN[level] ? String(row[PARENT_COLUMN[level]]) : '',
   name: String(row.name),
   summary: String(row.summary),
   position: Number(row.position),
   createdAt: String(row.created_at)
 });
 
-const scenariosOf = async (db: Database): Promise<Scenario[]> =>
-  (await db.query('SELECT * FROM scenarios ORDER BY position, created_at, rowid')).map(toScenario);
+async function itemsOf(db: Database, level: Level): Promise<StoryItem[]> {
+  const rows = await db.query(
+    `SELECT * FROM ${tableOf(level)} ORDER BY position, created_at, rowid`
+  );
+  return rows.map((row) => toItem(level, row));
+}
+
+async function treeOf(db: Database): Promise<StoryNode[]> {
+  return buildTree({
+    scenario: await itemsOf(db, 'scenario'),
+    session: await itemsOf(db, 'session'),
+    scene: await itemsOf(db, 'scene')
+  });
+}
+
+async function metaOf(db: Database, key: string): Promise<string | undefined> {
+  const [row] = await db.query('SELECT value FROM meta WHERE key = ?', [key]);
+  return row && String(row.value);
+}
+
+const setMeta = (db: Database, key: string, value: string) =>
+  db.batch([
+    { sql: 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', params: [key, value] }
+  ]);
 
 export function createCampaignStore(sources: CampaignSources) {
   /** The campaigns that are not in the trash. */
@@ -60,26 +85,22 @@ export function createCampaignStore(sources: CampaignSources) {
   }
 
   async function definition(db: Database, id: string): Promise<Campaign | undefined> {
-    const [row] = await db.query('SELECT value FROM meta WHERE key = ?', [DEFINITION]);
-    return row && parseDefinition(id, String(row.value));
+    const json = await metaOf(db, DEFINITION);
+    return json === undefined ? undefined : parseDefinition(id, json);
   }
 
-  /** Writes the definition, creating the folder of a new campaign. */
-  async function save({ id, ...data }: Campaign): Promise<void> {
-    await (
-      await sources.database(id)
-    ).batch([
-      {
-        sql: 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)',
-        params: [DEFINITION, JSON.stringify(data)]
-      }
-    ]);
+  async function siblings(db: Database, level: Level, parentId: string): Promise<StoryItem[]> {
+    return (await itemsOf(db, level)).filter((item) => item.parentId === parentId);
   }
 
   return {
     ids,
     open,
-    save,
+
+    /** Writes the definition, creating the folder of a new campaign. */
+    async save({ id, ...data }: Campaign): Promise<void> {
+      await setMeta(await sources.database(id), DEFINITION, JSON.stringify(data));
+    },
 
     async list(): Promise<CampaignList> {
       const campaigns: LoadedCampaign[] = [];
@@ -89,7 +110,12 @@ export function createCampaignStore(sources: CampaignSources) {
           const db = await sources.database(id);
           const campaign = await definition(db, id);
           // A folder without a definition is not a campaign (yet).
-          if (campaign) campaigns.push({ ...campaign, scenarios: await scenariosOf(db) });
+          if (!campaign) continue;
+          campaigns.push({
+            ...campaign,
+            scenarios: await treeOf(db),
+            currentSceneId: (await metaOf(db, CURRENT_SCENE)) ?? ''
+          });
         } catch (error) {
           console.error(error);
           unreadable += 1;
@@ -105,55 +131,72 @@ export function createCampaignStore(sources: CampaignSources) {
         : undefined;
     },
 
-    async findScenario(campaignId: string, id: string): Promise<Scenario | undefined> {
-      const db = await open(campaignId);
-      const [row] = await db.query('SELECT * FROM scenarios WHERE id = ?', [id]);
-      return row && toScenario(row);
+    /** An item with everything under it. */
+    async findItem(campaignId: string, level: Level, id: string): Promise<StoryNode | undefined> {
+      const tree = await treeOf(await open(campaignId));
+      const search = (at: Level, nodes: readonly StoryNode[]): StoryNode | undefined => {
+        if (at === level) return nodes.find((node) => node.id === id);
+        const next = childLevel(at)!;
+        for (const node of nodes) {
+          const found = search(next, node.children);
+          if (found) return found;
+        }
+        return undefined;
+      };
+      return search('scenario', tree);
     },
 
-    /** At the end of the list; returns the scenario with the rank it took. */
-    async addScenario(campaignId: string, scenario: Scenario): Promise<Scenario> {
+    /** At the end of its siblings; returns the item with the rank it took. */
+    async add(campaignId: string, level: Level, item: StoryItem): Promise<StoryItem> {
       const db = await open(campaignId);
-      const [row] = await db.query('SELECT MAX(position) AS last FROM scenarios');
-      const placed = { ...scenario, position: Number(row?.last ?? -1) + 1 };
-      await db.batch([insertScenario(placed)]);
+      const last = (await siblings(db, level, item.parentId)).at(-1)?.position ?? -1;
+      const placed = { ...item, position: last + 1 };
+      await db.batch([insertItem(level, placed)]);
       return placed;
     },
 
-    async insertScenario(campaignId: string, scenario: Scenario): Promise<void> {
-      await (await open(campaignId)).batch([insertScenario(scenario)]);
+    async insert(campaignId: string, level: Level, item: StoryItem): Promise<void> {
+      await (await open(campaignId)).batch([insertItem(level, item)]);
     },
 
-    /** Changes the name and summary only; nothing when the scenario is gone. */
-    async updateScenario(campaignId: string, { id, name, summary }: Scenario): Promise<void> {
+    /** Changes the name and summary only; nothing when the item is gone. */
+    async update(campaignId: string, level: Level, { id, name, summary }: StoryItem) {
       await (
         await open(campaignId)
       ).batch([
         {
-          sql: 'UPDATE scenarios SET name = ?, summary = ? WHERE id = ?',
+          sql: `UPDATE ${tableOf(level)} SET name = ?, summary = ? WHERE id = ?`,
           params: [name, summary, id]
         }
       ]);
     },
 
-    async removeScenario(campaignId: string, id: string): Promise<void> {
-      await (await open(campaignId)).batch([removeScenario(id)]);
+    /** Fails, losing nothing, when the item still holds something. */
+    async remove(campaignId: string, level: Level, id: string): Promise<void> {
+      await (await open(campaignId)).batch([removeItem(level, id)]);
     },
 
-    /** One rank up (-1) or down (1); nothing at either end. */
-    async moveScenario(campaignId: string, id: string, step: -1 | 1): Promise<void> {
+    /** One rank up (-1) or down (1) among its siblings; nothing at either end. */
+    async move(campaignId: string, level: Level, id: string, step: -1 | 1): Promise<void> {
       const db = await open(campaignId);
-      const order = (await scenariosOf(db)).map((scenario) => scenario.id);
+      const item = (await itemsOf(db, level)).find((candidate) => candidate.id === id);
+      if (!item) return;
+      const order = (await siblings(db, level, item.parentId)).map((sibling) => sibling.id);
       const from = order.indexOf(id);
       const to = from + step;
-      if (from < 0 || to < 0 || to >= order.length) return;
+      if (to < 0 || to >= order.length) return;
       [order[from], order[to]] = [order[to]!, order[from]!];
       await db.batch(
-        order.map((scenarioId, position) => ({
-          sql: 'UPDATE scenarios SET position = ? WHERE id = ?',
-          params: [position, scenarioId]
+        order.map((siblingId, position) => ({
+          sql: `UPDATE ${tableOf(level)} SET position = ? WHERE id = ?`,
+          params: [position, siblingId]
         }))
       );
+    },
+
+    /** Empty for none. */
+    async setCurrentScene(campaignId: string, sceneId: string): Promise<void> {
+      await setMeta(await open(campaignId), CURRENT_SCENE, sceneId);
     }
   };
 }

@@ -4,7 +4,7 @@
   import { editCampaignDraft } from '../draft';
   import { deleteCampaign, setCurrentCampaign } from '../service.svelte';
   import type { LoadedCampaign } from '../types';
-  import ScenarioList from './ScenarioList.svelte';
+  import StoryList from './StoryList.svelte';
   import { screen } from './screen.svelte';
 
   let {
@@ -57,9 +57,19 @@
   <button type="button" class="button" onclick={remove}>{t('campaigns.delete')}</button>
 </div>
 
-<ScenarioList {campaign} />
+<section aria-labelledby="story-title">
+  <h3 id="story-title">{t('story.title')}</h3>
+  <StoryList {campaign} level="scenario" parentId="" items={campaign.scenarios} />
+</section>
 
 <style>
+  h3 {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--accent);
+    font-family: var(--font-head);
+    font-size: 1rem;
+  }
+
   h2 {
     margin: 0 0 0.75rem;
     color: var(--accent);

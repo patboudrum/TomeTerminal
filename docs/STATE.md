@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.1 validée)_
+_Dernière mise à jour : 2026-12-13 (phase 5.2 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -20,7 +20,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.1 validée)_
 - **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
 - **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main`, non poussée.
-- En cours : **5.2** (sessions et scènes, contexte campagne / scène des jets).
+- **Phase 5.2 (sessions et scènes) faite, à valider** : branche `feat/5-2-sessions`, ni fusionnée ni poussée.
+- Ensuite : **5.3** (personnages, lieux, factions, objets, fils, notes), au « go ».
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -71,6 +72,22 @@ _Dernière mise à jour : 2026-12-13 (phase 5.1 validée)_
 - 5.1 : campagnes (ADR-031), `src/lib/campaigns/` (`types`, `draft`, `store`, `trash-kinds`, service, `ui/`),
   `src/routes/campaigns/`, migration 8 de la bibliothèque, migration 2 des bases de campagne (scénarios, corbeille),
   corbeille à plusieurs bases (`src/lib/trash/several.ts`), campagne en cours dans la barre d'état et la palette.
+
+- 5.2 : sessions et scènes (ADR-032), `src/lib/campaigns/{story,store,trash-kinds}.ts`, `ui/{StoryList,StoryForm}
+  .svelte`, migration 3 des campagnes, migration 9 de la bibliothèque (contexte des jets), scène en cours dans la barre
+  d'état et la palette.
+
+## Vérifié (Fedora, 5.2, 2026-12-13)
+- **Vraie application** : le smoke test crée scénario, session et scène depuis la fenêtre détachée, lance un jet et
+  vérifie qu'il note la scène, supprime le scénario et le rétablit entier, puis efface la campagne. Lancé sur des
+  données produites par le code de la 5.1 : bibliothèque 8 → 9 et campagne 2 → 3 avec leurs `.bak`, jet, scénario et
+  entrée de corbeille conservés.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python, clés étrangères actives), clics et
+  touches **simulés en JavaScript** : trois niveaux, ordre, scène en cours, jet et son contexte, rechargement,
+  suppressions, restauration refusée puis réussie, Ctrl+Z / Ctrl+Maj+Z, repli, palette, 2 skins, FR/EN, 420×560 en mode
+  table à 150 %. Trois défauts trouvés et corrigés (arbre replié à la suppression de la scène en cours, erreur de focus,
+  espace manquante dans l'historique).
+- `pnpm verify` vert (755 tests TS, 24 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.1, 2026-12-13)
 - **Vraie application** : le smoke test crée depuis la fenêtre détachée une campagne et un scénario, supprime et
@@ -204,6 +221,11 @@ _Dernière mise à jour : 2026-12-13 (phase 5.1 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran, ni affichage de l'arbre dans une
+  fenêtre détachée.
+- 5.2 : avec beaucoup de sessions, la page s'allonge (boutons sous chaque élément, tous les niveaux sur un écran) ; pas
+  de déplacement d'une session ou d'une scène vers un autre parent.
+- 5.2 : seuls les jets notent la campagne et la scène ; ni les oracles ni les tirages de table.
 - 5.1 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. L'écran des campagnes n'a pas été
   essayé **dans une fenêtre détachée** (le smoke test y exerce les écritures, pas l'affichage).
 - 5.1 : le skin associé et les consignes IA sont enregistrés mais sans effet (9.3, étape 8).

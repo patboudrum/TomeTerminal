@@ -53,6 +53,11 @@
                   {t('dice.successes', { count: roll.result.total })}
                 {/if}
               </strong>
+              {#if roll.context}
+                <span class="context">
+                  {[roll.context.campaign, roll.context.scene].filter(Boolean).join(' · ')}
+                </span>
+              {/if}
             </summary>
             {#if open[roll.id]}
               <div class="entry">
@@ -143,6 +148,14 @@
   .notation {
     flex: 1;
     min-width: 6rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* On its own line, under the roll. */
+  .context {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
 

@@ -1,18 +1,44 @@
-/** How campaigns and scenarios go to the trash. */
+/** How campaigns, scenarios, sessions and scenes go to the trash. */
 import type { Statement } from '$lib/storage/database';
 import type { TrashKind } from '$lib/trash/trash';
-import type { Scenario } from './types';
+import { childLevel } from './story';
+import type { Level, StoryItem, StoryNode } from './types';
 
 export const CAMPAIGN_KIND = 'campaign';
-export const SCENARIO_KIND = 'scenario';
 
-export const insertScenario = (scenario: Scenario): Statement => ({
-  sql: 'INSERT INTO scenarios (id, name, summary, position, created_at) VALUES (?, ?, ?, ?, ?)',
-  params: [scenario.id, scenario.name, scenario.summary, scenario.position, scenario.createdAt]
-});
+const TABLES: Readonly<Record<Level, string>> = {
+  scenario: 'scenarios',
+  session: 'sessions',
+  scene: 'scenes'
+};
 
-export const removeScenario = (id: string): Statement => ({
-  sql: 'DELETE FROM scenarios WHERE id = ?',
+/** The column naming what an item belongs to; a scenario belongs to the campaign itself. */
+export const PARENT_COLUMN: Readonly<Partial<Record<Level, string>>> = {
+  session: 'scenario_id',
+  scene: 'session_id'
+};
+
+export const tableOf = (level: Level): string => TABLES[level];
+
+export function insertItem(level: Level, item: StoryItem): Statement {
+  const parent = PARENT_COLUMN[level];
+  const columns = ['id', 'name', 'summary', 'position', 'created_at', ...(parent ? [parent] : [])];
+  return {
+    sql: `INSERT INTO ${TABLES[level]} (${columns.join(', ')})
+      VALUES (${columns.map(() => '?').join(', ')})`,
+    params: [
+      item.id,
+      item.name,
+      item.summary,
+      item.position,
+      item.createdAt,
+      ...(parent ? [item.parentId] : [])
+    ]
+  };
+}
+
+export const removeItem = (level: Level, id: string): Statement => ({
+  sql: `DELETE FROM ${TABLES[level]} WHERE id = ?`,
   params: [id]
 });
 
@@ -45,20 +71,63 @@ export function campaignTrashKind(erase: (id: string) => Promise<void>): TrashKi
   };
 }
 
-function fromPayload(payload: unknown): Scenario {
-  const item = payload as Partial<Record<keyof Scenario, unknown>> | null;
+/** The item of a payload with everything under it, checked. */
+function fromPayload(level: Level, payload: unknown): StoryNode {
+  const node = payload as Partial<Record<keyof StoryNode, unknown>> | null;
   const strings = ['id', 'name', 'summary', 'createdAt'] as const;
+  const parented = PARENT_COLUMN[level] !== undefined;
+  // Entries made before sessions existed have neither a parent nor children.
+  const children = node?.children ?? [];
+  const next = childLevel(level);
   if (
-    !strings.every((key) => typeof item?.[key] === 'string') ||
-    typeof item?.position !== 'number'
+    !strings.every((key) => typeof node?.[key] === 'string') ||
+    typeof node?.position !== 'number' ||
+    (parented && typeof node.parentId !== 'string') ||
+    !Array.isArray(children) ||
+    (!next && children.length > 0)
   ) {
-    throw new Error('Invalid scenario payload');
+    throw new Error(`Invalid ${level} payload`);
   }
-  return item as Scenario;
+  return {
+    ...(node as unknown as StoryNode),
+    parentId: parented ? String(node.parentId) : '',
+    children: next ? children.map((child) => fromPayload(next, child)) : []
+  };
 }
 
-/** In the database of the campaign. */
-export const scenarioTrashKind: TrashKind = {
-  remove: (payload) => [removeScenario(fromPayload(payload).id)],
-  restore: (payload) => [insertScenario(fromPayload(payload))]
-};
+/** Parents before their children. */
+function walk(level: Level, node: StoryNode): { level: Level; node: StoryNode }[] {
+  const next = childLevel(level);
+  return [{ level, node }, ...(next ? node.children.flatMap((child) => walk(next, child)) : [])];
+}
+
+/**
+ * Entries deleted on their own earlier, under what is now gone for good: they could never be
+ * restored. Followed down, as a scene may belong to a session that has its own entry.
+ */
+const PURGE_ORPHANS = `WITH RECURSIVE gone(id) AS (
+    SELECT value FROM json_each(?)
+    UNION
+    SELECT node.value FROM gone
+      JOIN trash ON trash.payload ->> 'parentId' = gone.id
+      JOIN json_tree(trash.payload) AS node ON node.key = 'id'
+  )
+  DELETE FROM trash WHERE payload ->> 'parentId' IN (SELECT id FROM gone)`;
+
+/** In the database of the campaign: an item leaves and comes back with all it holds. */
+export function storyTrashKind(level: Level): TrashKind {
+  const items = (payload: unknown) => walk(level, fromPayload(level, payload));
+  return {
+    // Children first, as the database requires. Anything not in the payload makes it fail
+    // rather than be lost.
+    remove: (payload) =>
+      items(payload)
+        .reverse()
+        .map(({ level: at, node }) => removeItem(at, node.id)),
+    restore: (payload) => items(payload).map(({ level: at, node }) => insertItem(at, node)),
+    async purge(payload) {
+      const ids = items(payload).map(({ node }) => node.id);
+      return [{ sql: PURGE_ORPHANS, params: [JSON.stringify(ids)] }];
+    }
+  };
+}

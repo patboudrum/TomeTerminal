@@ -29,6 +29,8 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     tables: [],
     campaigns: [],
     openCampaign: vi.fn(),
+    scenes: [],
+    openScene: vi.fn(),
     openModule: vi.fn(),
     rollNotation: vi.fn(),
     drawTable: vi.fn(),
@@ -168,6 +170,12 @@ describe('generator commands', () => {
     expect(ids(c)).toContain('campaign:c1');
     run(c, 'campaign:c1');
     expect(c.openCampaign).toHaveBeenCalledWith('c1');
+  });
+
+  it('plays a scene of the current campaign', () => {
+    const c = context({ scenes: [{ id: 's1', name: 'Le quai', session: 'Session 1' }] });
+    run(c, 'play-scene:s1');
+    expect(c.openScene).toHaveBeenCalledWith('s1');
   });
 });
 

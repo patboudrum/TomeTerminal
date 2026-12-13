@@ -51,15 +51,47 @@ describe('roll history', () => {
     const { db, store } = await setup();
     await store.add(made(1));
     await db.batch([
-      { sql: "INSERT INTO rolls VALUES ('bad', '2030', 'd6', 'not json')" },
-      { sql: "INSERT INTO rolls VALUES ('other', '2031', 'd6', '{\"total\":1}')" },
+      { sql: "INSERT INTO rolls VALUES ('bad', '2030', 'd6', 'not json', NULL)" },
+      { sql: "INSERT INTO rolls VALUES ('other', '2031', 'd6', '{\"total\":1}', NULL)" },
       {
-        sql: `INSERT INTO rolls VALUES ('odd', '2032', 'd6', '{"total":1,"notation":"d6","terms":[{}]}')`
+        sql: `INSERT INTO rolls VALUES ('odd', '2032', 'd6', '{"total":1,"notation":"d6","terms":[{}]}', NULL)`
       }
     ]);
     const { rolls, total } = await store.page(10);
     expect(rolls.map((roll) => roll.id)).toEqual(['roll-1']);
     expect(total).toBe(4);
+  });
+
+  const context = { campaignId: 'c', campaign: 'Terres', sceneId: 's', scene: 'Le quai' };
+
+  it('keeps the campaign and scene of a roll, also through the trash', async () => {
+    const { store, trash } = await setup();
+    await store.add({ ...made(1), context });
+    await store.add(made(2));
+    const before = await store.page(10);
+    expect(before.rolls.map((roll) => roll.context)).toEqual([undefined, context]);
+    await trash.restore(await trash.move((await store.clearing(label))!));
+    expect(await store.page(10)).toEqual(before);
+  });
+
+  it('shows a roll whose context cannot be read', async () => {
+    const { db, store } = await setup();
+    await store.add(made(1));
+    for (const bad of ['not json', '{"campaign":1}', 'null']) {
+      await db.batch([{ sql: 'UPDATE rolls SET context = ?', params: [bad] }]);
+      const { rolls } = await store.page(10);
+      expect(rolls).toHaveLength(1);
+      expect(rolls[0]?.context).toBeUndefined();
+    }
+  });
+
+  it('brings back a history cleared before rolls had a context', async () => {
+    const { store, trash } = await setup();
+    const { id, rolledAt, input, result } = made(1);
+    const row = { id, rolled_at: rolledAt, input, result: JSON.stringify(result) };
+    const entry = await trash.move({ kind: HISTORY_KIND, label: 'old', payload: { rows: [row] } });
+    await trash.restore(entry);
+    expect((await store.page(10)).total).toBe(1);
   });
 });
 
