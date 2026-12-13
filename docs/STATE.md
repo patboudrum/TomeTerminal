@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.3 faite, à valider)_
+_Dernière mise à jour : 2026-12-13 (phase 5.3 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -21,8 +21,9 @@ _Dernière mise à jour : 2026-12-13 (phase 5.3 faite, à valider)_
   et poussée.
 - **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main`, non poussée.
 - **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main`, non poussée.
-- **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) faite, à valider** (branche `feat/5-3-elements`).
-- Ensuite : **5.4** (horloges et jauges).
+- **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
+  poussée.
+- En cours : **5.4** (horloges et jauges de progression).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
