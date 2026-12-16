@@ -23,8 +23,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
 - **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main`, non poussée.
 - **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
   poussée.
-- **Phase 5.4 (horloges et jauges) faite, à valider** (branche `feat/5-4-clocks`).
-- Ensuite : **5.5** (médias : images et cartes).
+- **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
+- **Phase 5.5** (médias : images et cartes) en cours (branche `feat/5-5-media`).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.

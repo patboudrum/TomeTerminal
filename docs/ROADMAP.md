@@ -87,7 +87,7 @@
 - [x] 5.1 Campagnes et scénarios/chapitres (genre, skin associé, langue, prompt IA) — **validée le 2026-12-13**
 - [x] 5.2 Sessions et scènes — dont le contexte campagne/scène des jets (reporté de 2.3) — **validée le 2026-12-13**
 - [x] 5.3 Éléments : personnages, lieux, factions, objets, fils, notes — **validée le 2026-12-13**
-- [~] 5.4 Horloges et jauges de progression — faite, **à valider**
+- [x] 5.4 Horloges et jauges de progression — **validée le 2026-12-16**
 - [ ] 5.5 Médias : images et cartes, dossier par campagne
 - [ ] 5.6 Tableau de bord de campagne
 - [ ] 5.7 Archivage, duplication (modèle), export / import zip
@@ -180,3 +180,4 @@
 | 2026-12-13 | 5.1 | **Validée** (« go » pour la 5.2) ; fusion locale dans `main` (sans push) |
 | 2026-12-13 | 5.2 | **Validée** (« go » pour la 5.3) ; fusion locale dans `main` (sans push) |
 | 2026-12-13 | 5.3 | **Validée** (« go » pour la 5.4) ; fusion locale dans `main` (sans push) |
+| 2026-12-16 | 5.4 | **Validée** (« go » pour la 5.5) ; fusion locale dans `main` (sans push) |
