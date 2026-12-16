@@ -7,7 +7,7 @@
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
   import { APP_NAME, isTauri } from '$lib/app-info';
-  import type { ElementKind } from '$lib/campaigns/types';
+  import type { ElementKind, MediaKind } from '$lib/campaigns/types';
   import { screen as campaignScreen } from '$lib/campaigns/ui/screen.svelte';
   import {
     getCurrentCampaign,
@@ -149,6 +149,7 @@
       openCampaign,
       openScene,
       openElements,
+      openMedia,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -215,6 +216,13 @@
     campaignScreen.selected = getCurrentCampaign()?.id ?? null;
     campaignScreen.view = 'elements';
     campaignScreen.kind = kind;
+    openModule('campaigns');
+  }
+
+  function openMedia(kind: MediaKind) {
+    campaignScreen.selected = getCurrentCampaign()?.id ?? null;
+    campaignScreen.view = 'media';
+    campaignScreen.mediaKind = kind;
     openModule('campaigns');
   }
 

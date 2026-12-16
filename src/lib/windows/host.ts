@@ -19,6 +19,7 @@ import {
   stepElement,
   toggleElement
 } from '$lib/campaigns/element-service.svelte';
+import { addMedia, deleteMedia, saveMedia } from '$lib/campaigns/media-service.svelte';
 import {
   clearRolls,
   getHistory,
@@ -209,6 +210,13 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       if (!(await stepElement(campaignId, id, step)))
         throw new Error('The element was not changed');
     },
+    'media.add': async (addition) => {
+      if (!(await addMedia(addition))) throw new Error('The media were not added');
+    },
+    'media.save': async (draft) => {
+      if (!(await saveMedia(draft))) throw new Error('The media was not saved');
+    },
+    'media.delete': ({ campaignId, id }) => deleteMedia(campaignId, id),
     'campaigns.tension': ({ campaignId, level }) => setCampaignTension(campaignId, level),
     'scene.adopt': adoptSceneItems,
     smoke: () => smokeCall()

@@ -68,5 +68,19 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
       'ALTER TABLE elements ADD COLUMN value INTEGER NOT NULL DEFAULT 0',
       'ALTER TABLE elements ADD COLUMN size INTEGER NOT NULL DEFAULT 0'
     ]
+  },
+  {
+    version: 6,
+    // Pictures and maps (ADR-035): `file` names a file of the media folder of the campaign.
+    statements: [
+      `CREATE TABLE media (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        file TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

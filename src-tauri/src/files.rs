@@ -31,7 +31,7 @@ pub struct PickedFile {
     contents: String,
 }
 
-fn dialog(
+pub fn dialog(
     window: &WebviewWindow,
     title: String,
     filters: &[Filter],

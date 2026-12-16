@@ -3,10 +3,13 @@ import { isProgressKind, isValidProgress, PROGRESS_SIZES } from './progress';
 import {
   CAMPAIGN_LIMITS,
   ELEMENT_LIMITS,
+  MEDIA_LIMITS,
   STORY_LIMITS,
   type Campaign,
   type CampaignElement,
+  type CampaignMedia,
   type ElementKind,
+  type MediaKind,
   type Level,
   type LoadedCampaign,
   type StoryItem
@@ -38,6 +41,23 @@ export interface ElementDraft {
   value: number | null;
   size: number | null;
 }
+
+/** A media is only ever changed: it is made by picking a file. */
+export interface MediaDraft {
+  id: string;
+  campaignId: string;
+  kind: MediaKind;
+  name: string;
+  description: string;
+}
+
+export const editMediaDraft = (campaignId: string, media: CampaignMedia): MediaDraft => ({
+  id: media.id,
+  campaignId,
+  kind: media.kind,
+  name: media.name,
+  description: media.description
+});
 
 export const newElementDraft = (campaignId: string, kind: ElementKind): ElementDraft => ({
   id: crypto.randomUUID(),
@@ -160,5 +180,15 @@ export function toElement(draft: ElementDraft, existing?: CampaignElement): Camp
     player: kind === 'character' && draft.player,
     ...progress(kind, draft.value, draft.size),
     createdAt: existing?.createdAt ?? new Date().toISOString()
+  };
+}
+
+/** Same for a media, over the existing one. */
+export function toEditedMedia(draft: MediaDraft, existing: CampaignMedia): CampaignMedia {
+  return {
+    ...existing,
+    kind: draft.kind,
+    name: text(draft.name, MEDIA_LIMITS.name, true),
+    description: text(draft.description, MEDIA_LIMITS.description)
   };
 }

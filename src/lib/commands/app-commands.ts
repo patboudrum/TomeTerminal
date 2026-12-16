@@ -1,7 +1,7 @@
 /** The commands of the application, built from its current state. Pure, hence testable. */
 import { formatDice } from '$lib/dice/format';
 import { parseDice } from '$lib/dice/parse';
-import { ELEMENT_KINDS, type ElementKind } from '$lib/campaigns/types';
+import { ELEMENT_KINDS, MEDIA_KINDS, type ElementKind, type MediaKind } from '$lib/campaigns/types';
 import type { MessageKey, MessageValues } from '$lib/i18n';
 import {
   MEANING_ORACLES,
@@ -66,6 +66,7 @@ export interface CommandContext {
   openCampaign(id: string): void;
   openScene(id: string): void;
   openElements(kind: ElementKind): void;
+  openMedia(kind: MediaKind): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -181,6 +182,12 @@ const campaigns = (c: CommandContext): Command[] => [
     group: 'campaigns',
     title: c.t('command.elements', { name: c.t(`elements.${kind}.title`) }),
     run: () => c.openElements(kind)
+  })),
+  ...(c.inCampaign ? MEDIA_KINDS : []).map((kind): Command => ({
+    id: `media:${kind}`,
+    group: 'campaigns',
+    title: c.t('command.media', { name: c.t(`media.${kind}.title`) }),
+    run: () => c.openMedia(kind)
   })),
   ...c.campaigns.map(({ id, name }): Command => ({
     id: `campaign:${id}`,

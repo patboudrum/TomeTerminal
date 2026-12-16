@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
+_Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -24,7 +24,8 @@ _Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
 - **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
   poussée.
 - **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.5** (médias : images et cartes) en cours (branche `feat/5-5-media`).
+- **Phase 5.5 (médias : images et cartes) faite, à valider** (branche `feat/5-5-media`).
+- Ensuite : **5.6** (tableau de bord de campagne).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -84,6 +85,21 @@ _Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
   de la campagne en cours ; bouton de reprise des listes hors campagne ; palette « Voir les éléments ».
 
 - 5.4 : horloges et jauges (ADR-034), `src/lib/campaigns/progress.ts`, `ui/Progress.svelte`, migration 5 des campagnes.
+
+- 5.5 : médias (ADR-035), `src-tauri/src/media.rs` (import, protocole `media://`), `src/lib/campaigns/{media,
+  media-service.svelte}.ts`, `ui/{MediaList,MediaForm,MediaViewer}.svelte`, `ui/zoom.ts`, vue « Médias », migration 6 des
+  campagnes, palette « Voir les médias ».
+
+## Vérifié (Fedora, 5.5, 2026-12-16)
+- **Vraie application** : le smoke test ajoute une image depuis la fenêtre détachée (sans boîte de dialogue), l'affiche
+  par `media://` sous la vraie CSP, la supprime, la rétablit, puis l'efface définitivement et vérifie qu'elle ne
+  s'affiche plus. Il échoue bien quand le protocole est cassé (essai temporaire). Campagne au schéma 5 passée au schéma 6 :
+  `campaign.v5.bak`, horloge, tension et entrée de corbeille conservées.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python, `media://` et boîte de fichier
+  **simulés**), clics et touches **simulés en JavaScript** : ajout et refus, tri, vignettes, visionneuse (ajuster, zoom,
+  défilement, fermeture), modification et passage en carte, Ctrl+Z / Ctrl+Maj+Z, suppression, purge (fichier effacé),
+  palette, fichier manquant ; 2 skins, FR/EN, 420×560 en mode table à 150 %. Aucune erreur dans la console.
+- `pnpm verify` vert (798 tests TS, 29 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.4, 2026-12-13)
 - **Vraie application** : le smoke test crée une horloge depuis la fenêtre détachée, l'avance, puis deux fois d'un coup
@@ -250,6 +266,12 @@ _Dernière mise à jour : 2026-12-13 (phase 5.4 faite, à valider)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.5 : **la vraie boîte « Ouvrir » n'a jamais été ouverte** pour des images ; rien essayé à la main (dont le déplacement
+  d'une carte à la souris et Échap dans la visionneuse), ni sous Windows (adresse `http://media.localhost` non essayée),
+  ni au lecteur d'écran, ni affichage des médias dans une fenêtre détachée.
+- 5.5 : vignettes faites de l'image d'origine : mémoire et fluidité non mesurées avec de nombreuses grandes cartes ; un
+  fichier entier est relu à chaque affichage. Pas de SVG, de glisser-déposer ni de collage ; un même fichier importé deux
+  fois est copié deux fois. Un fichier arrivé après coup (synchronisation) n'apparaît qu'en revenant sur la vue.
 - 5.4 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran (l'annonce du compteur n'a pas été
   entendue), ni affichage dans une fenêtre détachée.
 - 5.4 : un pas par clic (pour une grande jauge, saisir la valeur dans le formulaire) ; les horloges ne se voient que dans

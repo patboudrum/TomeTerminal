@@ -4,11 +4,13 @@
  */
 import type { Database, Row } from '$lib/storage/database';
 import { elementsOf, insertElement, removeElement, toElement } from './elements';
+import { insertMedia, mediaOf, removeMedia, toMedia } from './media';
 import { buildTree, childLevel } from './story';
 import { insertItem, PARENT_COLUMN, removeItem, tableOf } from './trash-kinds';
 import type {
   Campaign,
   CampaignElement,
+  CampaignMedia,
   Level,
   LoadedCampaign,
   StoryItem,
@@ -125,6 +127,7 @@ export function createCampaignStore(sources: CampaignSources) {
             scenarios: await treeOf(db),
             currentSceneId: (await metaOf(db, CURRENT_SCENE)) ?? '',
             elements: await elementsOf(db),
+            media: await mediaOf(db),
             tension: Number(await metaOf(db, TENSION)) || 0
           });
         } catch (error) {
@@ -254,6 +257,33 @@ export function createCampaignStore(sources: CampaignSources) {
 
     async removeElements(campaignId: string, ids: readonly string[]): Promise<void> {
       await (await open(campaignId)).batch(ids.map(removeElement));
+    },
+
+    async findMedia(campaignId: string, id: string): Promise<CampaignMedia | undefined> {
+      const db = await open(campaignId);
+      const [row] = await db.query('SELECT * FROM media WHERE id = ?', [id]);
+      return row && toMedia(row);
+    },
+
+    /** All of them, or none. */
+    async insertMedia(campaignId: string, media: readonly CampaignMedia[]): Promise<void> {
+      await (await open(campaignId)).batch(media.map(insertMedia));
+    },
+
+    /** Changes what the form holds; nothing when the media is gone. */
+    async updateMedia(campaignId: string, { id, kind, name, description }: CampaignMedia) {
+      await (
+        await open(campaignId)
+      ).batch([
+        {
+          sql: 'UPDATE media SET kind = ?, name = ?, description = ? WHERE id = ?',
+          params: [kind, name, description, id]
+        }
+      ]);
+    },
+
+    async removeMedia(campaignId: string, id: string): Promise<void> {
+      await (await open(campaignId)).batch([removeMedia(id)]);
     },
 
     async setTension(campaignId: string, level: number): Promise<void> {

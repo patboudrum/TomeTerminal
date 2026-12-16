@@ -1,4 +1,4 @@
-import { ELEMENT_KINDS } from '$lib/campaigns/types';
+import { ELEMENT_KINDS, MEDIA_KINDS } from '$lib/campaigns/types';
 import { describe, expect, it, vi } from 'vitest';
 import { setLocale, t } from '$lib/i18n';
 import { buildCommands, rollCommand, type CommandContext } from './app-commands';
@@ -33,6 +33,7 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     scenes: [],
     openScene: vi.fn(),
     openElements: vi.fn(),
+    openMedia: vi.fn(),
     inCampaign: false,
     openModule: vi.fn(),
     rollNotation: vi.fn(),
@@ -187,6 +188,9 @@ describe('generator commands', () => {
     expect(ids(c).filter((id) => id.startsWith('elements:'))).toHaveLength(ELEMENT_KINDS.length);
     run(c, 'elements:faction');
     expect(c.openElements).toHaveBeenCalledWith('faction');
+    expect(ids(c).filter((id) => id.startsWith('media:'))).toHaveLength(MEDIA_KINDS.length);
+    run(c, 'media:map');
+    expect(c.openMedia).toHaveBeenCalledWith('map');
   });
 });
 

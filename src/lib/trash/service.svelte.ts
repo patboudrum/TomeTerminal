@@ -4,13 +4,13 @@ import { clearHistory, forget, record, type Description } from '$lib/history/und
 import { campaignStore } from '$lib/campaigns/tauri';
 import { closeLibrary, openLibrary } from '$lib/storage/library';
 import { isDetached, tellMain } from '$lib/windows/client';
-import { KIND_LABELS, KINDS } from './kinds';
+import { KIND_LABELS, kindsOf } from './kinds';
 import { createTrashes, type PlacedDeletion, type PlacedEntry } from './several';
 import { createTrash } from './trash';
 
 /** The trash of a campaign, or the library's. */
 const trashOf = (campaign?: string) =>
-  createTrash(campaign ? () => campaignStore.open(campaign) : openLibrary, KINDS);
+  createTrash(campaign ? () => campaignStore.open(campaign) : openLibrary, kindsOf(campaign));
 
 const trashes = createTrashes(campaignStore.ids, trashOf);
 
@@ -126,9 +126,9 @@ export function restoreFromTrash(id: string): Promise<void> {
 
 /** Drops the actions about what is about to be gone for good. */
 function forgetEntries(gone: readonly PlacedEntry[]): void {
-  for (const { id, kind, payload } of gone) {
+  for (const { id, kind, payload, campaign } of gone) {
     forget(id);
-    const scope = KINDS[kind]?.scopeOf?.(payload);
+    const scope = kindsOf(campaign)[kind]?.scopeOf?.(payload);
     if (scope) forget(scope);
   }
 }

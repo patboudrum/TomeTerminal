@@ -1,4 +1,5 @@
-import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import type { Imported } from '$lib/campaigns/media';
 import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
 import type { Database, Row } from './database';
@@ -49,4 +50,18 @@ export const tauriFiles = {
   /** False when the player gives up. */
   save: (title: string, fileName: string, filters: readonly FileFilter[], contents: string) =>
     invoke<boolean>('export_file', { title, fileName, filters, contents })
+};
+
+/** The pictures and maps in the folder of each campaign. */
+export const tauriMedia = {
+  /**
+   * The player picks images in a native dialog and they are copied as `<batch>-<rank>`; `null`
+   * when the player gives up.
+   */
+  pick: (campaign: string, batch: string, title: string, filters: readonly FileFilter[]) =>
+    invoke<Imported | null>('pick_media', { title, filters, campaign, batch }),
+  /** Erases a file for good. */
+  remove: (campaign: string, file: string) => invoke<void>('delete_media', { campaign, file }),
+  /** Where the page reads a file from: served by the application, never a path. */
+  url: (campaign: string, file: string) => convertFileSrc(`${campaign}/${file}`, 'media')
 };

@@ -6,6 +6,7 @@
   import { deleteCampaign, setCurrentCampaign } from '../service.svelte';
   import type { LoadedCampaign } from '../types';
   import ElementList from './ElementList.svelte';
+  import MediaList from './MediaList.svelte';
   import StoryList from './StoryList.svelte';
   import { screen } from './screen.svelte';
 
@@ -66,9 +67,10 @@
     value={screen.view}
     options={[
       { value: 'story', label: t('campaigns.view.story') },
-      { value: 'elements', label: t('campaigns.view.elements') }
+      { value: 'elements', label: t('campaigns.view.elements') },
+      { value: 'media', label: t('campaigns.view.media') }
     ]}
-    onchange={(value) => (screen.view = value === 'elements' ? 'elements' : 'story')}
+    onchange={(value) => (screen.view = value as typeof screen.view)}
   />
 </div>
 
@@ -77,8 +79,10 @@
     <h3 id="story-title">{t('story.title')}</h3>
     <StoryList {campaign} level="scenario" parentId="" items={campaign.scenarios} />
   </section>
-{:else}
+{:else if screen.view === 'elements'}
   <ElementList {campaign} />
+{:else}
+  <MediaList {campaign} />
 {/if}
 
 <style>

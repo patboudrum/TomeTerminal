@@ -35,6 +35,23 @@ export interface CampaignElement {
   readonly createdAt: string;
 }
 
+export const MEDIA_KINDS = ['image', 'map'] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+
+export const MEDIA_LIMITS = { name: 100, description: 4000 } as const;
+
+/** A picture or a map, copied into the folder of its campaign (ADR-035). */
+export interface CampaignMedia {
+  readonly id: string;
+  readonly kind: MediaKind;
+  readonly name: string;
+  readonly description: string;
+  /** Name of the file in the media folder. */
+  readonly file: string;
+  /** ISO 8601. */
+  readonly createdAt: string;
+}
+
 /** Suggestions only: the genre is free text. */
 export const GENRES = [
   'fantasy',
@@ -91,6 +108,8 @@ export interface LoadedCampaign extends Campaign {
   readonly currentSceneId: string;
   /** In the order they were added. */
   readonly elements: readonly CampaignElement[];
+  /** Pictures and maps, in the order they were added. */
+  readonly media: readonly CampaignMedia[];
   /** Level of the oracle's tension counter; 0 when it is off. */
   readonly tension: number;
 }

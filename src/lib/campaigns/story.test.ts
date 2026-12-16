@@ -22,6 +22,7 @@ const campaign = (currentSceneId = ''): LoadedCampaign => ({
   createdAt: '2026-12-13',
   currentSceneId,
   elements: [],
+  media: [],
   tension: 0,
   scenarios: buildTree({
     scenario: [item('a'), item('b')],

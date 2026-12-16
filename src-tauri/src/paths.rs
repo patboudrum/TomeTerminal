@@ -89,15 +89,30 @@ impl Paths {
         }
     }
 
+    /// A file of the media folder of a campaign (ADR-035). The campaign must exist: a deleted
+    /// one is never created again.
+    pub fn media_file(&self, id: &str, file: &str) -> Result<PathBuf, String> {
+        let database = self.campaign_database(id)?;
+        if !database.is_file() {
+            return Err(format!("no such campaign: {id:?}"));
+        }
+        // Names made by the application: a stem and a known extension, no separator.
+        let valid = file.len() <= 80
+            && file.split_once('.').is_some_and(|(stem, extension)| {
+                is_identifier(stem)
+                    && !stem.starts_with('-')
+                    && ["png", "jpg", "gif", "webp"].contains(&extension)
+            });
+        if !valid {
+            return Err(format!("invalid media file name: {file:?}"));
+        }
+        Ok(database.with_file_name("media").join(file))
+    }
+
     /// Database file of a campaign (ADR-004: one folder and one SQLite file per campaign).
     fn campaign_database(&self, id: &str) -> Result<PathBuf, String> {
         // The identifier becomes a folder name: nothing that could leave `campaigns/`.
-        let valid = !id.is_empty()
-            && id.len() <= 64
-            && id
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-        if !valid {
+        if !is_identifier(id) || id.len() > 64 {
             return Err(format!("invalid campaign identifier: {id:?}"));
         }
         Ok(self
@@ -106,6 +121,14 @@ impl Paths {
             .join(id)
             .join("campaign.sqlite"))
     }
+}
+
+/// Lowercase letters, digits and hyphens: safe as a name in any file system.
+fn is_identifier(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 #[cfg(test)]

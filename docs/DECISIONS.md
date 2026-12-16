@@ -384,3 +384,19 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   est donc masqué aux lecteurs d'écran.
 - **Reporté** : saisir un écart (−5), raccourcis et commandes de palette pour avancer, déclencher quelque chose à la fin,
   affichage au tableau de bord (5.6), liaison avec les champs des feuilles (7.x).
+
+## ADR-035 — Médias : copiés dans la campagne, servis par `media://` (complète ADR-004, ADR-013 et ADR-015)
+- **Fichiers** : `campaigns/<id>/media/`, à côté de la base ; table `media` (migration 6 des campagnes) : sorte (image ou
+  carte), nom, description, nom du fichier. L'identifiant du média est le nom du fichier sans extension.
+- **Import** : boîte native (`pick_media`) ouverte par la fenêtre qui demande ; Rust copie, la page ne nomme aucun chemin.
+  PNG, JPEG, GIF et WebP **reconnus à leur contenu**, 50 Mo au plus ; les refusés sont nommés, les autres passent.
+  L'enregistrement en base passe par la fenêtre principale (ADR-017) et efface les copies s'il échoue.
+- **Affichage** : protocole `media://<campagne>/<fichier>` enregistré par l'application, limité à ce dossier ; CSP
+  `img-src` l'autorise. **Écartés** : le protocole `asset` de Tauri (portée à ouvrir à l'exécution, chemins connus de la
+  page) ; des octets passés par l'IPC puis des URL `blob:` (tout en mémoire, à libérer à la main). Aucune dépendance.
+- **Suppression** : à la corbeille de la campagne, le fichier reste en place ; la suppression définitive l'efface. Les
+  actions annulables qui le visaient sont alors oubliées. Annuler un ajout met le média à la corbeille, pour qu'aucun
+  fichier ne reste sans entrée.
+- **Pas de SVG** (contenu actif, à traiter à part) ni de miniatures générées : l'écran réduit l'image d'origine.
+- **Reporté** : lien avec les scènes et les éléments, annotations et brouillard sur les cartes, glisser-déposer, coller.
+

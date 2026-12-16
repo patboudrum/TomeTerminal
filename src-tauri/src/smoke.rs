@@ -5,6 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use tauri::State;
+
+use crate::media::{self, Imported};
+use crate::paths::Paths;
+
 /// How long the smoke test waits for the frontend before failing.
 const TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -34,6 +39,24 @@ pub fn app_ready() {
 pub fn app_failed(message: String) {
     eprintln!("frontend error: {message}");
     report(Err(message));
+}
+
+/// Under `--smoke-test` only, in place of the file dialog: imports a picture of our own.
+#[tauri::command(async)]
+pub fn smoke_add_media(
+    paths: State<'_, Paths>,
+    campaign: String,
+    batch: String,
+) -> Result<Imported, String> {
+    if !requested() {
+        return Err("only for the smoke test".into());
+    }
+    let source = std::env::temp_dir().join(format!("tome-terminal-{}.png", std::process::id()));
+    std::fs::write(&source, include_bytes!("../icons/32x32.png"))
+        .map_err(|error| error.to_string())?;
+    let imported = media::add(&paths, &campaign, &batch, std::slice::from_ref(&source));
+    let _ = std::fs::remove_file(source);
+    imported
 }
 
 fn report(outcome: Result<(), String>) {

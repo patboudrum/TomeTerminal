@@ -5,6 +5,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { newCampaignDraft, newElementDraft, newStoryDraft } from '$lib/campaigns/draft';
 import { deleteElement, saveElement, stepElement } from '$lib/campaigns/element-service.svelte';
+import { mediaFromFile, type Imported } from '$lib/campaigns/media';
+import { addMedia, deleteMedia } from '$lib/campaigns/media-service.svelte';
 import { currentScene } from '$lib/campaigns/story';
 import { LEVELS } from '$lib/campaigns/types';
 import {
@@ -17,7 +19,7 @@ import {
   setCampaignTension,
   setCurrentCampaign
 } from '$lib/campaigns/service.svelte';
-import { tauriCampaignFolders } from '$lib/storage/tauri';
+import { tauriCampaignFolders, tauriMedia } from '$lib/storage/tauri';
 import { clearRolls, getHistory } from '$lib/dice/history/service.svelte';
 import { deleteMacro, getMacros, saveMacro } from '$lib/dice/macros/service.svelte';
 import { undo } from '$lib/history/undo.svelte';
@@ -174,6 +176,42 @@ async function runElementSelfCheck(id: string): Promise<void> {
 }
 
 /**
+ * The picture added by the detached window: shown through `media://` under the real CSP, to the
+ * trash and back, then erased for good.
+ */
+async function runMediaSelfCheck(id: string): Promise<void> {
+  const media = () => getCampaigns()?.find((item) => item.id === id)?.media[0];
+  await until(() => media() !== undefined, 'the picture was not saved');
+  const { id: mediaId, file } = media()!;
+  const url = tauriMedia.url(id, file);
+  if (!(await loads(url))) throw new Error('window self-check: the picture cannot be shown');
+
+  await deleteMedia(id, mediaId);
+  await until(() => media() === undefined, 'the picture was not deleted');
+  await undo();
+  await until(() => media() !== undefined, 'the deleted picture did not come back');
+
+  await deleteMedia(id, mediaId);
+  // The entry holds the media itself: the clock and the location are in the same trash.
+  const entry = () => getEntries()?.find((item) => item.kind === 'image');
+  await until(() => entry() !== undefined, 'the picture is not in the trash');
+  await purgeFromTrash(entry()!.id);
+  await until(() => entry() === undefined, 'the picture stayed in the trash');
+  // Another address, so that no cache answers.
+  if (await loads(`${url}?erased`)) {
+    throw new Error('window self-check: the file of the picture was not erased');
+  }
+}
+
+const loads = (url: string) =>
+  new Promise<boolean>((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth > 0);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  });
+
+/**
  * The campaign made by the detached window: its story and then itself go to their trashes and
  * come back, a roll notes where it was made, and a permanent deletion erases the folder.
  */
@@ -201,6 +239,7 @@ async function runCampaignSelfCheck(): Promise<void> {
   await until(() => scene() !== undefined, 'the deleted scenario did not come back whole');
 
   await runElementSelfCheck(id);
+  await runMediaSelfCheck(id);
 
   await deleteCampaign(id);
   await until(() => saved() === undefined, 'the campaign was not deleted');
@@ -256,6 +295,14 @@ export async function runDetachedSelfCheck(): Promise<void> {
     if (!(await saveElement(clock))) throw new Error('the clock was not saved');
     await callMain('elements.step', { campaignId: campaign.id, id: clock.id, step: 1 });
     await setCampaignTension(campaign.id, 3);
+    const picked = await invoke<Imported>('smoke_add_media', {
+      campaign: campaign.id,
+      batch: crypto.randomUUID()
+    });
+    const media = picked.added.map((file) => mediaFromFile(file, 'image'));
+    if (!(await addMedia({ campaignId: campaign.id, media }))) {
+      throw new Error('the picture was not saved');
+    }
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

@@ -37,6 +37,7 @@ type ShellActions = Pick<
   | 'openCampaign'
   | 'openScene'
   | 'openElements'
+  | 'openMedia'
   | 'closeTab'
   | 'cycleTab'
 >;

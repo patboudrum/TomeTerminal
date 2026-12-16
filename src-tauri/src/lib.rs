@@ -7,6 +7,7 @@ mod commands;
 mod data_folder;
 mod database;
 mod files;
+mod media;
 mod paths;
 mod settings;
 mod smoke;
@@ -35,6 +36,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(windows::on_window_event)
+        .register_asynchronous_uri_scheme_protocol(media::SCHEME, |context, request, responder| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(media::respond(&app.state::<Paths>(), request.uri().path()));
+            });
+        })
         .invoke_handler(tauri::generate_handler![
             commands::settings_load,
             commands::settings_save,
@@ -45,6 +52,8 @@ pub fn run() {
             commands::delete_campaign,
             files::import_file,
             files::export_file,
+            media::pick_media,
+            media::delete_media,
             data_folder::data_folder,
             data_folder::choose_data_folder,
             windows::detach_module,
@@ -54,7 +63,8 @@ pub fn run() {
             windows::set_window_title,
             smoke::is_smoke_test,
             smoke::app_ready,
-            smoke::app_failed
+            smoke::app_failed,
+            smoke::smoke_add_media
         ])
         .setup(move |app| {
             let chosen = std::env::var_os(HOME_VARIABLE).map(PathBuf::from);

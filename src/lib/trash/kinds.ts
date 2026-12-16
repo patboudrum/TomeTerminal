@@ -1,4 +1,5 @@
 import { elementTrashKind } from '$lib/campaigns/elements';
+import { mediaTrashKind } from '$lib/campaigns/media';
 import { CAMPAIGN_KIND, campaignTrashKind, storyTrashKind } from '$lib/campaigns/trash-kinds';
 import { HISTORY_KIND, historyTrashKind } from '$lib/dice/history/store';
 import { MACRO_KIND, macroTrashKind } from '$lib/dice/macros/store';
@@ -6,7 +7,7 @@ import type { MessageKey } from '$lib/i18n';
 import { ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from '$lib/oracles/history/store';
 import { PACK_KIND, packTrashKind } from '$lib/oracles/packs/store';
 import { SCENE_KIND, sceneTrashKind } from '$lib/oracles/scene/store';
-import { tauriCampaignFolders } from '$lib/storage/tauri';
+import { tauriCampaignFolders, tauriMedia } from '$lib/storage/tauri';
 import { TABLE_KIND, tableTrashKind } from '$lib/tables/library/store';
 import type { TrashKinds } from './trash';
 
@@ -36,6 +37,16 @@ export const KINDS: TrashKinds = {
   note: elementTrashKind
 };
 
+/**
+ * The kinds of the trash of a campaign, or of the library for none: erasing a media file takes
+ * the campaign whose folder holds it.
+ */
+export function kindsOf(campaign?: string): TrashKinds {
+  if (!campaign) return KINDS;
+  const media = mediaTrashKind((file) => tauriMedia.remove(campaign, file));
+  return { ...KINDS, image: media, map: media };
+}
+
 export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   sample: 'trash.kind.sample',
   [HISTORY_KIND]: 'trash.kind.rolls',
@@ -55,5 +66,7 @@ export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   thread: 'trash.kind.thread',
   clock: 'trash.kind.clock',
   gauge: 'trash.kind.gauge',
-  note: 'trash.kind.note'
+  note: 'trash.kind.note',
+  image: 'trash.kind.image',
+  map: 'trash.kind.map'
 };
