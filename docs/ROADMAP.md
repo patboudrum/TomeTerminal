@@ -89,7 +89,7 @@
 - [x] 5.3 Éléments : personnages, lieux, factions, objets, fils, notes — **validée le 2026-12-13**
 - [x] 5.4 Horloges et jauges de progression — **validée le 2026-12-16**
 - [x] 5.5 Médias : images et cartes, dossier par campagne — **validée le 2026-12-16**
-- [~] 5.6 Tableau de bord de campagne — fait, **à valider**
+- [x] 5.6 Tableau de bord de campagne — **validée le 2026-12-16**
 - [ ] 5.7 Archivage, duplication (modèle), export / import zip
 
 ## Étape 6 — Journal
@@ -182,3 +182,4 @@
 | 2026-12-13 | 5.3 | **Validée** (« go » pour la 5.4) ; fusion locale dans `main` (sans push) |
 | 2026-12-16 | 5.4 | **Validée** (« go » pour la 5.5) ; fusion locale dans `main` (sans push) |
 | 2026-12-16 | 5.5 | **Validée** (« go » pour la 5.6) ; fusion locale dans `main` (sans push) |
+| 2026-12-16 | 5.6 | **Validée** (« go » pour la 5.7) ; fusion locale dans `main` (sans push) |

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-16 (phase 5.6 faite, à valider)_
+_Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -25,8 +25,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 faite, à valider)_
   poussée.
 - **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
 - **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.6 (tableau de bord de campagne) faite, à valider** (branche `feat/5-6-dashboard`).
-- Ensuite : **5.7** (archivage, duplication, export / import zip).
+- **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main`, non poussée.
+- En cours : **5.7** (archivage, duplication, export / import zip).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
