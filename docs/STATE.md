@@ -24,8 +24,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
 - **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
   poussée.
 - **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.5 (médias : images et cartes) faite, à valider** (branche `feat/5-5-media`).
-- Ensuite : **5.6** (tableau de bord de campagne).
+- **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main`, non poussée.
+- **Phase 5.6** (tableau de bord de campagne) en cours (branche `feat/5-6-dashboard`).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
