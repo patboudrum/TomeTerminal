@@ -8,6 +8,7 @@ import { deleteElement, saveElement, stepElement } from '$lib/campaigns/element-
 import { mediaFromFile, type Imported } from '$lib/campaigns/media';
 import { addMedia, deleteMedia } from '$lib/campaigns/media-service.svelte';
 import { currentScene } from '$lib/campaigns/story';
+import { showInCampaigns } from '$lib/campaigns/ui/navigate';
 import { LEVELS } from '$lib/campaigns/types';
 import {
   deleteCampaign,
@@ -39,7 +40,7 @@ import { fromDraft, newDraft } from '$lib/tables/library/draft';
 import { deleteTable, getTables, saveTable } from '$lib/tables/library/service.svelte';
 import { draw, getLastDraw } from '$lib/tables/ui/drawer.svelte';
 import { deleteToTrash, getEntries, purgeFromTrash } from '$lib/trash/service.svelte';
-import { callMain } from './client';
+import { callMain, ownModule } from './client';
 import { detachModule, getDetached } from './detached.svelte';
 import { smokeCallReceived } from './host';
 
@@ -212,6 +213,33 @@ const loads = (url: string) =>
   });
 
 /**
+ * The dashboard shows the campaign, and resuming it brings its scene into view: in this window,
+ * then in the campaigns window once that module is detached.
+ */
+async function runDashboardSelfCheck(id: string): Promise<void> {
+  const resume = () => document.querySelector<HTMLElement>('main header button');
+  await until(
+    () => document.querySelector('main h2')?.textContent === MARK && resume() !== null,
+    'the dashboard does not show the campaign'
+  );
+  resume()!.click();
+  await until(sceneHasFocus, 'resuming did not lead to the scene');
+
+  const ready = smokeCallReceived();
+  await detachModule('campaigns', 'smoke test');
+  await ready;
+  const shown = smokeCallReceived();
+  const campaign = getCampaigns()!.find((item) => item.id === id)!;
+  await showInCampaigns({ view: 'story', campaignId: id, sceneId: campaign.currentSceneId });
+  await shown;
+  await invoke('close_module', { module: 'campaigns' });
+  await until(() => !getDetached().includes('campaigns'), 'the campaigns window stayed');
+}
+
+const sceneHasFocus = () =>
+  document.activeElement?.matches('li') && document.activeElement.textContent?.includes(MARK);
+
+/**
  * The campaign made by the detached window: its story and then itself go to their trashes and
  * come back, a roll notes where it was made, and a permanent deletion erases the folder.
  */
@@ -240,6 +268,7 @@ async function runCampaignSelfCheck(): Promise<void> {
 
   await runElementSelfCheck(id);
   await runMediaSelfCheck(id);
+  await runDashboardSelfCheck(id);
 
   await deleteCampaign(id);
   await until(() => saved() === undefined, 'the campaign was not deleted');
@@ -268,6 +297,13 @@ async function until(condition: () => boolean | undefined, failure: string): Pro
 export async function runDetachedSelfCheck(): Promise<void> {
   if (!(await invoke<boolean>('is_smoke_test'))) return;
   try {
+    if (ownModule === 'campaigns') {
+      // Ready to be asked, then asked: see `runDashboardSelfCheck`.
+      await callMain('smoke');
+      await until(sceneHasFocus, 'the campaigns window did not show the scene');
+      await callMain('smoke');
+      return;
+    }
     // Sent before the report below, so the main window has it by then.
     const rejected = roll('2d6');
     if (rejected) throw rejected;

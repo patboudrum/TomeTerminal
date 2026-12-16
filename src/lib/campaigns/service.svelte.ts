@@ -27,6 +27,7 @@ export interface ItemRef {
 let campaigns = $state.raw<readonly LoadedCampaign[] | null>(null);
 let unreadable = $state(0);
 let failed = $state(false);
+let loaded = $state(false);
 
 export function getCampaigns(): readonly LoadedCampaign[] | null {
   return campaigns;
@@ -39,6 +40,11 @@ export function getUnreadableCampaigns(): number {
 /** True when the last change did not go through. */
 export function campaignsFailed(): boolean {
   return failed;
+}
+
+/** False until a first read has ended, well or not. */
+export function campaignsLoaded(): boolean {
+  return loaded;
 }
 
 /** The campaign being played, if it is still there. */
@@ -62,6 +68,7 @@ export async function refreshCampaigns(): Promise<void> {
     campaigns = null;
     unreadable = 0;
   }
+  loaded = true;
 }
 
 /** Runs a change and reads the campaigns again; false when it did not go through. */

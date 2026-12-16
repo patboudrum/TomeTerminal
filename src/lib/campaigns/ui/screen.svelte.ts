@@ -11,6 +11,8 @@ export const screen = $state<{
   story: StoryDraft | null;
   /** Which items show their contents; absent means as by default. */
   open: Record<string, boolean>;
+  /** A scene to bring into view and focus, once. */
+  reveal: string | null;
   /** Which part of a campaign is looked at. */
   view: 'story' | 'elements' | 'media';
   kind: ElementKind;
@@ -24,6 +26,7 @@ export const screen = $state<{
   draft: null,
   story: null,
   open: {},
+  reveal: null,
   view: 'story',
   kind: 'character',
   element: null,

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
+_Dernière mise à jour : 2026-12-16 (phase 5.6 faite, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -25,7 +25,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
   poussée.
 - **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
 - **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.6** (tableau de bord de campagne) en cours (branche `feat/5-6-dashboard`).
+- **Phase 5.6 (tableau de bord de campagne) faite, à valider** (branche `feat/5-6-dashboard`).
+- Ensuite : **5.7** (archivage, duplication, export / import zip).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -73,6 +74,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
   `ui/{GeneratorButtons,PackList}.svelte`, migration 7.
 
 ## Fait (étape 5)
+- 5.6 : tableau de bord (ADR-036), `src/lib/dashboard/`, `src/routes/+page.svelte`, `src/lib/campaigns/ui/{target,
+  navigate}.ts`, évènement `app:show` vers la fenêtre des campagnes détachée.
 - 5.1 : campagnes (ADR-031), `src/lib/campaigns/` (`types`, `draft`, `store`, `trash-kinds`, service, `ui/`),
   `src/routes/campaigns/`, migration 8 de la bibliothèque, migration 2 des bases de campagne (scénarios, corbeille),
   corbeille à plusieurs bases (`src/lib/trash/several.ts`), campagne en cours dans la barre d'état et la palette.
@@ -89,6 +92,16 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
 - 5.5 : médias (ADR-035), `src-tauri/src/media.rs` (import, protocole `media://`), `src/lib/campaigns/{media,
   media-service.svelte}.ts`, `ui/{MediaList,MediaForm,MediaViewer}.svelte`, `ui/zoom.ts`, vue « Médias », migration 6 des
   campagnes, palette « Voir les médias ».
+
+## Vérifié (Fedora, 5.6, 2026-12-16)
+- **Vraie application** : le smoke test lit la campagne sur le tableau de bord, clique « Reprendre » et vérifie que la
+  scène a le focus, puis détache les campagnes et vérifie que leur fenêtre reçoit la même demande. Il échoue bien quand
+  cette fenêtre n'écoute plus (essai temporaire).
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, clics et touches **simulés en JavaScript** : contenu, horloge et
+  annulation, reprise, nouvelle scène, gestion des fils et jauges, macro favorite, tuiles, palette, sans campagne,
+  campagne vide, nouvelle campagne ; 2 skins, FR/EN, 420×560 en mode table à 150 %. Deux défauts de petite fenêtre
+  corrigés (boutons d'horloge au bord de leur carte, nom coupé au milieu d'un mot). Aucune erreur dans la console.
+- `pnpm verify` vert (820 tests TS, 29 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.5, 2026-12-16)
 - **Vraie application** : le smoke test ajoute une image depuis la fenêtre détachée (sans boîte de dialogue), l'affiche
@@ -266,6 +279,10 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.6 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Sous Wayland, la mise au premier plan
+  de la fenêtre des campagnes détachée peut être refusée par le gestionnaire (voir 1.8).
+- 5.6 : les listes ne sont pas plafonnées (beaucoup de fils allongent la page) ; disposition fixe ; pas de journal ni de
+  derniers résultats.
 - 5.5 : **la vraie boîte « Ouvrir » n'a jamais été ouverte** pour des images ; rien essayé à la main (dont le déplacement
   d'une carte à la souris et Échap dans la visionneuse), ni sous Windows (adresse `http://media.localhost` non essayée),
   ni au lecteur d'écran, ni affichage des médias dans une fenêtre détachée.
@@ -274,8 +291,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.5 faite, à valider)_
   fois est copié deux fois. Un fichier arrivé après coup (synchronisation) n'apparaît qu'en revenant sur la vue.
 - 5.4 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran (l'annonce du compteur n'a pas été
   entendue), ni affichage dans une fenêtre détachée.
-- 5.4 : un pas par clic (pour une grande jauge, saisir la valeur dans le formulaire) ; les horloges ne se voient que dans
-  la vue Éléments, en attendant le tableau de bord (5.6).
+- 5.4 : un pas par clic (pour une grande jauge, saisir la valeur dans le formulaire) ; les horloges se voient dans la vue
+  Éléments et au tableau de bord.
 - 5.3 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran, ni affichage des éléments dans une
   fenêtre détachée (résoudre et reprendre n'y sont pas exercés non plus).
 - 5.3 : la reprise déplace les deux listes d'un coup, sans choix ni fusion des doublons de nom ; une fois l'application

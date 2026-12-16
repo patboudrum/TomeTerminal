@@ -40,6 +40,13 @@
     if (parentId) screen.open[parentId] = true;
   });
 
+  // Asked for from elsewhere, such as the dashboard.
+  function reveal(node: HTMLElement) {
+    node.scrollIntoView({ block: 'center' });
+    node.focus({ preventScroll: true });
+    screen.reveal = null;
+  }
+
   const ref = (id: string) => ({ campaignId: campaign.id, level, id });
   const control = (name: string) => root?.querySelector<HTMLElement>(`[data-control="${name}"]`);
 
@@ -77,7 +84,7 @@
     <ol>
       {#each items as item, index (item.id)}
         {@const current = level === 'scene' && item.id === campaign.currentSceneId}
-        <li class:current>
+        <li class:current tabindex="-1" {@attach screen.reveal === item.id && reveal}>
           {#if draft?.id === item.id}
             <StoryForm onclose={() => close(`edit-${item.id}`)} />
           {:else}

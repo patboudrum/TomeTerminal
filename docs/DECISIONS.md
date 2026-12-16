@@ -400,3 +400,13 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas de SVG** (contenu actif, à traiter à part) ni de miniatures générées : l'écran réduit l'image d'origine.
 - **Reporté** : lien avec les scènes et les éléments, annotations et brouillard sur les cartes, glisser-déposer, coller.
 
+## ADR-036 — Tableau de bord : une vue de la campagne en cours (complète ADR-017 et ADR-031)
+- **Aucune donnée propre** ni migration : `src/lib/dashboard/summary.ts` déduit de la campagne en cours la scène (à
+  défaut, la dernière session), les fils ouverts, les horloges et jauges et les personnages présents.
+- **Reprendre** ouvre l'histoire et donne le focus à la scène ; « Nouvelle scène » ouvre le formulaire dans la session.
+  Les fils et personnages se modifient sur l'écran des campagnes ; seules les horloges et jauges s'avancent sur place.
+- **Ouvrir un endroit précis** : `campaigns/ui/{target,navigate}.ts`, aussi utilisé par la palette. Si les campagnes sont
+  détachées, la fenêtre principale leur envoie la destination (`app:show`, des valeurs seulement, aucune écriture).
+- **Accès rapides** : dés, oracles, tables et macros favorites (le jet s'affiche dans les Dés, comme depuis la palette).
+- **Reporté** : journal récent (étape 6), disposition personnalisable, derniers jets et résultats.
+

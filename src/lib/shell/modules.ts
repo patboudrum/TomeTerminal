@@ -29,8 +29,7 @@ export const MODULES: readonly AppModule[] = [
     id: 'dashboard',
     path: '/',
     label: 'module.dashboard',
-    section: 'main',
-    plannedIn: { kind: 'phase', number: '5.6' }
+    section: 'main'
   },
   {
     id: 'play',

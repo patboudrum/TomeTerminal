@@ -24,6 +24,8 @@ import type { PlacedDeletion, PlacedEntry } from '$lib/trash/several';
 export const REQUEST_EVENT = 'app:request';
 export const REPLY_EVENT = 'app:reply';
 export const STATE_EVENT = 'app:state';
+/** From the main window to a detached one: what to show in its module. */
+export const SHOW_EVENT = 'app:show';
 /** Sent by the native side, see `windows.rs`. */
 export const CLOSED_EVENT = 'app:window-closed';
 

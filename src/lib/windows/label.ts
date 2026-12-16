@@ -11,5 +11,7 @@ export function detachedModule(label: string): ModuleId | undefined {
   return MODULES.find((module) => module.id === name)?.id;
 }
 
+export const detachedLabel = (id: ModuleId): string => PREFIX + id;
+
 /** The dashboard stays in the main window. */
 export const canDetach = (id: ModuleId): boolean => id !== HOME;

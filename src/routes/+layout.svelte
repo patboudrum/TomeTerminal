@@ -6,9 +6,11 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
+  import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
   import { APP_NAME, isTauri } from '$lib/app-info';
   import type { ElementKind, MediaKind } from '$lib/campaigns/types';
-  import { screen as campaignScreen } from '$lib/campaigns/ui/screen.svelte';
+  import { showInCampaigns } from '$lib/campaigns/ui/navigate';
+  import { applyTarget, type CampaignTarget } from '$lib/campaigns/ui/target';
   import {
     getCurrentCampaign,
     mirrorCampaigns,
@@ -60,6 +62,7 @@
     watchDetached
   } from '$lib/windows/detached.svelte';
   import { publish, serveDetachedWindows, takeSnapshot } from '$lib/windows/host';
+  import { SHOW_EVENT } from '$lib/windows/protocol';
   import type { Snapshot } from '$lib/windows/protocol';
   import { runDetachedSelfCheck } from '$lib/windows/self-check';
 
@@ -197,33 +200,26 @@
     openModule('oracles');
   }
 
-  function openCampaign(id: string) {
-    void setCurrentCampaign(id);
-    campaignScreen.selected = id;
-    openModule('campaigns');
+  function openCampaign(campaignId: string) {
+    void setCurrentCampaign(campaignId);
+    void showInCampaigns({ view: 'campaign', campaignId });
   }
 
   function openScene(sceneId: string) {
     const campaign = getCurrentCampaign();
     if (!campaign) return;
     void playScene(campaign.id, sceneId);
-    campaignScreen.selected = campaign.id;
-    campaignScreen.view = 'story';
-    openModule('campaigns');
+    void showInCampaigns({ view: 'story', campaignId: campaign.id });
   }
 
   function openElements(kind: ElementKind) {
-    campaignScreen.selected = getCurrentCampaign()?.id ?? null;
-    campaignScreen.view = 'elements';
-    campaignScreen.kind = kind;
-    openModule('campaigns');
+    const campaignId = getCurrentCampaign()?.id;
+    if (campaignId) void showInCampaigns({ view: 'elements', campaignId, kind });
   }
 
   function openMedia(kind: MediaKind) {
-    campaignScreen.selected = getCurrentCampaign()?.id ?? null;
-    campaignScreen.view = 'media';
-    campaignScreen.mediaKind = kind;
-    openModule('campaigns');
+    const campaignId = getCurrentCampaign()?.id;
+    if (campaignId) void showInCampaigns({ view: 'media', campaignId, kind });
   }
 
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
@@ -270,6 +266,11 @@
   }
 
   async function startDetached() {
+    if (ownModule === 'campaigns') {
+      await getCurrentWebviewWindow().listen<CampaignTarget>(SHOW_EVENT, (event) =>
+        applyTarget(event.payload)
+      );
+    }
     await followMain(mirror);
     await runDetachedSelfCheck();
   }
