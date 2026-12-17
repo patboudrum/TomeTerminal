@@ -17,6 +17,8 @@ const entry = (id: string, createdAt: string): JournalEntry => ({
   id,
   title: `title ${id}`,
   body: `# body ${id}`,
+  storyId: '',
+  tags: [],
   createdAt,
   updatedAt: createdAt
 });
@@ -37,11 +39,11 @@ describe('journal store', () => {
 
   it('reads and changes an entry', async () => {
     const db = await setup();
-    await updateEntry(db, 'a', { title: '', body: 'new' }, '2026-12-19');
+    const text = { title: '', body: 'new', storyId: 'scene', tags: ['dream', 'clue'] };
+    await updateEntry(db, 'a', text, '2026-12-19');
     expect(await findEntry(db, 'a')).toEqual({
       ...entry('a', '2026-12-17'),
-      title: '',
-      body: 'new',
+      ...text,
       updatedAt: '2026-12-19'
     });
     expect(await findEntry(db, 'z')).toBeUndefined();
@@ -49,7 +51,7 @@ describe('journal store', () => {
 
   it('does not take as saved what has nowhere to go', async () => {
     const db = await setup();
-    await expect(updateEntry(db, 'z', { title: '', body: 'x' }, '2026-12-19')).rejects.toThrow();
+    await expect(updateEntry(db, 'z', entry('z', ''), '2026-12-19')).rejects.toThrow();
   });
 
   it('goes to the trash and comes back whole', async () => {
@@ -62,7 +64,34 @@ describe('journal store', () => {
     expect(await findEntry(db, 'a')).toEqual(payload);
   });
 
+  it('keeps the entries written before they had a place and tags', async () => {
+    const db = nodeDatabase();
+    await migrate(db, CAMPAIGN_MIGRATIONS.slice(0, 7));
+    await db.batch([
+      {
+        sql: 'INSERT INTO journal VALUES (?, ?, ?, ?, ?)',
+        params: ['old', 'title', 'body', '2026-12-17', '2026-12-17']
+      }
+    ]);
+    await migrate(db, CAMPAIGN_MIGRATIONS);
+    expect(await findEntry(db, 'old')).toMatchObject({ body: 'body', storyId: '', tags: [] });
+  });
+
+  it('restores what was deleted before entries had a place and tags', async () => {
+    const db = await setup();
+    const old = { id: 'o', title: '', body: 'b', createdAt: '1', updatedAt: '1' };
+    await db.batch(journalTrashKind.restore(old));
+    expect(await findEntry(db, 'o')).toEqual({ ...old, storyId: '', tags: [] });
+  });
+
+  it('shows an entry whose tags cannot be read', async () => {
+    const db = await setup();
+    await db.batch([{ sql: "UPDATE journal SET tags = 'oops' WHERE id = 'a'" }]);
+    expect((await findEntry(db, 'a'))?.tags).toEqual([]);
+  });
+
   it('refuses a payload that is not an entry', () => {
     expect(() => journalTrashKind.restore({ id: 'a' })).toThrow();
+    expect(() => journalTrashKind.restore({ ...entry('a', ''), tags: [1] })).toThrow();
   });
 });

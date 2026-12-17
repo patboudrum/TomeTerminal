@@ -1,23 +1,25 @@
 /** The journal entries as the interface reads and changes them. The main window writes. */
 import { timestamp } from '$lib/campaigns/archive';
-import { toTrash } from '$lib/campaigns/service.svelte';
+import { getCampaigns, toTrash } from '$lib/campaigns/service.svelte';
+import { currentScene } from '$lib/campaigns/story';
 import { campaignStore } from '$lib/campaigns/tauri';
 import { record } from '$lib/history/undo.svelte';
 import { formatDate, t } from '$lib/i18n';
 import type { Database } from '$lib/storage/database';
 import { tauriCampaignFolders, tauriDatabase } from '$lib/storage/tauri';
+import { splitTags } from '$lib/tags';
 import { afterTrashRefresh, discard, recover } from '$lib/trash/service.svelte';
 import { callMain, isDetached } from '$lib/windows/client';
 import { dateOf, entryName } from './name';
 import { findEntry, insertEntry, JOURNAL_KIND, listEntries, updateEntry } from './store';
-import type { EntryText, JournalEntry } from './types';
+import type { EntryDraft, JournalEntry } from './types';
 
 export interface EntryRef {
   readonly campaignId: string;
   readonly id: string;
 }
 
-export type EntryUpdate = EntryRef & EntryText;
+export type EntryUpdate = EntryRef & EntryDraft;
 
 /** Grows when entries may have appeared or gone: whoever shows them reads them again. */
 let revision = $state(0);
@@ -56,12 +58,14 @@ const deletionOf = (campaign: string, entry: JournalEntry) => ({
   campaign
 });
 
-/** An empty entry. Undoable. Rejects when it was not made. */
+/** An empty entry, belonging to the scene being played if any. Undoable. Rejects when it was not made. */
 export async function createEntry(ref: EntryRef): Promise<void> {
   if (isDetached()) return callMain('journal.create', ref);
   const { campaignId, id } = ref;
   const now = timestamp();
-  const entry = { id, title: '', body: '', createdAt: now, updatedAt: now };
+  const campaign = getCampaigns()?.find((item) => item.id === campaignId);
+  const storyId = currentScene(campaign)?.scene.id ?? '';
+  const entry = { id, title: '', body: '', storyId, tags: [], createdAt: now, updatedAt: now };
   await (await database(campaignId)).batch([insertEntry(entry)]);
 
   // Undoing puts it in the trash, where what was written into it can still be found.
@@ -81,10 +85,11 @@ export async function createEntry(ref: EntryRef): Promise<void> {
 }
 
 /** Not recorded for undo: the editor has its own. Rejects when it was not written. */
-export async function saveEntry({ campaignId, id, title, body }: EntryUpdate): Promise<void> {
-  if (isDetached()) return callMain('journal.save', { campaignId, id, title, body });
-  const db = await database(campaignId);
-  await updateEntry(db, id, { title, body }, timestamp());
+export async function saveEntry(update: EntryUpdate): Promise<void> {
+  if (isDetached()) return callMain('journal.save', update);
+  const { campaignId, id, title, body, storyId, tags } = update;
+  const text = { title, body, storyId, tags: splitTags(tags) };
+  await updateEntry(await database(campaignId), id, text, timestamp());
 }
 
 /** To the trash of the campaign, hence undoable. */

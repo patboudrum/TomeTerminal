@@ -462,3 +462,18 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Reporté** : rattachement, chronologie et étiquettes (6.2), liens `[[ ]]` (6.3), insertion de résultats (6.4),
   recherche et modèles (6.5), export (6.6), images dans le texte, liens ouverts dans le navigateur, affichage choisi
   conservé au redémarrage.
+
+## ADR-039 — Journal : place dans l'histoire, chronologie et étiquettes (complète ADR-038)
+- **Une seule référence** : `story_id` désigne un scénario, une session ou une scène ; vide, l'entrée est à la campagne.
+  Le niveau se déduit de l'histoire. **Sans clé étrangère** : supprimer une scène ne touche aucune entrée (elle
+  s'affiche « Élément supprimé »), la rétablir rétablit le lien. **Écarté** : trois colonnes, ou détacher à la
+  suppression (le lien serait perdu à l'annulation).
+- **Par défaut** : une nouvelle entrée prend la scène en cours, lue par la fenêtre principale.
+- **Chronologie** : ordre d'écriture (le plus ancien d'abord), avec un intertitre à chaque changement de place. Revenir
+  à une scène antérieure ouvre un nouvel intertitre. **Écarté** : ranger selon l'arbre de l'histoire (l'ordre du jeu
+  serait perdu) ; une date de jeu saisie à la main (non demandée).
+- **Étiquettes** : saisies avec des virgules, enregistrées en JSON, filtrées par cases à cocher comme les tables ; les
+  fonctions communes sont dans `src/lib/tags.ts`. L'ordre et le filtre sont gardés dans les réglages. Une entrée en
+  cours d'écriture reste listée même si ses étiquettes ne passent plus le filtre.
+- **Base** : migration 8 des campagnes (deux colonnes). Les entrées supprimées avant elle se restaurent toujours.
+

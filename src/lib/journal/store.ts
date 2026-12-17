@@ -6,10 +6,11 @@ import type { EntrySummary, EntryText, JournalEntry } from './types';
 export const JOURNAL_KIND = 'journal';
 
 export function insertEntry(entry: JournalEntry): Statement {
-  const { id, title, body, createdAt, updatedAt } = entry;
+  const { id, title, body, storyId, tags, createdAt, updatedAt } = entry;
   return {
-    sql: 'INSERT INTO journal (id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-    params: [id, title, body, createdAt, updatedAt]
+    sql: `INSERT INTO journal (id, title, body, story_id, tags, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    params: [id, title, body, storyId, JSON.stringify(tags), createdAt, updatedAt]
   };
 }
 
@@ -18,9 +19,24 @@ export const removeEntry = (id: string): Statement => ({
   params: [id]
 });
 
+const isTagList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((tag) => typeof tag === 'string');
+
+/** A database may come from elsewhere: tags that cannot be read do not hide an entry. */
+function readTags(stored: unknown): string[] {
+  try {
+    const tags: unknown = JSON.parse(String(stored));
+    return isTagList(tags) ? tags : [];
+  } catch {
+    return [];
+  }
+}
+
 const toSummary = (row: Row): EntrySummary => ({
   id: String(row.id),
   title: String(row.title),
+  storyId: String(row.story_id),
+  tags: readTags(row.tags),
   createdAt: String(row.created_at),
   updatedAt: String(row.updated_at)
 });
@@ -30,7 +46,8 @@ const toEntry = (row: Row): JournalEntry => ({ ...toSummary(row), body: String(r
 /** The newest first, without the bodies. */
 export async function listEntries(db: Database): Promise<EntrySummary[]> {
   const rows = await db.query(
-    'SELECT id, title, created_at, updated_at FROM journal ORDER BY created_at DESC, rowid DESC'
+    `SELECT id, title, story_id, tags, created_at, updated_at FROM journal
+      ORDER BY created_at DESC, rowid DESC`
   );
   return rows.map(toSummary);
 }
@@ -44,14 +61,15 @@ export async function findEntry(db: Database, id: string): Promise<JournalEntry 
 export async function updateEntry(
   db: Database,
   id: string,
-  { title, body }: EntryText,
+  { title, body, storyId, tags }: EntryText,
   updatedAt: string
 ): Promise<void> {
   if (!(await findEntry(db, id))) throw new Error('This journal entry is gone');
   await db.batch([
     {
-      sql: 'UPDATE journal SET title = ?, body = ?, updated_at = ? WHERE id = ?',
-      params: [title, body, updatedAt, id]
+      sql: `UPDATE journal SET title = ?, body = ?, story_id = ?, tags = ?, updated_at = ?
+        WHERE id = ?`,
+      params: [title, body, storyId, JSON.stringify(tags), updatedAt, id]
     }
   ]);
 }
@@ -59,10 +77,17 @@ export async function updateEntry(
 function fromPayload(payload: unknown): JournalEntry {
   const entry = payload as Partial<Record<keyof JournalEntry, unknown>> | null;
   const keys = ['id', 'title', 'body', 'createdAt', 'updatedAt'] as const;
-  if (!keys.every((key) => typeof entry?.[key] === 'string')) {
+  // What was deleted before entries had a place and tags has neither.
+  const storyId = entry?.storyId ?? '';
+  const tags = entry?.tags ?? [];
+  if (
+    !keys.every((key) => typeof entry?.[key] === 'string') ||
+    typeof storyId !== 'string' ||
+    !isTagList(tags)
+  ) {
     throw new Error('Invalid journal payload');
   }
-  return entry as JournalEntry;
+  return { ...(entry as unknown as JournalEntry), storyId, tags };
 }
 
 /** In the database of the campaign. */

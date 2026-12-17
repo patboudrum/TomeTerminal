@@ -67,7 +67,15 @@ async function played({ store, database }: Setup): Promise<Campaign> {
   await (
     await database(made.id)
   ).batch([
-    insertEntry({ id: 'j', title: '', body: 'night', createdAt: '2026', updatedAt: '2026' })
+    insertEntry({
+      id: 'j',
+      title: '',
+      body: 'night',
+      storyId: '',
+      tags: [],
+      createdAt: '2026',
+      updatedAt: '2026'
+    })
   ]);
   await store.insertMedia(made.id, [
     { id: 'm', kind: 'map', name: 'Map', description: '', file: 'm.png', createdAt: '2026' }

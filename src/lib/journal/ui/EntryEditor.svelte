@@ -1,8 +1,10 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { getCampaigns } from '$lib/campaigns/service.svelte';
   import { t } from '$lib/i18n';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
   import { LINE_FORMATS, type Format } from '../format';
+  import { placeName, storyPlaces } from '../place';
   import {
     abandonChanges,
     editEntry,
@@ -27,6 +29,14 @@
   let confirming = $state(false);
   let keep: HTMLButtonElement | undefined = $state();
 
+  const scenarios = $derived(
+    getCampaigns()?.find((item) => item.id === entry.campaignId)?.scenarios ?? []
+  );
+  const places = $derived(storyPlaces(scenarios));
+  // Kept as it is, so that restoring what was deleted brings the link back.
+  const gone = $derived(
+    entry.storyId !== '' && !places.some((place) => place.id === entry.storyId)
+  );
   const status = $derived(getSaveStatus());
   const unsaved = $derived(isUnsaved());
   const modes = $derived(
@@ -75,6 +85,44 @@
       {/if}
     </div>
   {/if}
+
+  <div class="filing">
+    <label class="place">
+      <span>{t('journal.place')}</span>
+      <select
+        value={entry.storyId}
+        onchange={(event) => {
+          editEntry({ storyId: event.currentTarget.value });
+          void flushJournal();
+        }}
+      >
+        <option value="">{t('journal.place.campaign')}</option>
+        <!-- Grouped by scenario: the closed list keeps the end of the path, which tells most. -->
+        {#each scenarios as scenario (scenario.id)}
+          <optgroup label={scenario.name}>
+            <option value={scenario.id}>{scenario.name}</option>
+            {#each storyPlaces(scenario.children) as place (place.id)}
+              <option value={place.id}>{placeName(place)}</option>
+            {/each}
+          </optgroup>
+        {/each}
+        {#if gone}<option value={entry.storyId}>{t('journal.place.gone')}</option>{/if}
+      </select>
+    </label>
+    <label class="tags">
+      <span>{t('journal.tags')}</span>
+      <input
+        type="text"
+        maxlength={JOURNAL_LIMITS.tags}
+        autocomplete="off"
+        aria-describedby="journal-tags-help"
+        value={entry.tags}
+        oninput={(event) => editEntry({ tags: event.currentTarget.value })}
+        onblur={() => void flushJournal()}
+      />
+      <small id="journal-tags-help">{t('journal.tags.help')}</small>
+    </label>
+  </div>
 
   <div class="bar">
     <ChoiceGroup
@@ -140,6 +188,37 @@
     font-size: 1.15rem;
   }
 
+  .filing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .filing label {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+
+  .filing select,
+  .filing input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    color: var(--fg);
+    font: inherit;
+  }
+
+  small {
+    color: var(--muted);
+  }
+
   .bar {
     display: flex;
     flex-wrap: wrap;
@@ -164,7 +243,7 @@
   .pane {
     flex: 1 1 18rem;
     min-width: 0;
-    height: max(14rem, calc(100vh - 25rem));
+    height: max(14rem, calc(100vh - 31rem));
   }
 
   .status {

@@ -15,6 +15,10 @@ export interface Preferences {
   readonly dataDir?: string | undefined;
   /** Tags of the random tables to show; none means all of them. */
   readonly tableTags?: readonly string[] | undefined;
+  /** Tags of the journal entries to show; none means all of them. */
+  readonly journalTags?: readonly string[] | undefined;
+  /** The journal listed in the order it was written, under the places of the story. */
+  readonly journalTimeline?: boolean | undefined;
   /** Level of the oracle's tension counter; absent when it is off. */
   readonly tension?: number | undefined;
   /** The campaign being played; absent when none is. */
@@ -31,6 +35,8 @@ const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> 
   animations: is('boolean'),
   dataDir: is('string'),
   tableTags: (value) => Array.isArray(value) && value.every(is('string')),
+  journalTags: (value) => Array.isArray(value) && value.every(is('string')),
+  journalTimeline: is('boolean'),
   tension: is('number'),
   campaignId: is('string')
 };

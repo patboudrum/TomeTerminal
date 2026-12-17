@@ -2,6 +2,8 @@
  * The journal being looked at and the entry being written. Kept outside the screen, so that
  * going elsewhere loses nothing.
  */
+import { getChoices } from '$lib/settings/preferences.svelte';
+import { filterByTags, splitTags } from '$lib/tags';
 import { createAutosave, type SaveStatus } from './autosave';
 import {
   createEntry,
@@ -11,11 +13,21 @@ import {
   saveEntry,
   type EntryUpdate
 } from './service.svelte';
-import type { EntrySummary, EntryText, JournalEntry } from './types';
+import type { EntryDraft, EntrySummary, JournalEntry } from './types';
 
 export type ViewMode = 'write' | 'split' | 'preview';
 
-export type OpenEntry = JournalEntry & { readonly campaignId: string };
+export type OpenEntry = Omit<JournalEntry, 'tags'> & EntryDraft & { readonly campaignId: string };
+
+/** As typed stays as typed, as long as it says the same: a comma being written is not removed. */
+function opened(entry: JournalEntry, campaignId: string, typed?: string): OpenEntry {
+  const same =
+    typed !== undefined && JSON.stringify(splitTags(typed)) === JSON.stringify(entry.tags);
+  return { ...entry, campaignId, tags: same ? typed : entry.tags.join(', ') };
+}
+
+/** The entries the tag filter lets through. */
+const matching = () => filterByTags(entries ?? [], getChoices().journalTags ?? []);
 
 let shownCampaign = '';
 /** The campaign asked for, which waits while the shown one cannot be saved. */
@@ -44,10 +56,11 @@ const autosave = createAutosave<EntryUpdate>(
   async (update) => {
     await saveEntry(update);
     // The list follows, without reading everything again.
+    const { id, title, storyId } = update;
+    const tags = splitTags(update.tags);
     entries =
-      entries?.map((entry) =>
-        entry.id === update.id ? { ...entry, title: update.title } : entry
-      ) ?? null;
+      entries?.map((entry) => (entry.id === id ? { ...entry, title, storyId, tags } : entry)) ??
+      null;
   },
   (next) => {
     status = next;
@@ -60,11 +73,11 @@ const autosave = createAutosave<EntryUpdate>(
   }
 );
 
-export function editEntry(text: Partial<EntryText>): void {
+export function editEntry(changes: Partial<EntryDraft>): void {
   if (!current) return;
-  current = { ...current, ...text };
-  const { campaignId, id, title, body } = current;
-  autosave.change({ campaignId, id, title, body });
+  current = { ...current, ...changes };
+  const { campaignId, id, title, body, storyId, tags } = current;
+  autosave.change({ campaignId, id, title, body, storyId, tags });
 }
 
 /** Writes what was typed now. False when it could not be. */
@@ -88,7 +101,7 @@ function serial(operation: () => Promise<void>): Promise<void> {
 
 async function load(campaignId: string, id: string): Promise<void> {
   const entry = await readEntry({ campaignId, id });
-  current = entry ? { ...entry, campaignId } : null;
+  current = entry ? opened(entry, campaignId) : null;
 }
 
 /** Shows the journal of a campaign (none for `''`), reading it again. */
@@ -106,11 +119,12 @@ async function read(campaignId: string): Promise<void> {
 
   const before = current;
   if (!before) {
-    if (entries[0]) await load(campaignId, entries[0].id);
+    const first = matching()[0];
+    if (first) await load(campaignId, first.id);
   } else if (!autosave.dirty()) {
     const entry = await readEntry(before);
     // Unless something was typed meanwhile.
-    if (current === before) current = entry ? { ...entry, campaignId } : null;
+    if (current === before) current = entry ? opened(entry, campaignId, before.tags) : null;
   }
 }
 
@@ -140,6 +154,17 @@ export function newEntry(campaignId: string): Promise<void> {
     failed = false;
     if (journalView.mode === 'preview') journalView.mode = 'write';
     journalView.focus = true;
+  });
+}
+
+/** After a change of the filter: an entry it leaves out does not stay on screen. */
+export function followFilter(): Promise<void> {
+  return serial(async () => {
+    const shown = matching();
+    if (current && shown.some((entry) => entry.id === current?.id)) return;
+    if (!(await autosave.flush())) return;
+    current = null;
+    if (shown[0]) await load(shownCampaign, shown[0].id);
   });
 }
 

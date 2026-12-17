@@ -2,6 +2,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { invoke } from '@tauri-apps/api/core';
+import { getCampaigns } from '$lib/campaigns/service.svelte';
 import { readEntries, readEntry } from '$lib/journal/service.svelte';
 import {
   getOpenEntry,
@@ -11,6 +12,7 @@ import {
   removeEntry
 } from '$lib/journal/session.svelte';
 import { undo } from '$lib/history/undo.svelte';
+import { choose } from '$lib/settings/preferences.svelte';
 import { getModule } from '$lib/shell/modules';
 import { callMain } from './client';
 import { attachModule, detachModule } from './detached.svelte';
@@ -19,6 +21,14 @@ import { until } from './until';
 
 const TYPED = '## Night\n\n**one**';
 const LAST_WORDS = '\ntyped just before closing';
+
+/** As the player would: the value, then the event the screen listens to. */
+function enter(selector: string, value: string, event: 'input' | 'change'): void {
+  const field = document.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
+  if (!field) throw new Error(`window self-check: the journal has no ${selector}`);
+  field.value = value;
+  field.dispatchEvent(new Event(event, { bubbles: true }));
+}
 
 async function editor() {
   const element = () => document.querySelector<HTMLElement>('main .cm-editor');
@@ -36,8 +46,16 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   if (getComputedStyle(view.scrollDOM).display !== 'flex') {
     throw new Error('window self-check: the styles of the editor are blocked');
   }
-  const id = getOpenEntry()!.id;
+  const { id, storyId } = getOpenEntry()!;
+  const sceneId = getCampaigns()?.find((item) => item.id === campaignId)?.currentSceneId;
+  if (!sceneId || storyId !== sceneId) {
+    throw new Error('window self-check: the entry does not belong to the scene being played');
+  }
   const body = async () => (await readEntry({ campaignId, id }))?.body;
+  const filing = async () => {
+    const entry = await readEntry({ campaignId, id });
+    return entry && `${entry.storyId}|${entry.tags.join()}`;
+  };
   view.focus();
   view.dispatch({ changes: { from: 0, insert: TYPED } });
   await untilRead(body, (text) => text === TYPED, 'what was typed was not saved by itself');
@@ -52,12 +70,29 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
     'the preview does not show the entry'
   );
 
+  enter('main .tags input', 'dream, ', 'input');
+  enter('main .place select', '', 'change');
+  await untilRead(filing, (text) => text === '|dream', 'the tag and the place were not saved');
+  enter('main .place select', sceneId, 'change');
+  const filed = `${sceneId}|dream`;
+  await untilRead(filing, (text) => text === filed, 'the entry did not go back to its scene');
+  if (document.querySelector<HTMLInputElement>('main .tags input')!.value !== 'dream, ') {
+    throw new Error('window self-check: the tags being typed were rewritten');
+  }
+  await choose({ journalTimeline: true });
+  await until(
+    () => document.querySelector('main .entries h2')?.textContent?.includes('›') === true,
+    'the timeline does not name the scene'
+  );
+  await choose({ journalTimeline: undefined });
+
   await removeEntry();
   if ((await readEntries(campaignId)).length !== 0) {
     throw new Error('window self-check: the entry was not deleted');
   }
   await undo();
   await untilRead(body, (text) => text === TYPED, 'the deleted entry did not come back');
+  await untilRead(filing, (text) => text === filed, 'it came back without its place or tag');
 
   // Typed in the other window and closed at once: only closing can have saved it.
   await goto(resolve('/'));
@@ -82,6 +117,10 @@ export async function typeAndReport(): Promise<void> {
   await newEntry(campaignId);
   if ((await readEntries(campaignId)).length !== 2) {
     throw new Error('window self-check: the journal window could not add an entry');
+  }
+  // The scene is read by the main window, which makes the entry.
+  if (!getOpenEntry()?.storyId) {
+    throw new Error('window self-check: the entry of the journal window has no scene');
   }
   await removeEntry();
   await until(() => getOpenEntry()?.id === id, 'the journal window could not delete an entry');

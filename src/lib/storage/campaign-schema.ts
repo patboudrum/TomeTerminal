@@ -95,5 +95,14 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         updated_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 8,
+    // What a journal entry belongs to and its tags (ADR-039). No foreign key: an entry outlives
+    // the scenario, session or scene it names.
+    statements: [
+      "ALTER TABLE journal ADD COLUMN story_id TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE journal ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'"
+    ]
   }
 ];

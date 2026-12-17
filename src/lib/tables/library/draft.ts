@@ -2,11 +2,14 @@
  * A table being edited: every field as typed, so that nothing is lost or rewritten while the
  * player types. Pure, hence testable.
  */
+import { splitTags } from '$lib/tags';
 import { tableDie } from '../die';
 import { TableError } from '../errors';
 import { findLoop } from '../links';
 import { parseTable } from '../parse';
 import { TABLE_FORMAT, type Table, type TableLink } from '../types';
+
+export { splitTags };
 
 /** A table of the library: the table itself, which can be shared, and how the player files it. */
 export interface StoredTable {
@@ -136,16 +139,6 @@ export function nextEntry({ mode, dice, entries }: TableDraft): DraftEntry {
       })
   );
   return free === undefined ? entry : { ...entry, from: String(free) };
-}
-
-/** Each tag once, whatever its case. */
-export function splitTags(typed: string): string[] {
-  const tags = new Map<string, string>();
-  for (const part of typed.split(',')) {
-    const tag = part.trim();
-    if (tag && !tags.has(tag.toLowerCase())) tags.set(tag.toLowerCase(), tag);
-  }
-  return [...tags.values()];
 }
 
 const definition = ({ id, name, mode, dice, entries }: TableDraft) => ({

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.1 validée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.2 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -29,12 +29,27 @@ _Dernière mise à jour : 2026-12-17 (phase 6.1 validée)_
 - **Étape 5 terminée** : **phase 5.7 (archivage, duplication, export / import zip) validée** (2026-12-16), fusionnée dans
   `main` et poussée.
 - **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- Ensuite : **6.2** (rattachement, chronologie, étiquettes).
+- **Phase 6.2 (rattachement, chronologie, étiquettes) à valider** (2026-12-17), sur la branche
+  `feat/6-2-journal-links`, non fusionnée.
+- Ensuite : **6.3** (liens internes `[[ ]]`).
 
 ## Fait (étape 6)
+- 6.2 : place dans l'histoire, chronologie et étiquettes (ADR-039), `src/lib/journal/place.ts`, `src/lib/tags.ts`
+  (repris des tables), migration 8 des campagnes, réglages `journalTags` et `journalTimeline`.
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.2, 2026-12-17)
+- **Vraie application** : le smoke test vérifie qu'une nouvelle entrée prend la scène en cours (aussi depuis la fenêtre
+  détachée), saisit une étiquette, change la place par les champs de l'écran, voit l'intertitre de la chronologie, puis
+  supprime et rétablit l'entrée avec sa place et son étiquette.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, saisie et clics **simulés en JavaScript** : base remise au
+  schéma 7 puis migrée (entrée conservée), étiquettes tapées une lettre à la fois, chronologie avec retour à une scène,
+  filtre, scène supprimée puis rétablie, suppression et annulation ; 2 skins, FR/EN, 420×560 en mode table à 150 %.
+  Corrigés : liste des places qui coupait le nom de la scène, entrée ouverte hors de vue dans la liste, message d'échec
+  repoussé plus bas.
+- `pnpm verify` vert (892 tests TS, 37 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 6.1, 2026-12-17)
 - **Vraie application** : le smoke test écrit une entrée (styles de l'éditeur sous la vraie CSP, focus conservé,
@@ -325,6 +340,10 @@ _Dernière mise à jour : 2026-12-17 (phase 6.1 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. La migration n'a pas été jouée dans
+  la vraie application sur une base écrite par la 6.1 (test unitaire et pilote seulement).
+- 6.2 : pas de filtre par scénario ou scène ; l'écran des campagnes ne montre pas les entrées d'une scène ; la date
+  d'une entrée ne se change pas. Dans la liste fermée, une scène se lit sans le nom de son scénario.
 - 6.1 : **aucune frappe au clavier physique dans la vraie fenêtre** (accents et touches mortes dans CodeMirror compris),
   aucune fermeture à la souris, aucun lecteur d'écran, rien à la main sous Windows. Nouvelle entrée depuis la palette
   quand le journal est détaché : non essayée.
@@ -436,6 +455,7 @@ _Dernière mise à jour : 2026-12-17 (phase 6.1 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Journal : voir les entrées d'une scène depuis les campagnes, filtrer par place (à placer dans la roadmap si voulu).
 - Smoke test : il s'allonge à chaque phase ; délai porté à 60 s en 6.1 (18 s sous Windows à la 5.7). À découper s'il
   continue de grandir.
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
