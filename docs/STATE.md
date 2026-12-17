@@ -51,6 +51,14 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
 
+## Vérifié (Windows 11 et CI, 2026-12-17, après l'étape 6)
+- `pnpm tauri dev` sous Windows : Vite surveillait `src-tauri/target`, dont Cargo verrouille des fichiers (`EBUSY`) ;
+  `src-tauri` est désormais exclu. Fenêtre ouverte, écrans non regardés.
+- CI : le smoke test Windows échouait sur `main` à `693d15d` (« the added roll was not undone »). L'éditeur du journal
+  fusionnait un ajout venu de l'extérieur avec un changement fait moins de 500 ms avant : l'annuler défaisait les deux.
+  L'ajout forme maintenant sa propre étape (`src/lib/journal/ui/editor.test.ts`). CI de la PR #2 verte sous Linux et
+  Windows. Non essayé à la main avec le journal détaché.
+
 ## Vérifié (Fedora, 6.6, 2026-12-17)
 - **Vraie application** : le smoke test compose le document depuis la base (fenêtre principale et journal détaché),
   prépare la page à imprimer sous la vraie CSP et ouvre le panneau. Aucune boîte de dialogue n'y est ouverte.
