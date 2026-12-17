@@ -98,7 +98,7 @@
 - [x] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags — **validée le 2026-12-17**
 - [x] 6.3 Liens internes `[[ ]]` — **validée le 2026-12-17**
 - [x] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace) — **validée le 2026-12-17**
-- [~] 6.5 Recherche plein texte (FTS5) et modèles d'entrée — à valider
+- [x] 6.5 Recherche plein texte (FTS5) et modèles d'entrée — **validée le 2026-12-17**
 - [ ] 6.6 Export Markdown / HTML / PDF
 
 ## Étape 7 — Feuilles de personnage PDF (templates)
@@ -188,3 +188,4 @@
 | 2026-12-17 | 6.2 | **Validée** (« go » pour la 6.3) ; fusion locale dans `main` (sans push) |
 | 2026-12-17 | 6.3 | **Validée** (« go » pour la 6.4) ; fusion locale dans `main` (sans push) |
 | 2026-12-17 | 6.4 | **Validée** (fusion demandée) ; fusion locale dans `main` (sans push) |
+| 2026-12-17 | 6.5 | **Validée** (« go » pour la 6.6) ; fusion locale dans `main` (sans push) |

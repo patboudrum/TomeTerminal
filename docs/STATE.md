@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.5 à valider)_
+_Dernière mise à jour : 2026-12-17 (phase 6.5 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -32,8 +32,7 @@ _Dernière mise à jour : 2026-12-17 (phase 6.5 à valider)_
 - **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.5 (recherche plein texte et modèles d'entrée) à valider** (2026-12-17), branche
-  `feat/6-5-journal-search`, non fusionnée.
+- **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - Ensuite : **6.6** (export Markdown / HTML / PDF).
 
 ## Fait (étape 6)
