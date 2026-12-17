@@ -4,7 +4,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [sveltekit()],
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  server: {
+    port: 1420,
+    strictPort: true,
+    // Cargo keeps files under target/ locked on Windows: watching them fails with EBUSY.
+    watch: { ignored: ['**/src-tauri/**'] }
+  },
   test: {
     include: ['src/**/*.{test,spec}.ts'],
     environment: 'node',
