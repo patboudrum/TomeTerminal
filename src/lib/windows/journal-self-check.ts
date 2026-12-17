@@ -138,8 +138,22 @@ async function checkResults(body: () => Promise<string | undefined>) {
     await until(() => found.state.doc.toString().includes('2d4'), 'the editor lacks the roll');
     return found;
   };
-  undoTyping(await view());
-  await untilRead(body, (text) => text === TYPED, 'the added roll was not undone');
+  // Diagnostic for a failure seen only on the Windows runner: says what the check saw.
+  const { undoDepth } = await import('@codemirror/commands');
+  const shown = await view();
+  const before = `depth ${undoDepth(shown.state)}, doc ${JSON.stringify(shown.state.doc.toString())}`;
+  const undone = undoTyping(shown);
+  try {
+    await untilRead(body, (text) => text === TYPED, 'the added roll was not undone');
+  } catch {
+    const now = await editor();
+    throw new Error(
+      `window self-check: the added roll was not undone [before: ${before}; ` +
+        `undo ${undone}; same editor ${now === shown}; still connected ${shown.dom.isConnected}; ` +
+        `depth ${undoDepth(now.state)}; doc ${JSON.stringify(now.state.doc.toString())}; ` +
+        `stored ${JSON.stringify(await body())}]`
+    );
+  }
 
   const again = await editor();
   click('main .picker > button');
