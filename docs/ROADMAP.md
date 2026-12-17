@@ -95,7 +95,7 @@
 ## Étape 6 — Journal
 
 - [x] 6.1 Éditeur Markdown (CodeMirror 6), aperçu, sauvegarde automatique — **validée le 2026-12-17**
-- [~] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags — à valider
+- [x] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags — **validée le 2026-12-17**
 - [ ] 6.3 Liens internes `[[ ]]`
 - [ ] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace)
 - [ ] 6.5 Recherche plein texte (FTS5) et modèles d'entrée
@@ -185,3 +185,4 @@
 | 2026-12-16 | 5.6 | **Validée** (« go » pour la 5.7) ; fusion locale dans `main` (sans push) |
 | 2026-12-16 | 5.7 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 5 terminée |
 | 2026-12-17 | 6.1 | **Validée** (« go » pour la 6.2) ; fusion locale dans `main` (sans push) |
+| 2026-12-17 | 6.2 | **Validée** (« go » pour la 6.3) ; fusion locale dans `main` (sans push) |
