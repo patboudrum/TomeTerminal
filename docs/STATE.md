@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.5 validée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.6 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -33,9 +33,12 @@ _Dernière mise à jour : 2026-12-17 (phase 6.5 validée)_
 - **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- Ensuite : **6.6** (export Markdown / HTML / PDF).
+- **Phase 6.6 (export Markdown / HTML / PDF) à valider** (2026-12-17), branche `feat/6-6-journal-export`, non fusionnée.
+- Ensuite : étape 6 complète ; **7.1** (import et affichage d'une feuille PDF).
 
 ## Fait (étape 6)
+- 6.6 : export du journal (ADR-043), `src/lib/journal/export/`, `ui/ExportPanel.svelte`. Aucune migration, aucune
+  dépendance.
 - 6.5 : recherche et modèles (ADR-042), `src/lib/journal/{search,templates}.ts`, `ui/TemplatePicker.svelte`,
   `src/lib/storage/journal-search-schema.ts`, migration 10 des campagnes ; les copies et archives partent sans index.
 - 6.4 : résultats dans le journal (ADR-041), `src/lib/journal/{results,insert,send}.ts`, `ui/{ResultPicker,
@@ -47,6 +50,15 @@ _Dernière mise à jour : 2026-12-17 (phase 6.5 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.6, 2026-12-17)
+- **Vraie application** : le smoke test compose le document depuis la base (fenêtre principale et journal détaché),
+  prépare la page à imprimer sous la vraie CSP et ouvre le panneau. Aucune boîte de dialogue n'y est ouverte.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, clics **simulés en JavaScript** : fichiers Markdown et HTML écrits
+  et relus, PDF produit par l'impression de WebKitGTK et relu (journal seul, accents et emoji, rien d'exécuté), fenêtre
+  d'impression ouverte quand rien ne l'intercepte ; 2 skins, FR/EN, 420×560 à 150 %. 5 000 entrées : Markdown ou HTML
+  composé en 0,3 s.
+- `pnpm verify` vert (952 tests TS, 38 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 6.5, 2026-12-17)
 - **Vraie application** : le smoke test cherche dans le journal (vrai SQLite), dans une copie de la campagne et depuis le
@@ -374,6 +386,11 @@ _Dernière mise à jour : 2026-12-17 (phase 6.5 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.6 : **aucune manipulation à la main**. Dans la vraie application, ni les boîtes d'enregistrement ni l'impression n'ont
+  été déclenchées ; rien sous Windows (dont la fenêtre d'impression de WebView2). Page HTML non ouverte dans Firefox ni
+  Edge. PDF d'un très gros journal non mesuré.
+- 6.6 : le PDF demande de choisir « Imprimer dans un fichier » ; ses liens ne sont pas cliquables (l'adresse est écrite).
+  Les images ne sont pas exportées (texte de remplacement seul).
 - 6.5 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Migration d'une vraie base (9 → 10)
   jouée dans les tests unitaires seulement. Temps à 5 000 entrées non mesurés avec le pont Tauri réel.
 - 6.5 : la recherche porte sur le journal de la campagne affichée, ni sur les noms de scènes ni sur les dates ; « œ » n'est

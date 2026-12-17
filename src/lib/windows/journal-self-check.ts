@@ -9,6 +9,9 @@ import { getCampaigns } from '$lib/campaigns/service.svelte';
 import { showInCampaigns } from '$lib/campaigns/ui/navigate';
 import { getHistory } from '$lib/dice/history/service.svelte';
 import { roll } from '$lib/dice/ui/roller.svelte';
+import { toMarkdown } from '$lib/journal/export/document';
+import { toHtml } from '$lib/journal/export/html';
+import { gatherJournal, preparePrint } from '$lib/journal/export/run';
 import { findEntries, readEntries, readEntry } from '$lib/journal/service.svelte';
 import {
   getOpenEntry,
@@ -191,6 +194,36 @@ async function checkSearch(campaignId: string, id: string) {
   await until(() => getOpenEntry()?.id === id, 'the entry made was not deleted');
 }
 
+/**
+ * The document made from the real database, its page to print under the real CSP, and the panel
+ * that asks for them. No dialog is opened: none could be closed.
+ */
+async function checkExport(campaignId: string, id: string) {
+  const campaign = getCampaigns()!.find((item) => item.id === campaignId)!;
+  const journal = await gatherJournal(campaign, new Set([id]));
+  if (
+    !toMarkdown(journal).includes('##### Night') ||
+    !toHtml(journal).includes('.journal-export h1')
+  ) {
+    throw new Error('window self-check: the exported document is not what was written');
+  }
+  const remove = preparePrint(journal);
+  const page = document.querySelector<HTMLElement>('body > .journal-print')!;
+  // Out of sight on screen: its style sheet applies.
+  if (
+    getComputedStyle(page).display !== 'none' ||
+    page.querySelector('h5')?.textContent !== 'Night'
+  ) {
+    throw new Error('window self-check: the page to print is not ready');
+  }
+  remove();
+  click('main .export > button');
+  await until(
+    () => document.querySelector('main .export .formats button:not(:disabled)') !== null,
+    'the journal offers no export'
+  );
+}
+
 /** In the main window, which leaves the journal for another screen when done. */
 export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await goto(resolve(getModule('play').path));
@@ -251,6 +284,7 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await checkResults(body);
   await goto(resolve(getModule('play').path));
   await checkSearch(campaignId, id);
+  await checkExport(campaignId, id);
 
   // Typed in the other window and closed at once: only closing can have saved it.
   await goto(resolve('/'));
@@ -285,6 +319,10 @@ export async function typeAndReport(): Promise<void> {
   // The journal window reads the index itself.
   if (!(await findEntries(campaignId, 'night')).has(id)) {
     throw new Error('window self-check: the journal window cannot search');
+  }
+  const campaign = getCampaigns()!.find((item) => item.id === campaignId)!;
+  if (!toMarkdown(await gatherJournal(campaign, new Set([id]))).includes('##### Night')) {
+    throw new Error('window self-check: the journal window cannot export');
   }
   // The scene is read by the main window, which makes the entry.
   if (!getOpenEntry()?.storyId) {

@@ -99,7 +99,7 @@
 - [x] 6.3 Liens internes `[[ ]]` — **validée le 2026-12-17**
 - [x] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace) — **validée le 2026-12-17**
 - [x] 6.5 Recherche plein texte (FTS5) et modèles d'entrée — **validée le 2026-12-17**
-- [ ] 6.6 Export Markdown / HTML / PDF
+- [~] 6.6 Export Markdown / HTML / PDF — à valider
 
 ## Étape 7 — Feuilles de personnage PDF (templates)
 

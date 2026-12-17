@@ -12,7 +12,14 @@ import { afterTrashRefresh, discard, recover } from '$lib/trash/service.svelte';
 import { callMain, isDetached } from '$lib/windows/client';
 import { dateOf, entryName } from './name';
 import { searchEntries } from './search';
-import { findEntry, insertEntry, JOURNAL_KIND, listEntries, updateEntry } from './store';
+import {
+  findEntry,
+  insertEntry,
+  JOURNAL_KIND,
+  listEntries,
+  listFullEntries,
+  updateEntry
+} from './store';
 import type { EntryStart } from './templates';
 import type { EntryDraft, JournalEntry } from './types';
 
@@ -49,6 +56,9 @@ async function database(campaignId: string): Promise<Database> {
 }
 
 export const readEntries = async (campaignId: string) => listEntries(await database(campaignId));
+
+export const readAllEntries = async (campaignId: string) =>
+  listFullEntries(await database(campaignId));
 
 export const readEntry = async ({ campaignId, id }: EntryRef) =>
   findEntry(await database(campaignId), id);

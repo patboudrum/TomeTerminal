@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.{test,spec}.ts'],
     environment: 'node',
+    // Otherwise empty in tests; this one goes into the exported page.
+    css: { include: [/export\.css/] },
     coverage: {
       // The dice, table and oracle engines must stay fully covered; other folders are not measured.
       include: [

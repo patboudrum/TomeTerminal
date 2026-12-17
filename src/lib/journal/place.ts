@@ -22,22 +22,22 @@ export const placeName = (place: Place): string => place.names.join(' › ');
 /** What entries of nowhere to be found are listed under. */
 export const GONE = 'gone';
 
-export interface Chapter {
+export interface Chapter<Entry extends EntrySummary = EntrySummary> {
   /** A place, `''` for the campaign itself, or `GONE`. */
   readonly storyId: string;
-  readonly entries: readonly EntrySummary[];
+  readonly entries: readonly Entry[];
 }
 
 /**
  * Oldest first, cut each time the place changes: the order of play is kept, even when it goes
  * back to an earlier scene. `entries` come newest first.
  */
-export function timeline(
-  entries: readonly EntrySummary[],
+export function timeline<Entry extends EntrySummary>(
+  entries: readonly Entry[],
   places: readonly Place[]
-): readonly Chapter[] {
+): readonly Chapter<Entry>[] {
   const known = new Set(['', ...places.map((place) => place.id)]);
-  const chapters: { storyId: string; entries: EntrySummary[] }[] = [];
+  const chapters: { storyId: string; entries: Entry[] }[] = [];
   for (const entry of [...entries].reverse()) {
     const storyId = known.has(entry.storyId) ? entry.storyId : GONE;
     const last = chapters.at(-1);

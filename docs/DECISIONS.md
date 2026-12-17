@@ -520,3 +520,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   les catalogues de langue (une langue de plus ne touche pas au code). Ils créent une entrée ; les modèles personnels ne
   sont pas prévus par cette phase.
 
+## ADR-043 — Exporter le journal en Markdown, HTML et PDF (complète ADR-038)
+- **Contenu** : les entrées listées (filtre et recherche compris) ou l'entrée ouverte, de la plus ancienne à la plus
+  récente, sous les places de l'histoire, avec date et étiquettes (`journal/export/`). Les titres d'une entrée descendent
+  de trois niveaux et un bloc de code laissé ouvert est fermé : rien ne déborde sur l'entrée suivante.
+- **Markdown** : le texte des entrées tel qu'écrit, liens `[[ ]]` compris (d'autres outils les lisent). Du HTML écrit dans
+  un texte y reste : c'est le lecteur choisi qui l'interprète ou non. Les noms et les titres sont échappés.
+- **HTML** : un seul fichier, styles compris, avec une CSP qui interdit tout chargement et tout script ; HTML des textes
+  affiché comme texte, liens `http`, `https` et `mailto` suivables, liens `[[ ]]` en texte simple.
+- **PDF** : la fenêtre d'impression du système (`window.print()`) sur une page qui ne contient que le journal. Ni
+  dépendance ni police à embarquer, mise en page et Unicode du moteur d'affichage. **Écartés** : composer le PDF avec
+  `pdf-lib` (un moteur de mise en page à écrire, des polices à livrer) ; les API d'impression propres à WebKitGTK et à
+  WebView2 (du code natif par plateforme pour éviter un clic). macOS, hors cible, demanderait l'API de Tauri.
+- **Fichiers** : la commande `export_file` déjà utilisée par les packs ; la page ne nomme jamais de chemin.
+

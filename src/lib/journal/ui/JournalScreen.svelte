@@ -25,6 +25,7 @@
   } from '../session.svelte';
   import type { EntrySummary } from '../types';
   import EntryEditor from './EntryEditor.svelte';
+  import ExportPanel from './ExportPanel.svelte';
   import TemplatePicker from './TemplatePicker.svelte';
 
   const loaded = $derived(getCampaigns() !== null);
@@ -190,6 +191,13 @@
           scene={currentScene(campaign)?.scene.name ?? ''}
           onpick={(start) => newEntry(campaignId, start)}
         />
+        {#if shown && entries?.length}
+          <ExportPanel
+            campaign={shown}
+            {listed}
+            entry={open && { id: open.id, name: entryName(open, untitled) }}
+          />
+        {/if}
         {#if entries?.length === 0}
           <p class="empty">{t('journal.none')}</p>
         {:else if entries}

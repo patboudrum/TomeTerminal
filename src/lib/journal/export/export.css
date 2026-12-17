@@ -1,0 +1,87 @@
+/* The exported page and the printed one (ADR-043). On paper and outside the application there is
+   no skin: only the colours of the system. */
+.journal-export {
+  max-width: 42rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font-family: Georgia, 'Noto Serif', serif;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.journal-export h1,
+.journal-export h2,
+.journal-export h3,
+.journal-export h4,
+.journal-export h5,
+.journal-export h6 {
+  line-height: 1.25;
+  break-after: avoid;
+}
+
+.journal-export h1 {
+  text-align: center;
+}
+
+.journal-export h2 {
+  margin-top: 2rem;
+  border-bottom: 1px solid;
+}
+
+.journal-export .meta {
+  font-style: italic;
+  opacity: 0.75;
+  break-after: avoid;
+}
+
+.journal-export blockquote {
+  margin-inline: 0;
+  padding-left: 1rem;
+  border-left: 3px solid;
+}
+
+.journal-export pre {
+  white-space: pre-wrap;
+}
+
+/* In the application, the page to print waits out of sight. */
+.journal-print {
+  display: none;
+}
+
+@page {
+  margin: 18mm;
+}
+
+@media print {
+  html:has(> body > .journal-print),
+  body:has(> .journal-print) {
+    height: auto;
+    overflow: visible;
+    background: Canvas !important;
+    color: CanvasText !important;
+    /* The skin writes its own on the root, in the attribute of the element. */
+    color-scheme: light !important;
+  }
+
+  body:has(> .journal-print) > :not(.journal-print) {
+    display: none !important;
+  }
+
+  body > .journal-print {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    font-size: 11pt;
+  }
+
+  .journal-print * {
+    color: inherit;
+  }
+
+  /* Paper cannot be clicked: the address is written. */
+  .journal-print a[href]::after {
+    content: ' (' attr(href) ')';
+  }
+}

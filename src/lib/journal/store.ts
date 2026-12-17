@@ -52,6 +52,12 @@ export async function listEntries(db: Database): Promise<EntrySummary[]> {
   return rows.map(toSummary);
 }
 
+/** The newest first, with their texts. */
+export async function listFullEntries(db: Database): Promise<JournalEntry[]> {
+  const rows = await db.query('SELECT * FROM journal ORDER BY created_at DESC, rowid DESC');
+  return rows.map(toEntry);
+}
+
 export async function findEntry(db: Database, id: string): Promise<JournalEntry | undefined> {
   const [row] = await db.query('SELECT * FROM journal WHERE id = ?', [id]);
   return row && toEntry(row);

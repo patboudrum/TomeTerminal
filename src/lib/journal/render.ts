@@ -8,10 +8,27 @@ import { wikiLinks, type WikiLinks } from './wiki';
 const markdown = new MarkdownIt({ html: false, linkify: false, breaks: true }).use(wikiLinks);
 const { escapeHtml } = markdown.utils;
 
+interface RenderState {
+  readonly exported?: boolean;
+  /** Whether the link being written can be followed. */
+  anchor?: boolean;
+}
+
+/** Only what leaves for a browser or a mail program can be followed, and only once exported. */
+const FOLLOWABLE = /^(https?|mailto):/i;
+
 // A link would take the whole application elsewhere: its address is only shown.
-markdown.renderer.rules.link_open = (tokens, index) =>
-  `<span class="link" title="${escapeHtml(String(tokens[index]!.attrGet('href') ?? ''))}">`;
-markdown.renderer.rules.link_close = () => '</span>';
+markdown.renderer.rules.link_open = (tokens, index, _options, env) => {
+  const href = String(tokens[index]!.attrGet('href') ?? '');
+  const state = env as RenderState;
+  // Links do not nest: one at a time is open.
+  state.anchor = state.exported === true && FOLLOWABLE.test(href);
+  return state.anchor
+    ? `<a href="${escapeHtml(href)}" rel="noreferrer">`
+    : `<span class="link" title="${escapeHtml(href)}">`;
+};
+markdown.renderer.rules.link_close = (_tokens, _index, _options, env) =>
+  (env as RenderState).anchor ? '</a>' : '</span>';
 
 // Pictures of the campaign are not embedded in entries yet, and remote ones are never fetched.
 markdown.renderer.rules.image = (tokens, index, options, env, self) =>
@@ -19,3 +36,9 @@ markdown.renderer.rules.image = (tokens, index, options, env, self) =>
 
 export const renderMarkdown = (source: string, links?: WikiLinks): string =>
   markdown.render(source, { links });
+
+/** For a document that leaves the application: web links work, `[[ ]]` links are plain text. */
+export const renderForExport = (source: string): string =>
+  markdown.render(source, { exported: true });
+
+export { escapeHtml };

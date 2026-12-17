@@ -27,7 +27,9 @@ export function wikiLinks(markdown: MarkdownIt): void {
 
   markdown.renderer.rules.wiki = (tokens, index, _options, env) => {
     const { name, text } = tokens[index]!.meta as { name: string; text: string };
-    const links = (env as { links?: WikiLinks }).links;
+    const { links, exported } = env as { links?: WikiLinks; exported?: boolean };
+    // Outside the application there is nothing to lead to.
+    if (exported) return escapeHtml(text);
     const target = links?.find(name);
     if (target) {
       return `<button type="button" class="wiki" data-element="${escapeHtml(target.id)}" title="${escapeHtml(target.title)}">${escapeHtml(text)}</button>`;
