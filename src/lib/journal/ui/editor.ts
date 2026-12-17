@@ -5,10 +5,10 @@ import {
   type CompletionContext,
   type CompletionResult
 } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { EditorState, Prec } from '@codemirror/state';
+import { EditorState, Prec, type TransactionSpec } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -20,6 +20,15 @@ import {
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { formatText, type Format } from '../format';
+
+/**
+ * What was added from outside the editor, as a step of its own: the history would otherwise merge
+ * it with a change made just before or after, and undoing it would take that change too.
+ */
+export const addedAtEnd = (end: number, insert: string): TransactionSpec => ({
+  changes: { from: end, insert },
+  annotations: isolateHistory.of('full')
+});
 
 export function applyFormat(view: EditorView, format: Format): boolean {
   const { from, to } = view.state.selection.main;
