@@ -1,13 +1,12 @@
-import { CAMPAIGN_MIGRATIONS } from './campaign-schema';
+import { prepareCampaignDatabase } from './campaign-schema';
 import type { Database } from './database';
-import { migrate } from './migrations';
 import { tauriDatabase } from './tauri';
 
 const opening = new Map<string, Promise<Database>>();
 
 async function open(campaignId: string): Promise<Database> {
   const db = tauriDatabase(campaignId);
-  await migrate(db, CAMPAIGN_MIGRATIONS);
+  await prepareCampaignDatabase(db);
   return db;
 }
 

@@ -11,7 +11,9 @@ import { splitTags } from '$lib/tags';
 import { afterTrashRefresh, discard, recover } from '$lib/trash/service.svelte';
 import { callMain, isDetached } from '$lib/windows/client';
 import { dateOf, entryName } from './name';
+import { searchEntries } from './search';
 import { findEntry, insertEntry, JOURNAL_KIND, listEntries, updateEntry } from './store';
+import type { EntryStart } from './templates';
 import type { EntryDraft, JournalEntry } from './types';
 
 export interface EntryRef {
@@ -20,6 +22,9 @@ export interface EntryRef {
 }
 
 export type EntryUpdate = EntryRef & EntryDraft;
+
+/** An entry to make, empty or started from a template. */
+export type NewEntry = EntryRef & Partial<EntryStart>;
 
 /** Grows when entries may have appeared or gone: whoever shows them reads them again. */
 let revision = $state(0);
@@ -48,6 +53,9 @@ export const readEntries = async (campaignId: string) => listEntries(await datab
 export const readEntry = async ({ campaignId, id }: EntryRef) =>
   findEntry(await database(campaignId), id);
 
+export const findEntries = async (campaignId: string, query: string) =>
+  searchEntries(await database(campaignId), query);
+
 const label = (entry: Pick<JournalEntry, 'title' | 'createdAt'>) =>
   entryName(entry, (createdAt) => t('journal.untitled', { date: formatDate(dateOf(createdAt)) }));
 
@@ -58,14 +66,15 @@ const deletionOf = (campaign: string, entry: JournalEntry) => ({
   campaign
 });
 
-/** An empty entry, belonging to the scene being played if any. Undoable. Rejects when it was not made. */
-export async function createEntry(ref: EntryRef): Promise<void> {
-  if (isDetached()) return callMain('journal.create', ref);
-  const { campaignId, id } = ref;
+/** An entry belonging to the scene being played if any. Undoable. Rejects when it was not made. */
+export async function createEntry(made: NewEntry): Promise<void> {
+  if (isDetached()) return callMain('journal.create', made);
+  const { campaignId, id, title = '', body = '' } = made;
+  const ref = { campaignId, id };
   const now = timestamp();
   const campaign = getCampaigns()?.find((item) => item.id === campaignId);
   const storyId = currentScene(campaign)?.scene.id ?? '';
-  const entry = { id, title: '', body: '', storyId, tags: [], createdAt: now, updatedAt: now };
+  const entry = { id, title, body, storyId, tags: [], createdAt: now, updatedAt: now };
   await (await database(campaignId)).batch([insertEntry(entry)]);
 
   // Undoing puts it in the trash, where what was written into it can still be found.

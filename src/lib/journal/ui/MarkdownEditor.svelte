@@ -74,7 +74,12 @@
 
   $effect(() => {
     if (journalView.focus && view) {
+      const { cursor } = journalView;
       journalView.focus = false;
+      journalView.cursor = undefined;
+      if (cursor !== undefined && cursor <= view.state.doc.length) {
+        view.dispatch({ selection: { anchor: cursor } });
+      }
       view.focus();
     }
   });

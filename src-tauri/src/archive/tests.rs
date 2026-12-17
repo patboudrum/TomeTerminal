@@ -124,6 +124,38 @@ fn a_campaign_comes_back_from_its_zip() {
     assert!(staging_is_empty(&paths));
 }
 
+/// The index of the journal (ADR-042) is left out by the plan: with it, an import is refused.
+#[test]
+fn an_archive_is_accepted_once_the_search_index_is_left_out() {
+    let (root, paths) = setup("archive-search-index");
+    database::batch(
+        &paths.database(Some("c")).unwrap(),
+        &[
+            statement("CREATE TABLE journal (body TEXT)"),
+            statement("CREATE VIRTUAL TABLE journal_search USING fts5(body, content = 'journal')"),
+            statement(
+                "CREATE TRIGGER journal_search_insert AFTER INSERT ON journal BEGIN
+                   INSERT INTO journal_search (rowid, body) VALUES (new.rowid, new.body);
+                 END",
+            ),
+            statement("INSERT INTO journal VALUES ('a night')"),
+        ],
+    )
+    .unwrap();
+    let file = root.path().join("c.zip");
+
+    export(&paths, "c", &plan(&[]), "", "", &file).unwrap();
+    assert!(import(&paths, &file, "d").is_err());
+
+    let drop = [
+        "DROP TRIGGER IF EXISTS journal_search_insert",
+        "DROP TABLE IF EXISTS journal_search",
+    ];
+    export(&paths, "c", &plan(&drop), "", "", &file).unwrap();
+    import(&paths, &file, "d").unwrap();
+    assert_eq!(values(&paths, "d", "SELECT body FROM journal"), ["a night"]);
+}
+
 #[test]
 fn a_failed_export_leaves_the_file_as_it_was() {
     let (root, paths) = setup("archive-export-failed");

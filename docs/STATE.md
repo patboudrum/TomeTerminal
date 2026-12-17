@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.4 validée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.5 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -32,9 +32,13 @@ _Dernière mise à jour : 2026-12-17 (phase 6.4 validée)_
 - **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- Ensuite : **6.5** (recherche plein texte et modèles d'entrée).
+- **Phase 6.5 (recherche plein texte et modèles d'entrée) à valider** (2026-12-17), branche
+  `feat/6-5-journal-search`, non fusionnée.
+- Ensuite : **6.6** (export Markdown / HTML / PDF).
 
 ## Fait (étape 6)
+- 6.5 : recherche et modèles (ADR-042), `src/lib/journal/{search,templates}.ts`, `ui/TemplatePicker.svelte`,
+  `src/lib/storage/journal-search-schema.ts`, migration 10 des campagnes ; les copies et archives partent sans index.
 - 6.4 : résultats dans le journal (ADR-041), `src/lib/journal/{results,insert,send}.ts`, `ui/{ResultPicker,
   SendToJournal}.svelte`, boutons des écrans Dés, Oracles et Tables. Aucune migration.
 - 6.3 : liens `[[ ]]` (ADR-040), `src/lib/campaigns/links.ts`, `src/lib/journal/{wiki.ts,ui/editor.ts}`, migration 9 des
@@ -44,6 +48,14 @@ _Dernière mise à jour : 2026-12-17 (phase 6.4 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.5, 2026-12-17)
+- **Vraie application** : le smoke test cherche dans le journal (vrai SQLite), dans une copie de la campagne et depuis le
+  journal détaché, crée des entrées à partir d'un modèle, et exporte puis réimporte la campagne.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, saisie et clics **simulés en JavaScript** : les 3 modèles,
+  recherche sans accents, saisies hostiles, Échap, suppression et annulation, étiquettes, chronologie ; 2 skins, FR/EN,
+  420×560 à 150 %. À 5 000 entrées : liste affichée en 0,55 s, résultats en 0,35 s au plus (SQLite de Python).
+- `pnpm verify` vert (937 tests TS, 38 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 6.4, 2026-12-17)
 - **Vraie application** : le smoke test ajoute un jet depuis l'écran Dés, l'annule dans l'éditeur, en insère un depuis le
@@ -363,6 +375,10 @@ _Dernière mise à jour : 2026-12-17 (phase 6.4 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.5 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Migration d'une vraie base (9 → 10)
+  jouée dans les tests unitaires seulement. Temps à 5 000 entrées non mesurés avec le pont Tauri réel.
+- 6.5 : la recherche porte sur le journal de la campagne affichée, ni sur les noms de scènes ni sur les dates ; « œ » n'est
+  pas trouvé par « oe ». L'éditeur ne surligne pas les mots trouvés ; l'extrait montre le Markdown tel quel.
 - 6.4 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran.
 - 6.4 : seul le dernier tirage de table s'insère (les tirages ne sont pas conservés) ; les résultats plus anciens que
   les 8 derniers ne sont pas proposés. Journal détaché : le message ne nomme pas l'entrée, et un échec ne se voit que
@@ -498,7 +514,8 @@ _Dernière mise à jour : 2026-12-17 (phase 6.4 validée)_
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
 - Proposer de copier les campagnes lors d'un changement de dossier de données (annoncé par l'ADR-014 pour l'étape 5, non
   fait : l'export et l'import permettent de le faire à la main). À placer dans la roadmap si voulu.
-- Étape 6 : la recherche FTS5 (table virtuelle, déclencheurs) devra être admise par le contrôle des archives (ADR-037).
+- Journal : modèles personnels, insertion d'un modèle dans une entrée existante, mots trouvés surlignés dans l'éditeur,
+  commande « Chercher dans le journal » (à placer dans la roadmap si voulu).
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
 - Étapes 6 et 7 : une fenêtre détachée pourra lire la base directement, mais les migrations restent à la principale.
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).

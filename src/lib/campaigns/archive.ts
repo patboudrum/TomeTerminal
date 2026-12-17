@@ -1,6 +1,7 @@
 /** What a copy of a campaign keeps, whether duplicated or exported (ADR-037). */
 import type { Statement } from '$lib/storage/database';
 import { safeName } from '$lib/storage/file-name';
+import { DROP_SEARCH } from '$lib/storage/journal-search-schema';
 import { deleteMeta, META, writeMeta } from './meta';
 import { CAMPAIGN_LIMITS, type Campaign } from './types';
 
@@ -29,13 +30,16 @@ const FRESH_START: readonly Statement[] = [
   { sql: 'UPDATE elements SET value = 0, active = 1' }
 ];
 
-export const exportPlan = (): CopyPlan => ({ statements: [CLEAR_TRASH], files: MEDIA_FILES });
+/** First in every copy: the index of the journal stays behind, and nothing has to follow it. */
+const ALWAYS: readonly Statement[] = [...DROP_SEARCH, CLEAR_TRASH];
+
+export const exportPlan = (): CopyPlan => ({ statements: ALWAYS, files: MEDIA_FILES });
 
 /** A second campaign, described by `definition`. */
 export function duplicatePlan(campaign: Campaign, mode: CopyMode): CopyPlan {
   return {
     statements: [
-      CLEAR_TRASH,
+      ...ALWAYS,
       deleteMeta(META.archived),
       // The folder name is the identifier: the definition does not repeat it.
       writeMeta(META.definition, JSON.stringify({ ...campaign, id: undefined })),

@@ -193,7 +193,7 @@ describe('an unpacked archive', () => {
     const adopted = await s.store.adopt(source.id);
     expect(adopted).toMatchObject({ name: 'Lands', archived: false, tension: 4 });
     expect(await rows(await s.database(source.id), 'trash')).toBe(0);
-    expect(exportPlan().statements).toEqual([{ sql: 'DELETE FROM trash' }]);
+    expect(exportPlan().statements).toContainEqual({ sql: 'DELETE FROM trash' });
   });
 
   it('is refused without a readable campaign in it', async () => {

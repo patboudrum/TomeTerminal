@@ -504,3 +504,19 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   (`journal.append`), qui le lui transmet.
 - **Annulation** : celle de l'éditeur, pas l'historique de l'application.
 
+## ADR-042 — Recherche dans le journal et modèles d'entrée (complète ADR-037 et ADR-038)
+- **Index** : table virtuelle FTS5 `journal_search` sur le titre, le texte et les étiquettes de `journal` (contenu
+  externe, sans copie du texte), tenue à jour par trois déclencheurs (migration 10). `unicode61 remove_diacritics 2` :
+  ni la casse ni les accents ne comptent. FTS5 vient avec le SQLite embarqué de `rusqlite` : aucune dépendance.
+- **L'index ne voyage pas** : toute copie (duplication, modèle, archive) le retire avant le `VACUUM`, qui peut renuméroter
+  les lignes qu'il désigne ; il est reconstruit à l'ouverture de la campagne. Le contrôle des archives reste donc
+  inchangé : ni déclencheur ni table virtuelle venus d'ailleurs. **Écartés** : reconnaître nos déclencheurs à l'import
+  (il faudrait aussi croire un index étranger) ; un index qui recopie le texte (base deux fois plus grosse) ; chercher en
+  TypeScript (tous les textes relus à chaque frappe).
+- **Requête** : chaque mot saisi est cité et cherché comme début de mot, tous exigés ; rien de ce qui est tapé n'est lu
+  comme un opérateur. La liste garde son ordre (récentes ou chronologie) et le filtre d'étiquettes ; un extrait marque
+  les mots trouvés dans le texte. Les résultats ne bougent pas pendant qu'on écrit.
+- **Modèles** : début de session, scène (nommée d'après la scène en cours) et résumé, faits de titres Markdown rangés dans
+  les catalogues de langue (une langue de plus ne touche pas au code). Ils créent une entrée ; les modèles personnels ne
+  sont pas prévus par cette phase.
+

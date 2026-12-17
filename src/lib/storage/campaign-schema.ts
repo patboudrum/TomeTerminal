@@ -1,4 +1,6 @@
-import type { Migration } from './migrations';
+import type { Database } from './database';
+import { ensureSearchIndex, SEARCH_STATEMENTS } from './journal-search-schema';
+import { migrate, type Migration } from './migrations';
 
 /** Schema of a campaign database. Modules add their tables as new migrations (stage 5 onwards). */
 export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
@@ -109,5 +111,16 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
     version: 9,
     // What an element was called before, so that links written then still lead to it (ADR-040).
     statements: ["ALTER TABLE elements ADD COLUMN former_names TEXT NOT NULL DEFAULT '[]'"]
+  },
+  {
+    version: 10,
+    // The full-text index of the journal (ADR-042).
+    statements: SEARCH_STATEMENTS
   }
 ];
+
+/** Brings the database of a campaign to what the application expects of it. */
+export async function prepareCampaignDatabase(db: Database): Promise<void> {
+  await migrate(db, CAMPAIGN_MIGRATIONS);
+  await ensureSearchIndex(db);
+}

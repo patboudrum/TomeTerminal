@@ -14,6 +14,7 @@ import {
   saveEntry,
   type EntryUpdate
 } from './service.svelte';
+import { startOfWriting, type EntryStart } from './templates';
 import type { EntryDraft, EntrySummary, JournalEntry } from './types';
 
 export type ViewMode = 'write' | 'split' | 'preview';
@@ -41,11 +42,15 @@ let unsaved = $state(false);
 /** The last reading, creation or deletion did not go through. */
 let failed = $state(false);
 
-export const journalView = $state<{ mode: ViewMode; focus: boolean }>({
-  mode: 'write',
+export const journalView = $state<{
+  mode: ViewMode;
   /** Set to have the editor take the focus, once. */
-  focus: false
-});
+  focus: boolean;
+  /** Where the cursor then goes, when it matters. */
+  cursor?: number;
+  /** What is searched for, kept when the journal is left. */
+  query: string;
+}>({ mode: 'write', focus: false, query: '' });
 
 export const getEntries = () => entries;
 export const getOpenEntry = () => current;
@@ -115,7 +120,11 @@ async function read(campaignId: string): Promise<void> {
     if (!(await autosave.flush())) return;
     current = null;
   }
-  if (shownCampaign !== campaignId) entries = null;
+  if (shownCampaign !== campaignId) {
+    entries = null;
+    // A search belongs to the journal it was made in.
+    if (shownCampaign) journalView.query = '';
+  }
   shownCampaign = campaignId;
   if (!campaignId) return;
   entries = await readEntries(campaignId);
@@ -146,17 +155,20 @@ export function openEntry(id: string): Promise<void> {
 }
 
 /** A new entry of that campaign, opened and ready to be written. */
-export function newEntry(campaignId: string): Promise<void> {
+export function newEntry(campaignId: string, start?: EntryStart): Promise<void> {
   return serial(async () => {
     if (!(await autosave.flush())) return;
     const id = crypto.randomUUID();
-    await createEntry({ campaignId, id });
+    await createEntry({ campaignId, id, ...start });
+    // The new entry must be in the list.
+    journalView.query = '';
     current = null;
     shownCampaign = wantedCampaign = campaignId;
     entries = await readEntries(campaignId);
     await load(campaignId, id);
     failed = false;
     if (journalView.mode === 'preview') journalView.mode = 'write';
+    journalView.cursor = start && startOfWriting(start.body);
     journalView.focus = true;
   });
 }

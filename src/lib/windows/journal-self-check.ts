@@ -3,12 +3,13 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { invoke } from '@tauri-apps/api/core';
 import { editElementDraft, newElementDraft } from '$lib/campaigns/draft';
+import { duplicateCampaign } from '$lib/campaigns/archive-service.svelte';
 import { saveElement } from '$lib/campaigns/element-service.svelte';
 import { getCampaigns } from '$lib/campaigns/service.svelte';
 import { showInCampaigns } from '$lib/campaigns/ui/navigate';
 import { getHistory } from '$lib/dice/history/service.svelte';
 import { roll } from '$lib/dice/ui/roller.svelte';
-import { readEntries, readEntry } from '$lib/journal/service.svelte';
+import { findEntries, readEntries, readEntry } from '$lib/journal/service.svelte';
 import {
   getOpenEntry,
   journalView,
@@ -18,6 +19,7 @@ import {
 } from '$lib/journal/session.svelte';
 import { undo } from '$lib/history/undo.svelte';
 import { choose } from '$lib/settings/preferences.svelte';
+import { getEntries as getTrash, purgeFromTrash } from '$lib/trash/service.svelte';
 import { getModule } from '$lib/shell/modules';
 import { callMain } from './client';
 import { attachModule, detachModule } from './detached.svelte';
@@ -145,6 +147,50 @@ async function checkResults(body: () => Promise<string | undefined>) {
   await untilRead(body, (text) => text === TYPED, 'the inserted roll was not undone');
 }
 
+/**
+ * The full-text index through the real SQLite, in the campaign and in a copy of it, then an
+ * entry started from a template. The journal is left as it was.
+ */
+async function checkSearch(campaignId: string, id: string) {
+  const search = (query: string) => enter('main .search input', query, 'input');
+  search('nigh');
+  await until(
+    () => document.querySelector('main .item mark')?.textContent === 'Night',
+    'the search found nothing'
+  );
+  search('absent');
+  await until(
+    () => document.querySelector('main .entries .item') === null,
+    'the search kept what does not match'
+  );
+  // Copied and compacted without its index, then given one of its own.
+  const copyId = crypto.randomUUID();
+  await duplicateCampaign({ id: campaignId, copyId, name: 'search copy', mode: 'full' });
+  if ((await findEntries(copyId, 'night')).size !== 1) {
+    throw new Error('window self-check: the copy of the campaign cannot be searched');
+  }
+  // Undone, then gone from the trash, which the checks that follow count.
+  await undo();
+  const trashed = () => getTrash()?.find((item) => item.label === 'search copy');
+  await until(() => trashed() !== undefined, 'the copy was not undone');
+  await purgeFromTrash(trashed()!.id);
+
+  click('main .templates > button');
+  await until(() => document.querySelector('main .templates li') !== null, 'no template offered');
+  click('main .templates li:last-child button');
+  await until(() => getOpenEntry()?.id !== id, 'the template made no entry');
+  const view = await editor();
+  await until(
+    () => view.state.doc.toString().startsWith('## ') && view.state.selection.main.head > 0,
+    'the template did not fill the entry'
+  );
+  if (view.state.doc.lineAt(view.state.selection.main.head).number !== 2 || journalView.query) {
+    throw new Error('window self-check: the new entry is not ready to be written');
+  }
+  await removeEntry();
+  await until(() => getOpenEntry()?.id === id, 'the entry made was not deleted');
+}
+
 /** In the main window, which leaves the journal for another screen when done. */
 export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await goto(resolve(getModule('play').path));
@@ -203,6 +249,8 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await untilRead(filing, (text) => text === filed, 'it came back without its place or tag');
   await checkLinks(campaignId, body);
   await checkResults(body);
+  await goto(resolve(getModule('play').path));
+  await checkSearch(campaignId, id);
 
   // Typed in the other window and closed at once: only closing can have saved it.
   await goto(resolve('/'));
@@ -227,9 +275,16 @@ export async function typeAndReport(): Promise<void> {
   await until(() => getOpenEntry()?.body === TYPED, 'the journal window has no entry');
   const { campaignId, id } = getOpenEntry()!;
   // Made and deleted from here: the main window does both, this one reads the result.
-  await newEntry(campaignId);
+  await newEntry(campaignId, { title: 'Summary', body: '## What happened\n\n' });
   if ((await readEntries(campaignId)).length !== 2) {
     throw new Error('window self-check: the journal window could not add an entry');
+  }
+  if (getOpenEntry()?.body !== '## What happened\n\n') {
+    throw new Error('window self-check: the template did not reach the main window');
+  }
+  // The journal window reads the index itself.
+  if (!(await findEntries(campaignId, 'night')).has(id)) {
+    throw new Error('window self-check: the journal window cannot search');
   }
   // The scene is read by the main window, which makes the entry.
   if (!getOpenEntry()?.storyId) {
