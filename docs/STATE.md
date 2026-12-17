@@ -233,6 +233,14 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
   `tauri build --debug` + `--smoke-test` : OK. Les tables n'ont tourné **que sous Node** : l'application ne les appelle
   pas encore.
 
+## Vérifié (CI, 2026-12-16)
+- `main` à `c41c128` (étape 5 complète) : verte sous Linux et Windows (run 49938007721). Sous les deux, le smoke test
+  crée une campagne depuis la fenêtre détachée (histoire, éléments, horloge, image), affiche l'image par `media://`,
+  passe par le tableau de bord, détache les campagnes, la copie comme modèle, l'exporte en zip et la réimporte, puis
+  efface tout. **Les écrans de l'étape 5 n'ont pas été essayés sous Windows**, ni les vraies boîtes de fichier ; les tests
+  Rust ne tournent que sous Linux.
+- Le smoke test a pris 18 s sous Windows pour un délai de 30 s.
+
 ## Vérifié (CI, 2026-12-12)
 - `main` à `ee22d5b` (étape 4 complète) : verte sous Linux et Windows (run 49029547019). Sous les deux, le smoke test
   consulte l'oracle depuis la fenêtre détachée, ajoute un fil, enregistre un pack et génère avec, puis supprime et
@@ -297,7 +305,7 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 
 ## Pas testé / limites
 - 5.7 : **les vraies boîtes « Enregistrer » et « Ouvrir » n'ont jamais été ouvertes** pour un zip ; rien essayé à la main,
-  ni sous Windows (déplacement de dossier, remplacement d'un zip existant), ni au lecteur d'écran. Aucune archive
+  ni au lecteur d'écran ; sous Windows, seul le smoke test de la CI (le remplacement d'un zip existant n'y est pas exercé). Aucune archive
   volumineuse : durée et mémoire non mesurées ; pas de barre de progression.
 - 5.7 : l'export n'applique pas les limites de l'import : une campagne hors normes (plus de 4 Go de médias, base de plus de
   512 Mo) s'exporterait sans pouvoir être réimportée.
@@ -307,7 +315,7 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 - 5.6 : les listes ne sont pas plafonnées (beaucoup de fils allongent la page) ; disposition fixe ; pas de journal ni de
   derniers résultats.
 - 5.5 : **la vraie boîte « Ouvrir » n'a jamais été ouverte** pour des images ; rien essayé à la main (dont le déplacement
-  d'une carte à la souris et Échap dans la visionneuse), ni sous Windows (adresse `http://media.localhost` non essayée),
+  d'une carte à la souris et Échap dans la visionneuse), ni sous Windows (hors le smoke test de la CI),
   ni au lecteur d'écran, ni affichage des médias dans une fenêtre détachée.
 - 5.5 : vignettes faites de l'image d'origine : mémoire et fluidité non mesurées avec de nombreuses grandes cartes ; un
   fichier entier est relu à chaque affichage. Pas de SVG, de glisser-déposer ni de collage ; un même fichier importé deux
@@ -398,6 +406,8 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Smoke test : il s'allonge à chaque phase (18 s sur 30 sous Windows) ; relever le délai ou le découper avant qu'il
+  échoue au hasard.
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
