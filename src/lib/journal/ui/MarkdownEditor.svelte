@@ -4,7 +4,7 @@
   import { getLocale, t } from '$lib/i18n';
   import type { Format } from '../format';
   import { insertBlock } from '../insert';
-  import { applyFormat, createState, kept, linking, type OfferLinks } from './editor';
+  import { addedAtEnd, applyFormat, createState, kept, linking, type OfferLinks } from './editor';
   import { editEntry, flushJournal, journalView } from '../session.svelte';
 
   let { id, body, offer }: { id: string; body: string; offer: OfferLinks } = $props();
@@ -65,7 +65,7 @@
     const doc = view.state.doc.toString();
     if (shown === id && doc === body) return;
     if (shown === id && body.startsWith(doc)) {
-      view.dispatch({ changes: { from: doc.length, insert: body.slice(doc.length) } });
+      view.dispatch(addedAtEnd(doc.length, body.slice(doc.length)));
     } else {
       shown = id;
       view.setState(fresh());
