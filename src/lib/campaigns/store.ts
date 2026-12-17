@@ -225,13 +225,14 @@ export function createCampaignStore(sources: CampaignSources) {
     /** Changes what the form holds; nothing when the element is gone. */
     async updateElement(campaignId: string, element: CampaignElement) {
       const { id, name, description, player, value, size } = element;
+      const former = JSON.stringify(element.formerNames);
       await (
         await open(campaignId)
       ).batch([
         {
-          sql: `UPDATE elements SET name = ?, description = ?, player = ?, value = ?, size = ?
-            WHERE id = ?`,
-          params: [name, description, Number(player), value, size, id]
+          sql: `UPDATE elements SET name = ?, former_names = ?, description = ?, player = ?,
+              value = ?, size = ? WHERE id = ?`,
+          params: [name, former, description, Number(player), value, size, id]
         }
       ]);
     },

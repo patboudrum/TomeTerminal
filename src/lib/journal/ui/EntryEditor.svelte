@@ -1,7 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { suggestLinks } from '$lib/campaigns/links';
   import { getCampaigns } from '$lib/campaigns/service.svelte';
-  import { t } from '$lib/i18n';
+  import { showInCampaigns } from '$lib/campaigns/ui/navigate';
+  import { getLocale, t } from '$lib/i18n';
   import ChoiceGroup from '$lib/settings/ui/ChoiceGroup.svelte';
   import { LINE_FORMATS, type Format } from '../format';
   import { placeName, storyPlaces } from '../place';
@@ -22,16 +24,16 @@
 
   let { entry, onremoved }: { entry: OpenEntry; onremoved: () => void } = $props();
 
-  const FORMATS: readonly Format[] = ['bold', 'italic', 'code', ...LINE_FORMATS];
+  const FORMATS: readonly Format[] = ['bold', 'italic', 'code', 'link', ...LINE_FORMATS];
   const MODES: readonly ViewMode[] = ['write', 'split', 'preview'];
 
   let editor: MarkdownEditor | undefined = $state();
   let confirming = $state(false);
   let keep: HTMLButtonElement | undefined = $state();
 
-  const scenarios = $derived(
-    getCampaigns()?.find((item) => item.id === entry.campaignId)?.scenarios ?? []
-  );
+  const campaign = $derived(getCampaigns()?.find((item) => item.id === entry.campaignId));
+  const scenarios = $derived(campaign?.scenarios ?? []);
+  const elements = $derived(campaign?.elements ?? []);
   const places = $derived(storyPlaces(scenarios));
   // Kept as it is, so that restoring what was deleted brings the link back.
   const gone = $derived(
@@ -42,6 +44,19 @@
   const modes = $derived(
     MODES.map((value) => ({ value, label: t(`journal.mode.${value}` as const) }))
   );
+
+  const offer = (typed: string) =>
+    suggestLinks(elements, typed, getLocale()).map(({ name, kind }) => ({
+      name,
+      kind: t(`trash.kind.${kind}` as const)
+    }));
+
+  function follow(elementId: string) {
+    const element = elements.find((item) => item.id === elementId);
+    if (!element) return;
+    const { campaignId } = entry;
+    void showInCampaigns({ view: 'elements', campaignId, kind: element.kind, elementId });
+  }
 
   async function askAbandon() {
     confirming = true;
@@ -152,11 +167,11 @@
   <div class="panes">
     {#if journalView.mode !== 'preview'}
       <div class="pane">
-        <MarkdownEditor bind:this={editor} id={entry.id} body={entry.body} />
+        <MarkdownEditor bind:this={editor} id={entry.id} body={entry.body} {offer} />
       </div>
     {/if}
     {#if journalView.mode !== 'write'}
-      <div class="pane"><Preview body={entry.body} /></div>
+      <div class="pane"><Preview body={entry.body} {elements} onfollow={follow} /></div>
     {/if}
   </div>
 

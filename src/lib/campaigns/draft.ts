@@ -1,4 +1,5 @@
 /** What the player types, and what it becomes. */
+import { formerNamesAfter } from './links';
 import { isProgressKind, isValidProgress, PROGRESS_SIZES } from './progress';
 import {
   CAMPAIGN_LIMITS,
@@ -171,10 +172,12 @@ function progress(kind: ElementKind, value: number | null, size: number | null) 
 /** Same for an element; only a character can be the player's. */
 export function toElement(draft: ElementDraft, existing?: CampaignElement): CampaignElement {
   const kind = existing?.kind ?? draft.kind;
+  const name = text(draft.name, ELEMENT_LIMITS.name, true);
   return {
     id: draft.id,
     kind,
-    name: text(draft.name, ELEMENT_LIMITS.name, true),
+    name,
+    formerNames: formerNamesAfter(existing, name),
     description: text(draft.description, ELEMENT_LIMITS.description),
     active: existing?.active ?? true,
     player: kind === 'character' && draft.player,

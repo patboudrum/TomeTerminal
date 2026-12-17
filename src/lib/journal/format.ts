@@ -24,7 +24,8 @@ export type InlineFormat = keyof typeof INLINE_MARKS;
 export const LINE_FORMATS = ['heading', 'bullet', 'numbered', 'quote'] as const;
 export type LineFormat = (typeof LINE_FORMATS)[number];
 
-export type Format = InlineFormat | LineFormat;
+/** `link` puts the selection between `[[` and `]]`. */
+export type Format = InlineFormat | 'link' | LineFormat;
 
 const isInline = (format: Format): format is InlineFormat => format in INLINE_MARKS;
 
@@ -73,6 +74,31 @@ function toggleInline(text: string, { from, to }: Selection, mark: string): Edit
       { from: end, to: end, insert: mark }
     ],
     selection: { from: start + size, to: end + size }
+  };
+}
+
+function toggleLink(text: string, { from, to }: Selection): Edit {
+  const marked = text.slice(from - 2, from) === '[[' && text.slice(to, to + 2) === ']]';
+  if (marked) {
+    return {
+      changes: [
+        { from: from - 2, to: from, insert: '' },
+        { from: to, to: to + 2, insert: '' }
+      ],
+      selection: { from: from - 2, to: to - 2 }
+    };
+  }
+  const selected = text.slice(from, to);
+  // A name holds on one line.
+  if (selected.includes('\n')) return { changes: [], selection: { from, to } };
+  const start = from + (selected.length - selected.trimStart().length);
+  const end = Math.max(start, to - (selected.length - selected.trimEnd().length));
+  return {
+    changes: [
+      { from: start, to: start, insert: '[[' },
+      { from: end, to: end, insert: ']]' }
+    ],
+    selection: { from: start + 2, to: end + 2 }
   };
 }
 
@@ -131,6 +157,7 @@ function toggleLines(text: string, { from, to }: Selection, format: LineFormat):
 }
 
 export function formatText(text: string, selection: Selection, format: Format): Edit {
+  if (format === 'link') return toggleLink(text, selection);
   return isInline(format)
     ? toggleInline(text, selection, INLINE_MARKS[format])
     : toggleLines(text, selection, format);

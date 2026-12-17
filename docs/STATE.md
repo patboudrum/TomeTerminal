@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.2 validée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.3 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -30,14 +30,27 @@ _Dernière mise à jour : 2026-12-17 (phase 6.2 validée)_
   `main` et poussée.
 - **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- Ensuite : **6.3** (liens internes `[[ ]]`).
+- **Phase 6.3 (liens internes) à valider** (2026-12-17), sur la branche `feat/6-3-wiki-links`, non fusionnée.
+- Ensuite : **6.4** (insertion de jets, résultats d'oracle et de tables).
 
 ## Fait (étape 6)
+- 6.3 : liens `[[ ]]` (ADR-040), `src/lib/campaigns/links.ts`, `src/lib/journal/{wiki.ts,ui/editor.ts}`, migration 9 des
+  campagnes (anciens noms). Nouvelle dépendance directe : `@codemirror/autocomplete`.
 - 6.2 : place dans l'histoire, chronologie et étiquettes (ADR-039), `src/lib/journal/place.ts`, `src/lib/tags.ts`
   (repris des tables), migration 8 des campagnes, réglages `journalTags` et `journalTimeline`.
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.3, 2026-12-17)
+- **Vraie application** : le smoke test tape `[[`, prend la proposition, voit le bouton dans l'aperçu, renomme l'élément
+  (le lien tient), annule, suit le lien jusqu'à l'élément ; il suit aussi un lien depuis le journal détaché.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, saisie et clics **simulés en JavaScript** : base remise au
+  schéma 8 puis migrée, propositions sans les accents, bouton « Lien [[ ]] », nom inconnu, élément créé puis proposé,
+  renommage, suppression et annulation ; 2 skins, FR/EN, 420×560 en mode table à 150 %.
+- Défaut trouvé par le smoke test et corrigé : au retour sur une entrée, l'éditeur proposait encore la liste d'éléments
+  d'avant (un élément créé entre-temps manquait).
+- `pnpm verify` vert (909 tests TS, 37 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 6.2, 2026-12-17)
 - **Vraie application** : le smoke test vérifie qu'une nouvelle entrée prend la scène en cours (aussi depuis la fenêtre
@@ -339,6 +352,11 @@ _Dernière mise à jour : 2026-12-17 (phase 6.2 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.3 : **aucune frappe au clavier physique** (dont `[` avec AltGr), rien à la main, ni sous Windows, ni au lecteur
+  d'écran. Migration d'une vraie base non jouée dans la vraie application.
+- 6.3 : deux éléments du même nom ne se distinguent pas dans un lien ; un nom avec `[`, `]` ou `|` ne peut pas être lié ;
+  un nom inconnu ne propose pas de créer l'élément ; on ne voit pas depuis un élément les entrées qui le citent ; en mode
+  « Écrire », un lien ne se clique pas.
 - 6.2 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. La migration n'a pas été jouée dans
   la vraie application sur une base écrite par la 6.1 (test unitaire et pilote seulement).
 - 6.2 : pas de filtre par scénario ou scène ; l'écran des campagnes ne montre pas les entrées d'une scène ; la date
@@ -454,6 +472,7 @@ _Dernière mise à jour : 2026-12-17 (phase 6.2 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Liens : créer l'élément depuis un nom inconnu ; « cité dans » sur un élément (à placer dans la roadmap si voulu).
 - Journal : voir les entrées d'une scène depuis les campagnes, filtrer par place (à placer dans la roadmap si voulu).
 - Smoke test : il s'allonge à chaque phase ; délai porté à 60 s en 6.1 (18 s sous Windows à la 5.7). À découper s'il
   continue de grandir.

@@ -30,4 +30,38 @@ describe('preview', () => {
     expect(html).not.toContain('example.org');
     expect(html).toContain('<span class="image">a map</span>');
   });
+
+  const links = {
+    find: (name: string) =>
+      name === 'Maren' || name === '<b>' ? { id: 'm"1', title: 'Character: "Maren"' } : undefined,
+    missing: 'not found'
+  };
+
+  it('makes a button of a name that leads to an element', () => {
+    const html = renderMarkdown('see [[ Maren ]] and [[Maren|the stranger]]', links);
+    expect(html).toContain(
+      '<button type="button" class="wiki" data-element="m&quot;1" title="Character: &quot;Maren&quot;">Maren</button>'
+    );
+    expect(html).toContain('>the stranger</button>');
+  });
+
+  it('says when a name leads nowhere', () => {
+    const html = renderMarkdown('[[Nobody]]', links);
+    expect(html).not.toContain('<button');
+    expect(html).toContain('<span class="wiki missing" title="not found">Nobody<span');
+    expect(renderMarkdown('[[Maren]]')).toContain('class="wiki missing"');
+  });
+
+  it('lets nothing through a link', () => {
+    const html = renderMarkdown('[[<b>|<img src=x onerror=alert(1)>]] [[<script>]]', links);
+    expect(html).not.toMatch(/<img|<b>|<script/);
+    expect(html).toContain('&lt;img src=x');
+  });
+
+  it('leaves code and half written links as they are', () => {
+    const html = renderMarkdown('`[[Maren]]`\n\n    [[Maren]]\n\n[[ ]] [[Maren', links);
+    expect(html).not.toContain('<button');
+    expect(html).toContain('<code>[[Maren]]</code>');
+    expect(html).toContain('[[ ]] [[Maren');
+  });
 });

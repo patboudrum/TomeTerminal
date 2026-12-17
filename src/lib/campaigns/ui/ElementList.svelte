@@ -38,6 +38,13 @@
 
   const control = (name: string) => section?.querySelector<HTMLElement>(`[data-control="${name}"]`);
 
+  // Asked for from elsewhere, such as a link of the journal.
+  function reveal(node: HTMLElement) {
+    node.scrollIntoView({ block: 'center' });
+    node.focus({ preventScroll: true });
+    screen.reveal = null;
+  }
+
   // Keyboard users go back where the form was opened from.
   async function close(from: string) {
     screen.element = null;
@@ -75,7 +82,11 @@
     <ul>
       {#each shown as element (element.id)}
         {@const toggled = kind === 'thread' || kind === 'character' ? kind : undefined}
-        <li class:closed={!element.active}>
+        <li
+          class:closed={!element.active}
+          tabindex="-1"
+          {@attach screen.reveal === element.id && reveal}
+        >
           {#if draft?.id === element.id}
             <ElementForm onclose={() => close(`edit-${element.id}`)} />
           {:else}
@@ -153,6 +164,10 @@
   li {
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  li:focus-visible {
+    outline: 2px solid var(--accent);
   }
 
   .about {

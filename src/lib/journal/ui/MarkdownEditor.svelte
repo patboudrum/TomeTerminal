@@ -3,10 +3,10 @@
   import { onMount } from 'svelte';
   import { getLocale, t } from '$lib/i18n';
   import type { Format } from '../format';
-  import { applyFormat, createState, kept } from './editor';
+  import { applyFormat, createState, kept, linking, type OfferLinks } from './editor';
   import { editEntry, flushJournal, journalView } from '../session.svelte';
 
-  let { id, body }: { id: string; body: string } = $props();
+  let { id, body, offer }: { id: string; body: string; offer: OfferLinks } = $props();
 
   let parent: HTMLElement;
   let view: EditorView | undefined = $state.raw();
@@ -28,6 +28,7 @@
 
   // Once: what is typed must not rebuild the editor.
   onMount(() => {
+    linking.offer = (typed) => offer(typed);
     const state = kept.id === id && kept.state?.doc.toString() === body ? kept.state : undefined;
     const editor = new EditorView({ parent, state: state ?? fresh() });
     editor.contentDOM.addEventListener('blur', () => void flushJournal());

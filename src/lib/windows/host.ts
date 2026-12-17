@@ -1,4 +1,5 @@
 /** The side of the main window: does what detached windows ask, and publishes the shared state. */
+import { showInCampaigns } from '$lib/campaigns/ui/navigate';
 import { emit } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import {
@@ -237,6 +238,11 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'media.delete': ({ campaignId, id }) => deleteMedia(campaignId, id),
     'campaigns.tension': ({ campaignId, level }) => setCampaignTension(campaignId, level),
     'scene.adopt': adoptSceneItems,
+    'campaigns.show': async (target) => {
+      await showInCampaigns(target);
+      // In a detached window, going there brought it to the front.
+      if (!getDetached().includes('campaigns')) await focusWindow();
+    },
     'journal.create': createEntry,
     'journal.save': saveEntry,
     'journal.delete': deleteEntry,

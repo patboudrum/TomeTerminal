@@ -667,6 +667,9 @@
   "journal.place.gone": "Élément supprimé",
   "journal.tags": "Étiquettes",
   "journal.tags.help": "Séparées par des virgules.",
+  "journal.format.link": "Lien [[ ]]",
+  "journal.link.title": "{kind} : {name}",
+  "journal.link.missing": "Aucun élément de ce nom",
   "history.journalAdd": "ajout de « {name} » au journal",
   "trash.kind.journal": "Entrée de journal",
   "command.journalNew": "Nouvelle entrée de journal"

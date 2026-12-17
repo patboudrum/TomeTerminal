@@ -1,15 +1,42 @@
 <script lang="ts">
+  import { findLinked } from '$lib/campaigns/links';
+  import type { CampaignElement } from '$lib/campaigns/types';
   import { t } from '$lib/i18n';
   import { renderMarkdown } from '../render';
 
-  let { body }: { body: string } = $props();
+  let {
+    body,
+    elements,
+    onfollow
+  }: {
+    body: string;
+    elements: readonly CampaignElement[];
+    onfollow: (elementId: string) => void;
+  } = $props();
 
-  const html = $derived(renderMarkdown(body));
+  function find(name: string) {
+    const element = findLinked(elements, name);
+    if (!element) return undefined;
+    const kind = t(`trash.kind.${element.kind}` as const);
+    return { id: element.id, title: t('journal.link.title', { kind, name: element.name }) };
+  }
+
+  const html = $derived(renderMarkdown(body, { find, missing: t('journal.link.missing') }));
+
+  // The buttons come with the HTML: one listener hears them all.
+  function follows(node: HTMLElement) {
+    const click = (event: Event) => {
+      const link = (event.target as Element).closest<HTMLElement>('button[data-element]');
+      if (link) onfollow(link.dataset.element!);
+    };
+    node.addEventListener('click', click);
+    return () => node.removeEventListener('click', click);
+  }
 </script>
 
 <!-- A region that scrolls must be reachable with the keyboard. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="preview" role="region" aria-label={t('journal.preview')} tabindex="0">
+<div class="preview" role="region" aria-label={t('journal.preview')} tabindex="0" {@attach follows}>
   {#if body.trim()}
     <!-- Raw HTML of the source is escaped, see `render.ts`. -->
     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -76,6 +103,23 @@
   .preview :global(.link) {
     color: var(--accent);
     text-decoration: underline;
+  }
+
+  .preview :global(.wiki) {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .preview :global(.wiki.missing) {
+    color: var(--muted);
+    text-decoration: underline dotted;
+    cursor: help;
   }
 
   .preview :global(.image) {

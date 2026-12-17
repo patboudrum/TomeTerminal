@@ -20,6 +20,7 @@ const element = (
   id: name,
   kind,
   name,
+  formerNames: [],
   description: '',
   active: true,
   player: false,

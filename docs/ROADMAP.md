@@ -96,7 +96,7 @@
 
 - [x] 6.1 Éditeur Markdown (CodeMirror 6), aperçu, sauvegarde automatique — **validée le 2026-12-17**
 - [x] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags — **validée le 2026-12-17**
-- [ ] 6.3 Liens internes `[[ ]]`
+- [~] 6.3 Liens internes `[[ ]]` — à valider
 - [ ] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace)
 - [ ] 6.5 Recherche plein texte (FTS5) et modèles d'entrée
 - [ ] 6.6 Export Markdown / HTML / PDF

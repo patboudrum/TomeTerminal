@@ -59,3 +59,32 @@ describe('line formats', () => {
     expect(apply(text, format)).toBe(expected);
   });
 });
+
+describe('link', () => {
+  const link = (text: string, from: number, to: number) => formatText(text, { from, to }, 'link');
+
+  it('puts the selection between brackets, spaces outside', () => {
+    expect(link('see Maren ', 3, 10)).toEqual({
+      changes: [
+        { from: 4, to: 4, insert: '[[' },
+        { from: 9, to: 9, insert: ']]' }
+      ],
+      selection: { from: 6, to: 11 }
+    });
+    expect(link('', 0, 0).selection).toEqual({ from: 2, to: 2 });
+  });
+
+  it('removes the brackets around the selection', () => {
+    expect(link('[[Maren]]', 2, 7)).toEqual({
+      changes: [
+        { from: 0, to: 2, insert: '' },
+        { from: 7, to: 9, insert: '' }
+      ],
+      selection: { from: 0, to: 5 }
+    });
+  });
+
+  it('does nothing over several lines', () => {
+    expect(link('a\nb', 0, 3).changes).toEqual([]);
+  });
+});

@@ -477,3 +477,17 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   cours d'écriture reste listée même si ses étiquettes ne passent plus le filtre.
 - **Base** : migration 8 des campagnes (deux colonnes). Les entrées supprimées avant elle se restaurent toujours.
 
+## ADR-040 — Liens internes `[[ ]]` du journal vers les éléments (complète ADR-033 et ADR-038)
+- **Syntaxe** : `[[Nom]]` ou `[[Nom|texte affiché]]`, sur une ligne. Le lien se fait **par le nom** (casse, accents et
+  espaces mis à part) : le texte reste lisible et exportable. **Écarté** : un identifiant dans le texte.
+- **Homonymes** : un nom porté aujourd'hui passe avant un ancien nom ; puis ce qui est en jeu, puis l'ordre des sortes
+  (personnage, lieu, faction…).
+- **Renommage** : l'élément garde ses 20 derniers noms (`former_names`, migration 9 des campagnes) et les anciens liens
+  mènent toujours à lui. **Écarté** : réécrire les entrées au renommage (modifie ce que le joueur a écrit, et entre en
+  concurrence avec l'entrée ouverte, parfois dans une autre fenêtre).
+- **Aperçu** : règle `markdown-it` propre (`journal/wiki.ts`), ignorée dans le code ; un lien trouvé est un bouton, un
+  nom inconnu est signalé. Aucune adresse, tout est échappé.
+- **Éditeur** : propositions après `[[` (`@codemirror/autocomplete`, MIT, déjà tiré par `lang-markdown`), liens colorés,
+  bouton « Lien [[ ]] ». On suit un lien depuis l'aperçu seulement.
+- **Navigation** : une fenêtre détachée demande à la principale d'afficher l'élément (`campaigns.show`).
+

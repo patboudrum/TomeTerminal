@@ -9,11 +9,15 @@ const isKind = (value: unknown): value is ElementKind =>
 
 export function insertElement(element: CampaignElement, verb = 'INSERT'): Statement {
   const { id, kind, name, description, active, player, value, size, createdAt } = element;
+  const former = JSON.stringify(element.formerNames);
   return {
     sql: `${verb} INTO elements
-      (id, kind, name, description, active, player, value, size, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    params: [id, kind, name, description, Number(active), Number(player), value, size, createdAt]
+      (id, kind, name, former_names, description, active, player, value, size, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    params: [
+      ...[id, kind, name, former, description],
+      ...[Number(active), Number(player), value, size, createdAt]
+    ]
   };
 }
 
@@ -22,6 +26,19 @@ export const removeElement = (id: string): Statement => ({
   params: [id]
 });
 
+const isNameList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((name) => typeof name === 'string');
+
+/** A database may come from elsewhere: names that cannot be read do not hide an element. */
+function readNames(stored: unknown): string[] {
+  try {
+    const names: unknown = JSON.parse(String(stored));
+    return isNameList(names) ? names : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A row of a kind unknown here (written by another version) is left out, not lost. */
 export const toElement = (row: Row): CampaignElement | undefined =>
   isKind(row.kind)
@@ -29,6 +46,7 @@ export const toElement = (row: Row): CampaignElement | undefined =>
         id: String(row.id),
         kind: row.kind,
         name: String(row.name),
+        formerNames: readNames(row.former_names),
         description: String(row.description),
         active: row.active === 1,
         player: row.player === 1,
@@ -54,12 +72,12 @@ function fromPayload(payload: unknown): CampaignElement {
   ) {
     throw new Error('Invalid element payload');
   }
-  // Entries made before clocks and gauges have neither number.
-  const { value = 0, size = 0 } = element;
-  if (typeof value !== 'number' || typeof size !== 'number') {
+  // Entries made before clocks and gauges have neither number; older ones no former names.
+  const { value = 0, size = 0, formerNames = [] } = element;
+  if (typeof value !== 'number' || typeof size !== 'number' || !isNameList(formerNames)) {
     throw new Error('Invalid element payload');
   }
-  return { ...(element as CampaignElement), value, size };
+  return { ...(element as CampaignElement), value, size, formerNames };
 }
 
 /** In the database of the campaign; the kind of the entry is that of the element. */
@@ -93,6 +111,7 @@ export function sceneItemsOf(elements: readonly CampaignElement[]): SceneItem[] 
 /** A thread or character kept outside campaigns, as it joins one. */
 export const elementFromSceneItem = (item: SceneItem): CampaignElement => ({
   ...item,
+  formerNames: [],
   description: '',
   player: false,
   value: 0,

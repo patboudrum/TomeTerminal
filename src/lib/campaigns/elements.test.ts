@@ -7,7 +7,13 @@ import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { KINDS } from '$lib/trash/kinds';
 import { createTrash } from '$lib/trash/trash';
 import { editElementDraft, newElementDraft, toElement, type ElementDraft } from './draft';
-import { elementFromSceneItem, elementTrashKind, sceneItemsOf, sortElements } from './elements';
+import {
+  elementFromSceneItem,
+  elementTrashKind,
+  sceneItemsOf,
+  sortElements,
+  toElement as toElementRow
+} from './elements';
 import { createCampaignStore } from './store';
 import { ELEMENT_KINDS, ELEMENT_LIMITS, type CampaignElement, type ElementKind } from './types';
 
@@ -82,7 +88,8 @@ describe('element drafts', () => {
     expect(edit).toMatchObject({ id: before.id, isNew: false, kind: 'thread' });
     expect(toElement({ ...edit, kind: 'note', name: 'b' }, before)).toEqual({
       ...before,
-      name: 'b'
+      name: 'b',
+      formerNames: ['a']
     });
   });
 
@@ -129,7 +136,10 @@ describe('element store', () => {
       await store.insertElement('c', element(kind, kind, rank));
     }
     await db.batch([
-      { sql: "INSERT INTO elements VALUES ('x', 'spell', 'n', '', 1, 0, '2030', 0, 0)" }
+      {
+        sql: `INSERT INTO elements (id, kind, name, description, active, player, created_at)
+          VALUES ('x', 'spell', 'n', '', 1, 0, '2030')`
+      }
     ]);
     expect((await loaded()).elements.map((e) => e.kind)).toEqual([...ELEMENT_KINDS]);
     expect(await store.findElement('c', 'x')).toBeUndefined();
@@ -222,5 +232,28 @@ describe('joining a campaign', () => {
     await store.removeElements('c', ids);
     expect(await free.list()).toEqual(moved);
     expect((await loaded()).elements).toEqual([]);
+  });
+});
+
+describe('former names', () => {
+  it('are written with the element and come back from the trash', async () => {
+    const { store } = await setup();
+    const renamed = element('character', 'Maren', 1, { formerNames: ['Inconnu'] });
+    await store.insertElement('c', renamed);
+    expect((await store.findElement('c', renamed.id))?.formerNames).toEqual(['Inconnu']);
+    await store.updateElement('c', { ...renamed, formerNames: ['Inconnu', 'Marne'] });
+    expect((await store.findElement('c', renamed.id))?.formerNames).toEqual(['Inconnu', 'Marne']);
+  });
+
+  it('are none for what was deleted before they were kept', () => {
+    const { formerNames, ...old } = element('location', 'Quai', 1);
+    expect(formerNames).toEqual([]);
+    const [statement] = elementTrashKind.restore(old);
+    expect(statement!.params).toContain('[]');
+  });
+
+  it('do not hide an element when they cannot be read', () => {
+    const row = { id: 'i', kind: 'note', name: 'n', former_names: 'oops' };
+    expect(toElementRow(row)?.formerNames).toEqual([]);
   });
 });

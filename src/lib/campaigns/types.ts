@@ -22,6 +22,8 @@ export interface CampaignElement {
   readonly id: string;
   readonly kind: ElementKind;
   readonly name: string;
+  /** What it was called before, oldest first: links written then still lead to it. */
+  readonly formerNames: readonly string[];
   readonly description: string;
   /** False for a resolved thread or a character who left. */
   readonly active: boolean;

@@ -104,5 +104,10 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE journal ADD COLUMN story_id TEXT NOT NULL DEFAULT ''",
       "ALTER TABLE journal ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'"
     ]
+  },
+  {
+    version: 9,
+    // What an element was called before, so that links written then still lead to it (ADR-040).
+    statements: ["ALTER TABLE elements ADD COLUMN former_names TEXT NOT NULL DEFAULT '[]'"]
   }
 ];

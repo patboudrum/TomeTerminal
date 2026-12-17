@@ -2,6 +2,7 @@
  * What windows say to each other. The main window holds the shared state and does all the
  * writing: detached windows ask it to act, and mirror what it publishes.
  */
+import type { CampaignTarget } from '$lib/campaigns/ui/target';
 import type { Duplication } from '$lib/campaigns/archive-service.svelte';
 import type { CampaignDraft, ElementDraft, MediaDraft, StoryDraft } from '$lib/campaigns/draft';
 import type { MediaAddition } from '$lib/campaigns/media-service.svelte';
@@ -84,6 +85,7 @@ export interface Operations {
   'media.delete': { readonly campaignId: string; readonly id: string };
   'campaigns.tension': { readonly campaignId: string; readonly level: number };
   'scene.adopt': undefined;
+  'campaigns.show': CampaignTarget;
   'journal.create': EntryRef;
   'journal.save': EntryUpdate;
   'journal.delete': EntryRef;

@@ -667,6 +667,9 @@
   "journal.place.gone": "Deleted item",
   "journal.tags": "Tags",
   "journal.tags.help": "Separated by commas.",
+  "journal.format.link": "Link [[ ]]",
+  "journal.link.title": "{kind}: {name}",
+  "journal.link.missing": "No element of this name",
   "history.journalAdd": "adding “{name}” to the journal",
   "trash.kind.journal": "Journal entry",
   "command.journalNew": "New journal entry"

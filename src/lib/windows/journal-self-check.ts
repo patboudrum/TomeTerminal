@@ -2,7 +2,10 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { invoke } from '@tauri-apps/api/core';
+import { editElementDraft, newElementDraft } from '$lib/campaigns/draft';
+import { saveElement } from '$lib/campaigns/element-service.svelte';
 import { getCampaigns } from '$lib/campaigns/service.svelte';
+import { showInCampaigns } from '$lib/campaigns/ui/navigate';
 import { readEntries, readEntry } from '$lib/journal/service.svelte';
 import {
   getOpenEntry,
@@ -20,6 +23,7 @@ import { smokeCallReceived } from './host';
 import { until } from './until';
 
 const TYPED = '## Night\n\n**one**';
+const LINKED = 'Guild of ash';
 const LAST_WORDS = '\ntyped just before closing';
 
 /** As the player would: the value, then the event the screen listens to. */
@@ -35,6 +39,68 @@ async function editor() {
   await until(() => element() !== null, 'the journal has no editor');
   const { EditorView } = await import('@codemirror/view');
   return EditorView.findFromDOM(element()!)!;
+}
+
+const placeOf = (campaignId: string) =>
+  getCampaigns()
+    ?.find((item) => item.id === campaignId)
+    ?.elements.find((element) => element.kind === 'location');
+
+const hasFocus = (name: string) =>
+  document.activeElement?.matches('main li') === true &&
+  document.activeElement.textContent?.includes(name) === true;
+
+/**
+ * `[[`: completion under the real CSP, the button of the preview, a renamed element and the way
+ * to it. The entry is left as it was.
+ */
+async function checkLinks(campaignId: string, body: () => Promise<string | undefined>) {
+  // Its own element: a name other elements bear would lead to them once it is renamed.
+  const name = LINKED;
+  await saveElement({ ...newElementDraft(campaignId, 'faction'), name });
+  const element = () =>
+    getCampaigns()
+      ?.find((item) => item.id === campaignId)
+      ?.elements.find((item) => item.kind === 'faction');
+  await until(() => element() !== undefined, 'the element to link to was not saved');
+  const elementId = element()!.id;
+  const view = await editor();
+  view.focus();
+  const end = view.state.doc.length;
+  const type = (from: number, insert: string) =>
+    view.dispatch({
+      changes: { from, insert },
+      selection: { anchor: from + insert.length },
+      userEvent: 'input.type'
+    });
+  type(end, '\n[[');
+  type(end + 3, name.slice(0, 3));
+  await until(
+    () => document.querySelector('main .cm-tooltip-autocomplete li') !== null,
+    'the editor offers no element'
+  );
+  const { acceptCompletion } = await import('@codemirror/autocomplete');
+  await until(() => acceptCompletion(view), 'the element offered cannot be taken');
+  if (view.state.doc.toString() !== `${TYPED}\n[[${name}]]`) {
+    throw new Error('window self-check: the completion did not write the link');
+  }
+
+  const link = () =>
+    document.querySelector<HTMLElement>(`main .preview button[data-element="${elementId}"]`);
+  await until(() => link() !== null, 'the preview does not link to the element');
+  // Renamed, what was written before still leads to it.
+  const draft = editElementDraft(campaignId, element()!);
+  await saveElement({ ...draft, name: 'renamed' });
+  await until(() => link()?.title.includes('renamed') === true, 'the link was lost with the name');
+  await undo();
+  await until(() => element()?.name === name, 'the renaming was not undone');
+
+  link()!.click();
+  await until(() => hasFocus(name), 'the link did not lead to the element');
+  await goto(resolve(getModule('play').path));
+  const again = await editor();
+  again.dispatch({ changes: { from: TYPED.length, to: again.state.doc.length } });
+  await untilRead(body, (text) => text === TYPED, 'the link was not removed');
 }
 
 /** In the main window, which leaves the journal for another screen when done. */
@@ -93,6 +159,7 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await undo();
   await untilRead(body, (text) => text === TYPED, 'the deleted entry did not come back');
   await untilRead(filing, (text) => text === filed, 'it came back without its place or tag');
+  await checkLinks(campaignId, body);
 
   // Typed in the other window and closed at once: only closing can have saved it.
   await goto(resolve('/'));
@@ -100,6 +167,9 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   const reported = smokeCallReceived();
   await detachModule('play', 'smoke test');
   await reported;
+  // A link followed in the journal window leads here.
+  await until(() => hasFocus(placeOf(campaignId)!.name), 'the journal window showed no element');
+  await goto(resolve('/'));
   if (!(await attachModule('play'))) {
     throw new Error('window self-check: the journal window did not close');
   }
@@ -126,6 +196,8 @@ export async function typeAndReport(): Promise<void> {
   await until(() => getOpenEntry()?.id === id, 'the journal window could not delete an entry');
   const view = await editor();
   await until(() => view.state.doc.toString() === TYPED, 'the editor does not show the entry');
+  const elementId = placeOf(campaignId)!.id;
+  await showInCampaigns({ view: 'elements', campaignId, kind: 'location', elementId });
   view.dispatch({ changes: { from: view.state.doc.length, insert: LAST_WORDS } });
   await callMain('smoke');
 }
