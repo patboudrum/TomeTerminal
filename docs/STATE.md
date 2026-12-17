@@ -28,12 +28,12 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
 - **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main` et poussée.
 - **Étape 5 terminée** : **phase 5.7 (archivage, duplication, export / import zip) validée** (2026-12-16), fusionnée dans
   `main` et poussée.
-- **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main`.
+- **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main` et poussée.
+- **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main` et poussée.
+- **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main` et poussée.
+- **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main` et poussée.
+- **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
+- **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - Ensuite : **7.1** (import et affichage d'une feuille PDF).
 
 ## Fait (étape 6)
@@ -323,6 +323,14 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
   `tauri build --debug` + `--smoke-test` : OK. Les tables n'ont tourné **que sous Node** : l'application ne les appelle
   pas encore.
 
+## Vérifié (CI, 2026-12-17)
+- `main` à `837be21` (étape 6 complète) : verte sous Linux et Windows (run 50106796439). Sous les deux, le smoke test
+  passe par le journal (liens, résultats, recherche, modèles, document exporté, fenêtre détachée). **Les écrans de
+  l'étape 6 n'ont pas été essayés sous Windows**, ni les boîtes d'enregistrement, ni l'impression.
+- **Le smoke test a duré 66 s sous Windows** (18 s à l'étape 5) et 62 s sous Linux (dont environ 30 s d'attente au
+  démarrage, déjà là à l'étape 5), pour un délai de 60 s compté depuis le démarrage de l'application : la marge est
+  inconnue et sans doute faible.
+
 ## Vérifié (CI, 2026-12-16)
 - `main` à `c41c128` (étape 5 complète) : verte sous Linux et Windows (run 49938007721). Sous les deux, le smoke test
   crée une campagne depuis la fenêtre détachée (histoire, éléments, horloge, image), affiche l'image par `media://`,
@@ -529,8 +537,8 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
 ## Dette / idées (ne pas traiter hors phase)
 - Liens : créer l'élément depuis un nom inconnu ; « cité dans » sur un élément (à placer dans la roadmap si voulu).
 - Journal : voir les entrées d'une scène depuis les campagnes, filtrer par place (à placer dans la roadmap si voulu).
-- Smoke test : il s'allonge à chaque phase ; délai porté à 60 s en 6.1 (18 s sous Windows à la 5.7). À découper s'il
-  continue de grandir.
+- **Smoke test près de son délai** (66 s sous Windows en CI à la fin de l'étape 6, délai de 60 s) : à traiter avant
+  d'y ajouter l'étape 7 (mesurer chaque étape, puis alléger, découper ou allonger le délai).
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
