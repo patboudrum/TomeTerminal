@@ -94,7 +94,7 @@
 
 ## Étape 6 — Journal
 
-- [ ] 6.1 Éditeur Markdown (CodeMirror 6), aperçu, sauvegarde automatique
+- [~] 6.1 Éditeur Markdown (CodeMirror 6), aperçu, sauvegarde automatique — à valider
 - [ ] 6.2 Rattachement campagne / scénario / session / scène, chronologie, tags
 - [ ] 6.3 Liens internes `[[ ]]`
 - [ ] 6.4 Insertion de jets, résultats d'oracle et de tables (avec trace)

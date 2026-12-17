@@ -435,3 +435,30 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Reporté** : historique des jets (il est dans la bibliothèque, pas dans la campagne), fusion d'une archive dans une
   campagne existante, copie assistée des campagnes au changement de dossier de données (annoncée par l'ADR-014).
 
+
+## ADR-038 — Journal : entrées de campagne en Markdown, enregistrées seules (complète ADR-017 et ADR-031)
+- **Où** : table `journal` de la base de la campagne (migration 7) : titre facultatif (150 caractères), texte Markdown,
+  dates. Module « Jeu », campagne en cours seulement. Sans campagne, pas de journal.
+- **Éditeur** : CodeMirror 6 (`view`, `state`, `commands`, `language`, `lang-markdown`, `@lezer/highlight` ; MIT, même
+  auteur, actifs). Sans le méta-paquet `codemirror` (numéros de ligne, complétion et lint inutiles ici). **Écartés** : un
+  `textarea` (ni coloration, ni listes continuées, annulation liée au champ) ; les éditeurs « texte riche » (ils
+  réécrivent le Markdown).
+- **Aperçu** : `markdown-it` 15 (MIT, actif). Une campagne importée est une donnée étrangère : **HTML brut échappé**,
+  liens **non suivables** (l'adresse en infobulle), **aucune image** chargée (le texte de remplacement seul). Un retour à
+  la ligne est conservé. **Écartés** : `marked` (laisse passer le HTML, imposerait un assainisseur) ; écrire un rendu sur
+  l'arbre de CodeMirror (beaucoup de code pour CommonMark).
+- **Poids** : environ 700 Ko de JavaScript (240 Ko compressés), chargés avec l'écran du journal.
+- **Sauvegarde automatique** (`journal/autosave.ts`) : 0,8 s après la dernière frappe, au plus tard toutes les 5 s, et
+  en quittant le champ ou l'écran. Une écriture à la fois ; ce qui n'a pas pu être écrit reste à l'écran, avec
+  « Réessayer » et « Abandonner » (confirmé). Ni le changement d'entrée ni de campagne ne passe outre.
+- **Annulation** : celle de CodeMirror pour le texte. La création et la suppression d'une entrée vont dans l'historique
+  de l'application ; annuler une création met l'entrée à la corbeille, avec ce qui y a été écrit.
+- **Fenêtres** : la principale écrit seule ; la détachée **lit la base directement** (sans migrer) : les textes ne sont
+  pas rediffusés à chaque frappe, seul un numéro de révision l'est (corbeille, annulation).
+- **Fermeture** : chaque fenêtre enregistre avant de se fermer (`windows/closing.ts`) ; fermer la principale ferme
+  d'abord le journal détaché. Si l'écriture échoue, la première fermeture est refusée, la suivante passe. Nouvelle
+  permission : `core:window:allow-destroy`.
+- **Copies** : la copie complète et l'export gardent le journal ; le **modèle** ne l'emporte pas.
+- **Reporté** : rattachement, chronologie et étiquettes (6.2), liens `[[ ]]` (6.3), insertion de résultats (6.4),
+  recherche et modèles (6.5), export (6.6), images dans le texte, liens ouverts dans le navigateur, affichage choisi
+  conservé au redémarrage.

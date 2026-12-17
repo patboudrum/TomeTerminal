@@ -49,6 +49,8 @@ import { deleteToTrash, getEntries, purgeFromTrash } from '$lib/trash/service.sv
 import { callMain, ownModule } from './client';
 import { detachModule, getDetached } from './detached.svelte';
 import { smokeCallReceived } from './host';
+import { runJournalSelfCheck, typeAndReport } from './journal-self-check';
+import { until } from './until';
 
 const MARK = 'detached window ✓';
 const COPY = `${MARK} copy`;
@@ -347,6 +349,7 @@ async function runCampaignSelfCheck(): Promise<void> {
 
   await runElementSelfCheck(id);
   await runMediaSelfCheck(id);
+  await runJournalSelfCheck(id);
   await runDashboardSelfCheck(id);
   await runArchiveSelfCheck(id);
 
@@ -365,18 +368,11 @@ async function runCampaignSelfCheck(): Promise<void> {
   }
 }
 
-async function until(condition: () => boolean | undefined, failure: string): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error(`window self-check: ${failure}`);
-}
-
 /** In the detached window; does nothing outside the smoke test. */
 export async function runDetachedSelfCheck(): Promise<void> {
   if (!(await invoke<boolean>('is_smoke_test'))) return;
   try {
+    if (ownModule === 'play') return await typeAndReport();
     if (ownModule === 'campaigns') {
       // Ready to be asked, then asked: see `runDashboardSelfCheck`.
       await callMain('smoke');

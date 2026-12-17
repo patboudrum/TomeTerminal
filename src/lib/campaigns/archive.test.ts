@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { insertEntry } from '$lib/journal/store';
 import { CAMPAIGN_MIGRATIONS } from '$lib/storage/campaign-schema';
 import { LIBRARY_MIGRATIONS } from '$lib/storage/library-schema';
 import { migrate, SchemaTooNewError } from '$lib/storage/migrations';
@@ -63,6 +64,11 @@ async function played({ store, database }: Setup): Promise<Campaign> {
   await store.setElementActive(made.id, thread.id, false);
   await store.setElementValue(made.id, clock.id, 3);
   await store.setTension(made.id, 4);
+  await (
+    await database(made.id)
+  ).batch([
+    insertEntry({ id: 'j', title: '', body: 'night', createdAt: '2026', updatedAt: '2026' })
+  ]);
   await store.insertMedia(made.id, [
     { id: 'm', kind: 'map', name: 'Map', description: '', file: 'm.png', createdAt: '2026' }
   ]);
@@ -77,7 +83,16 @@ async function played({ store, database }: Setup): Promise<Campaign> {
 async function copy({ database }: Setup, source: string, target: string, plan: CopyPlan) {
   const from = await database(source);
   const to = await database(target);
-  for (const table of ['meta', 'scenarios', 'sessions', 'scenes', 'elements', 'media', 'trash']) {
+  for (const table of [
+    'meta',
+    'scenarios',
+    'sessions',
+    'scenes',
+    'elements',
+    'media',
+    'journal',
+    'trash'
+  ]) {
     for (const row of await from.query(`SELECT * FROM ${table}`)) {
       const columns = Object.keys(row);
       await to.batch([
@@ -113,6 +128,7 @@ describe('a full copy', () => {
     const [original, copied] = [await loaded(s, source.id), await loaded(s, 'copy')];
     expect(copied).toEqual({ ...original, ...definition, archived: false });
     expect(await rows(db, 'trash')).toBe(0);
+    expect(await rows(db, 'journal')).toBe(1);
     expect(await db.query(duplicatePlan(definition, 'full').files.sql)).toEqual([
       { file: 'm.png' }
     ]);
@@ -137,6 +153,8 @@ describe('a template copy', () => {
       ['clock', 0, true]
     ]);
     expect(made.media).toHaveLength(1);
+    // The journal tells what was played.
+    expect(await rows(await s.database('new'), 'journal')).toBe(0);
   });
 });
 

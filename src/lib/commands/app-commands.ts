@@ -67,6 +67,7 @@ export interface CommandContext {
   openScene(id: string): void;
   openElements(kind: ElementKind): void;
   openMedia(kind: MediaKind): void;
+  newJournalEntry(): void;
   closeTab(id: ModuleId): void;
   cycleTab(step: 1 | -1): void;
   undo(): void;
@@ -171,6 +172,16 @@ const tables = (c: CommandContext): Command[] =>
   }));
 
 const campaigns = (c: CommandContext): Command[] => [
+  ...(c.inCampaign
+    ? [
+        {
+          id: 'journal:new',
+          group: 'campaigns',
+          title: c.t('command.journalNew'),
+          run: c.newJournalEntry
+        } satisfies Command
+      ]
+    : []),
   ...c.scenes.map(({ id, name, session }): Command => ({
     id: `play-scene:${id}`,
     group: 'campaigns',

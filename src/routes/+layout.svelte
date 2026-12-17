@@ -6,6 +6,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
+  import { emitTo } from '@tauri-apps/api/event';
   import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
   import { APP_NAME, isTauri } from '$lib/app-info';
   import type { ElementKind, MediaKind } from '$lib/campaigns/types';
@@ -26,6 +27,8 @@
   import { mirrorMacros } from '$lib/dice/macros/service.svelte';
   import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
+  import { mirrorJournal } from '$lib/journal/service.svelte';
+  import { flushJournal, newEntry, releaseJournal } from '$lib/journal/session.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { mirrorOracleHistory } from '$lib/oracles/history/service.svelte';
   import { mirrorPacks } from '$lib/oracles/packs/service.svelte';
@@ -54,6 +57,7 @@
   import { screen } from '$lib/tables/ui/screen.svelte';
   import { mirrorTrash, refreshTrash } from '$lib/trash/service.svelte';
   import { followMain, ownModule, tellMain } from '$lib/windows/client';
+  import { guardClose } from '$lib/windows/closing';
   import {
     attachModule,
     detachModule,
@@ -62,6 +66,7 @@
     watchDetached
   } from '$lib/windows/detached.svelte';
   import { publish, serveDetachedWindows, takeSnapshot } from '$lib/windows/host';
+  import { detachedLabel } from '$lib/windows/label';
   import { SHOW_EVENT } from '$lib/windows/protocol';
   import type { Snapshot } from '$lib/windows/protocol';
   import { runDetachedSelfCheck } from '$lib/windows/self-check';
@@ -103,6 +108,8 @@
   $effect(() => applyAppearance(document.documentElement));
 
   async function detach(id: ModuleId) {
+    // The new window reads what is on disk. On failure the journal says why, and stays.
+    if (id === 'play' && !(await releaseJournal())) return;
     try {
       await detachModule(id, windowTitle(id));
     } catch (error) {
@@ -153,6 +160,7 @@
       openScene,
       openElements,
       openMedia,
+      newJournalEntry,
       closeTab: (id) => void close(id),
       cycleTab: (step) => openModule(adjacentTab(tabs, active ?? HOME, step))
     })
@@ -222,6 +230,16 @@
     if (campaignId) void showInCampaigns({ view: 'media', campaignId, kind });
   }
 
+  function newJournalEntry() {
+    const campaignId = getCurrentCampaign()?.id;
+    if (!campaignId) return;
+    // In whichever window the journal is.
+    if (!ownModule && getDetached().includes('play')) {
+      void emitTo(detachedLabel('play'), SHOW_EVENT, { newEntryIn: campaignId });
+    } else void newEntry(campaignId);
+    openModule('play');
+  }
+
   const suggest = (query: string) => rollCommand(query, t, rollNotation);
 
   function onkeydown(event: KeyboardEvent) {
@@ -263,6 +281,7 @@
     mirrorScene(snapshot.scene, snapshot.sceneFailed);
     mirrorPacks(snapshot.packs, snapshot.packsFailed);
     mirrorCampaigns(snapshot.campaigns, snapshot.campaignsUnreadable, snapshot.campaignsFailed);
+    mirrorJournal(snapshot.journalRevision);
   }
 
   async function startDetached() {
@@ -271,8 +290,20 @@
         applyTarget(event.payload)
       );
     }
+    if (ownModule === 'play') {
+      await getCurrentWebviewWindow().listen<{ newEntryIn: string }>(SHOW_EVENT, (event) => {
+        void newEntry(event.payload.newEntryIn);
+      });
+    }
+    await guardClose(flushJournal);
     await followMain(mirror);
     await runDetachedSelfCheck();
+  }
+
+  /** Closing the main window quits: a detached journal saves and closes first. */
+  async function saveEverything(): Promise<boolean> {
+    if (getDetached().includes('play') && !(await attachModule('play'))) return false;
+    return flushJournal();
   }
 
   async function startMain() {
@@ -281,6 +312,7 @@
     if (!isTauri()) return;
     await serveDetachedWindows(openModule);
     await watchDetached();
+    await guardClose(saveEverything);
     // Used by the CI smoke test.
     await reportReady();
   }

@@ -38,6 +38,7 @@ type ShellActions = Pick<
   | 'openScene'
   | 'openElements'
   | 'openMedia'
+  | 'newJournalEntry'
   | 'closeTab'
   | 'cycleTab'
 >;

@@ -4,6 +4,7 @@ import { CAMPAIGN_KIND, campaignTrashKind, storyTrashKind } from '$lib/campaigns
 import { HISTORY_KIND, historyTrashKind } from '$lib/dice/history/store';
 import { MACRO_KIND, macroTrashKind } from '$lib/dice/macros/store';
 import type { MessageKey } from '$lib/i18n';
+import { JOURNAL_KIND, journalTrashKind } from '$lib/journal/store';
 import { ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from '$lib/oracles/history/store';
 import { PACK_KIND, packTrashKind } from '$lib/oracles/packs/store';
 import { SCENE_KIND, sceneTrashKind } from '$lib/oracles/scene/store';
@@ -21,6 +22,8 @@ export const KINDS: TrashKinds = {
   [ORACLE_HISTORY_KIND]: oracleHistoryTrashKind,
   [SCENE_KIND]: sceneTrashKind,
   [PACK_KIND]: packTrashKind,
+  // In the database of a campaign.
+  [JOURNAL_KIND]: journalTrashKind,
   [CAMPAIGN_KIND]: campaignTrashKind(tauriCampaignFolders.remove),
   // The kind of a scenario, session or scene is its level.
   scenario: storyTrashKind('scenario'),
@@ -55,6 +58,7 @@ export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   [ORACLE_HISTORY_KIND]: 'trash.kind.oracleHistory',
   [SCENE_KIND]: 'trash.kind.sceneItem',
   [PACK_KIND]: 'trash.kind.oraclePack',
+  [JOURNAL_KIND]: 'trash.kind.journal',
   [CAMPAIGN_KIND]: 'trash.kind.campaign',
   scenario: 'trash.kind.scenario',
   session: 'trash.kind.session',

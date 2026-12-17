@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Minimal permissions for the main and detached windows. Add capabilities only when a phase needs them.",
   "windows": ["main", "detached-*"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-destroy"]
 }

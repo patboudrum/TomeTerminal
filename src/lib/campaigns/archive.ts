@@ -22,6 +22,7 @@ const MEDIA_FILES: Statement = { sql: 'SELECT file FROM media' };
 const FRESH_START: readonly Statement[] = [
   { sql: 'DELETE FROM scenes' },
   { sql: 'DELETE FROM sessions' },
+  { sql: 'DELETE FROM journal' },
   deleteMeta(META.currentScene),
   deleteMeta(META.tension),
   // Clocks and gauges at zero, threads reopened, characters back.

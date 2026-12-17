@@ -82,5 +82,18 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         created_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 7,
+    // The journal (ADR-038); what an entry belongs to comes with a later migration.
+    statements: [
+      `CREATE TABLE journal (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];

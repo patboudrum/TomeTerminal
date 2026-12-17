@@ -17,9 +17,20 @@ export async function detachModule(id: ModuleId, title: string): Promise<void> {
   detached = [...remove(id), id];
 }
 
-export async function attachModule(id: ModuleId): Promise<void> {
+/**
+ * Closes the window of a module and waits until it is gone: it may have something to save first,
+ * and may then stay. False when it stayed.
+ */
+export async function attachModule(id: ModuleId): Promise<boolean> {
   await invoke('close_module', { module: id });
-  remove(id);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (!(await invoke<ModuleId[]>('detached_modules')).includes(id)) {
+      remove(id);
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
 }
 
 /** Brings forward the window of a module, or the main window. */

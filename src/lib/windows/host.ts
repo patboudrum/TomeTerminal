@@ -40,6 +40,12 @@ import {
   toggleFavorite
 } from '$lib/dice/macros/service.svelte';
 import { getLastRoll, showRoll } from '$lib/dice/ui/roller.svelte';
+import {
+  createEntry,
+  deleteEntry,
+  getJournalRevision,
+  saveEntry
+} from '$lib/journal/service.svelte';
 import { getNextRedo, getNextUndo, getNotice, redo, undo } from '$lib/history/undo.svelte';
 import { choose, getChoices, getSettingsWarning } from '$lib/settings/preferences.svelte';
 import {
@@ -122,7 +128,8 @@ export function takeSnapshot(): Snapshot {
     packsFailed: packsFailed(),
     campaigns: getCampaigns(),
     campaignsUnreadable: getUnreadableCampaigns(),
-    campaignsFailed: campaignsFailed()
+    campaignsFailed: campaignsFailed(),
+    journalRevision: getJournalRevision()
   };
 }
 
@@ -230,6 +237,9 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
     'media.delete': ({ campaignId, id }) => deleteMedia(campaignId, id),
     'campaigns.tension': ({ campaignId, level }) => setCampaignTension(campaignId, level),
     'scene.adopt': adoptSceneItems,
+    'journal.create': createEntry,
+    'journal.save': saveEntry,
+    'journal.delete': deleteEntry,
     smoke: () => smokeCall()
   };
 

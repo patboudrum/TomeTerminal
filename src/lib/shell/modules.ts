@@ -35,8 +35,7 @@ export const MODULES: readonly AppModule[] = [
     id: 'play',
     path: '/play',
     label: 'module.play',
-    section: 'main',
-    plannedIn: { kind: 'stage', number: '6' }
+    section: 'main'
   },
   {
     id: 'dice',

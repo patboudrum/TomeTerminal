@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.1 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -28,7 +28,28 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 - **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main` et poussée.
 - **Étape 5 terminée** : **phase 5.7 (archivage, duplication, export / import zip) validée** (2026-12-16), fusionnée dans
   `main` et poussée.
-- Ensuite : **6.1** (éditeur Markdown du journal).
+- **Phase 6.1 (éditeur du journal) à valider** (2026-12-17), sur la branche `feat/6-1-journal-editor`, non fusionnée.
+- Ensuite : **6.2** (rattachement, chronologie, étiquettes).
+
+## Fait (étape 6)
+- 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
+  `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
+  « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.1, 2026-12-17)
+- **Vraie application** : le smoke test écrit une entrée (styles de l'éditeur sous la vraie CSP, focus conservé,
+  sauvegarde seule, aperçu), la supprime et la rétablit ; depuis la fenêtre détachée, il crée et supprime une entrée,
+  tape puis ferme aussitôt, et le texte est là. Il échoue bien sans l'enregistrement à la fermeture, ou avec les styles
+  en ligne refusés (essais temporaires).
+- **Fermeture de la fenêtre principale** avec du texte non enregistré dans le journal détaché : essai temporaire (la
+  fermeture est demandée par le code, pas à la souris), les derniers mots sont dans la base.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (SQL par le SQLite de Python, pannes d'écriture **simulées**),
+  saisie et clics **simulés en JavaScript** : mise en forme, Ctrl+I, Ctrl+Z, HTML et liens dans l'aperçu, changement de
+  module, annulation de création et de suppression, échec puis réessai ou abandon, changement de campagne pendant un
+  échec, palette ; 2 skins, FR/EN, 420×560 en mode table à 150 %. Défauts trouvés et corrigés : **éditeur recréé à
+  chaque frappe** (focus perdu), message d'échec qui disparaissait pendant un réessai ou restait hors de vue, ancien
+  nom de campagne non signalé.
+- `pnpm verify` vert (885 tests TS, 37 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -304,6 +325,15 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.1 : **aucune frappe au clavier physique dans la vraie fenêtre** (accents et touches mortes dans CodeMirror compris),
+  aucune fermeture à la souris, aucun lecteur d'écran, rien à la main sous Windows. Nouvelle entrée depuis la palette
+  quand le journal est détaché : non essayée.
+- 6.1 : longues entrées et milliers d'entrées non mesurées (l'aperçu est recalculé à chaque frappe, la liste n'est pas
+  paginée) ; pas de taille maximale d'un texte.
+- 6.1 : le journal ne suit que la campagne en cours ; une campagne archivée ne le montre pas. Quitter puis revenir garde
+  l'annulation de la dernière entrée ouverte seulement.
+- 6.1 : à 420×560 en texte à 150 %, le message d'échec occupe une grande partie de la fenêtre.
+- 6.1 : si l'application est tuée ou l'ordinateur coupé, la dernière seconde de frappe (5 s au plus) est perdue.
 - 5.7 : **les vraies boîtes « Enregistrer » et « Ouvrir » n'ont jamais été ouvertes** pour un zip ; rien essayé à la main,
   ni au lecteur d'écran ; sous Windows, seul le smoke test de la CI (le remplacement d'un zip existant n'y est pas exercé). Aucune archive
   volumineuse : durée et mémoire non mesurées ; pas de barre de progression.
@@ -406,8 +436,8 @@ _Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
-- Smoke test : il s'allonge à chaque phase (18 s sur 30 sous Windows) ; relever le délai ou le découper avant qu'il
-  échoue au hasard.
+- Smoke test : il s'allonge à chaque phase ; délai porté à 60 s en 6.1 (18 s sous Windows à la 5.7). À découper s'il
+  continue de grandir.
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher

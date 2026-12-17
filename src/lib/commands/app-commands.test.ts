@@ -34,6 +34,7 @@ function context(extra: Partial<CommandContext> = {}): CommandContext {
     openScene: vi.fn(),
     openElements: vi.fn(),
     openMedia: vi.fn(),
+    newJournalEntry: vi.fn(),
     inCampaign: false,
     openModule: vi.fn(),
     rollNotation: vi.fn(),
@@ -180,6 +181,13 @@ describe('generator commands', () => {
     const c = context({ scenes: [{ id: 's1', name: 'Le quai', session: 'Session 1' }] });
     run(c, 'play-scene:s1');
     expect(c.openScene).toHaveBeenCalledWith('s1');
+  });
+
+  it('starts a journal entry, only while a campaign is played', () => {
+    expect(ids(context())).not.toContain('journal:new');
+    const c = context({ inCampaign: true });
+    run(c, 'journal:new');
+    expect(c.newJournalEntry).toHaveBeenCalled();
   });
 
   it('shows each kind of element, only while a campaign is played', () => {

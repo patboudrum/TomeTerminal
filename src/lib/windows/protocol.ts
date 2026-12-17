@@ -10,6 +10,7 @@ import type { LoadedCampaign } from '$lib/campaigns/types';
 import type { Page, Roll } from '$lib/dice/history/store';
 import type { Macro, MacroDraft } from '$lib/dice/macros/store';
 import type { Description, Notice } from '$lib/history/undo.svelte';
+import type { EntryRef, EntryUpdate } from '$lib/journal/service.svelte';
 import type { Page as OraclePage } from '$lib/oracles/history/store';
 import type { OraclePack } from '$lib/oracles/pack';
 import type { SceneDraft } from '$lib/oracles/scene/store';
@@ -83,6 +84,9 @@ export interface Operations {
   'media.delete': { readonly campaignId: string; readonly id: string };
   'campaigns.tension': { readonly campaignId: string; readonly level: number };
   'scene.adopt': undefined;
+  'journal.create': EntryRef;
+  'journal.save': EntryUpdate;
+  'journal.delete': EntryRef;
   smoke: undefined;
 }
 
@@ -113,6 +117,7 @@ export interface Snapshot {
   readonly campaigns: readonly LoadedCampaign[] | null;
   readonly campaignsUnreadable: number;
   readonly campaignsFailed: boolean;
+  readonly journalRevision: number;
 }
 
 export type PackedChanges = Readonly<Record<string, unknown>>;

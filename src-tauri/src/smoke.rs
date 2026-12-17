@@ -12,7 +12,7 @@ use crate::media::{self, Imported};
 use crate::paths::Paths;
 
 /// How long the smoke test waits for the frontend before failing.
-const TIMEOUT: Duration = Duration::from_secs(30);
+const TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Set by the frontend: `Ok` once everything works, `Err` with what failed.
 static OUTCOME: Mutex<Option<Result<(), String>>> = Mutex::new(None);

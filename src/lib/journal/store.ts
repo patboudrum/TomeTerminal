@@ -1,0 +1,72 @@
+/** The journal entries of a campaign database: their rows and their trash. */
+import type { Database, Row, Statement } from '$lib/storage/database';
+import type { TrashKind } from '$lib/trash/trash';
+import type { EntrySummary, EntryText, JournalEntry } from './types';
+
+export const JOURNAL_KIND = 'journal';
+
+export function insertEntry(entry: JournalEntry): Statement {
+  const { id, title, body, createdAt, updatedAt } = entry;
+  return {
+    sql: 'INSERT INTO journal (id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    params: [id, title, body, createdAt, updatedAt]
+  };
+}
+
+export const removeEntry = (id: string): Statement => ({
+  sql: 'DELETE FROM journal WHERE id = ?',
+  params: [id]
+});
+
+const toSummary = (row: Row): EntrySummary => ({
+  id: String(row.id),
+  title: String(row.title),
+  createdAt: String(row.created_at),
+  updatedAt: String(row.updated_at)
+});
+
+const toEntry = (row: Row): JournalEntry => ({ ...toSummary(row), body: String(row.body) });
+
+/** The newest first, without the bodies. */
+export async function listEntries(db: Database): Promise<EntrySummary[]> {
+  const rows = await db.query(
+    'SELECT id, title, created_at, updated_at FROM journal ORDER BY created_at DESC, rowid DESC'
+  );
+  return rows.map(toSummary);
+}
+
+export async function findEntry(db: Database, id: string): Promise<JournalEntry | undefined> {
+  const [row] = await db.query('SELECT * FROM journal WHERE id = ?', [id]);
+  return row && toEntry(row);
+}
+
+/** Fails when the entry is gone: what was typed must not be taken as saved. */
+export async function updateEntry(
+  db: Database,
+  id: string,
+  { title, body }: EntryText,
+  updatedAt: string
+): Promise<void> {
+  if (!(await findEntry(db, id))) throw new Error('This journal entry is gone');
+  await db.batch([
+    {
+      sql: 'UPDATE journal SET title = ?, body = ?, updated_at = ? WHERE id = ?',
+      params: [title, body, updatedAt, id]
+    }
+  ]);
+}
+
+function fromPayload(payload: unknown): JournalEntry {
+  const entry = payload as Partial<Record<keyof JournalEntry, unknown>> | null;
+  const keys = ['id', 'title', 'body', 'createdAt', 'updatedAt'] as const;
+  if (!keys.every((key) => typeof entry?.[key] === 'string')) {
+    throw new Error('Invalid journal payload');
+  }
+  return entry as JournalEntry;
+}
+
+/** In the database of the campaign. */
+export const journalTrashKind: TrashKind = {
+  remove: (payload) => [removeEntry(fromPayload(payload).id)],
+  restore: (payload) => [insertEntry(fromPayload(payload))]
+};
