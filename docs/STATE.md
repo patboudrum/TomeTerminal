@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.3 à valider)_
+_Dernière mise à jour : 2026-12-17 (phase 6.3 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -30,7 +30,7 @@ _Dernière mise à jour : 2026-12-17 (phase 6.3 à valider)_
   `main` et poussée.
 - **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- **Phase 6.3 (liens internes) à valider** (2026-12-17), sur la branche `feat/6-3-wiki-links`, non fusionnée.
+- **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - Ensuite : **6.4** (insertion de jets, résultats d'oracle et de tables).
 
 ## Fait (étape 6)
