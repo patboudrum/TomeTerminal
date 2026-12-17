@@ -38,6 +38,7 @@ const campaign = (more: Partial<LoadedCampaign>): LoadedCampaign => ({
   skin: '',
   aiPrompt: '',
   createdAt: '2026-12-16',
+  archived: false,
   scenarios: [],
   currentSceneId: '',
   elements: [],

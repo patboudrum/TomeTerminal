@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
+_Dernière mise à jour : 2026-12-16 (phase 5.7 faite, à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -26,7 +26,9 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
 - **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
 - **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main`, non poussée.
 - **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- En cours : **5.7** (archivage, duplication, export / import zip).
+- **Phase 5.7 (archivage, duplication, export / import zip) faite, à valider** (branche `feat/5-7-archive-export`) ; elle
+  termine l'étape 5.
+- Ensuite : **6.1** (éditeur Markdown du journal).
 
 ## Fait (étape 1)
 - Coquille : rail d'icônes, onglets de travail, barre d'état, modules avec page d'attente, page 404.
@@ -74,6 +76,8 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
   `ui/{GeneratorButtons,PackList}.svelte`, migration 7.
 
 ## Fait (étape 5)
+- 5.7 : archivage, copie, export et import (ADR-037), `src-tauri/src/archive.rs`, `src/lib/campaigns/{archive,
+  archive-service.svelte,meta}.ts`, `ui/CampaignTools.svelte`, liste des archivées. Nouvelle dépendance Rust : `zip`.
 - 5.6 : tableau de bord (ADR-036), `src/lib/dashboard/`, `src/routes/+page.svelte`, `src/lib/campaigns/ui/{target,
   navigate}.ts`, évènement `app:show` vers la fenêtre des campagnes détachée.
 - 5.1 : campagnes (ADR-031), `src/lib/campaigns/` (`types`, `draft`, `store`, `trash-kinds`, service, `ui/`),
@@ -92,6 +96,19 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
 - 5.5 : médias (ADR-035), `src-tauri/src/media.rs` (import, protocole `media://`), `src/lib/campaigns/{media,
   media-service.svelte}.ts`, `ui/{MediaList,MediaForm,MediaViewer}.svelte`, `ui/zoom.ts`, vue « Médias », migration 6 des
   campagnes, palette « Voir les médias ».
+
+## Vérifié (Fedora, 5.7, 2026-12-16)
+- **Vraie application** : depuis la fenêtre des campagnes détachée, le smoke test copie la campagne comme modèle,
+  l'archive, l'exporte en zip et la réimporte (sans boîte de dialogue). La fenêtre principale vérifie le modèle, la copie
+  importée identique à l'original, les images des deux par `media://`, l'annulation de l'import et l'effacement des deux
+  dossiers. Il échoue bien quand le modèle garde les parties jouées (essai temporaire).
+- **Tests Rust** : aller-retour zip, corbeille absente des octets exportés, onze archives hostiles refusées sans rien
+  laisser (chemins sortants, fausse image, base illisible, version plus récente, entrée en trop).
+- WebKitGTK sous compositeur virtuel, faux pont Tauri (**copie, export et import simulés en Python**), clics et touches
+  **simulés en JavaScript** : copie, modèle, annuler / rétablir, export et import annulés, refusés ou réussis, fichier
+  manquant, archivage (liste, tableau de bord, palette), désarchivage ; 2 skins, FR/EN, 420×560 en mode table à 150 %.
+  Aucune erreur dans la console hormis les refus provoqués.
+- `pnpm verify` vert (831 tests TS, 37 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 5.6, 2026-12-16)
 - **Vraie application** : le smoke test lit la campagne sur le tableau de bord, clique « Reprendre » et vérifie que la
@@ -279,6 +296,12 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 5.7 : **les vraies boîtes « Enregistrer » et « Ouvrir » n'ont jamais été ouvertes** pour un zip ; rien essayé à la main,
+  ni sous Windows (déplacement de dossier, remplacement d'un zip existant), ni au lecteur d'écran. Aucune archive
+  volumineuse : durée et mémoire non mesurées ; pas de barre de progression.
+- 5.7 : l'export n'applique pas les limites de l'import : une campagne hors normes (plus de 4 Go de médias, base de plus de
+  512 Mo) s'exporterait sans pouvoir être réimportée.
+- 5.7 : après une panne en pleine copie, un dossier peut rester dans `.staging/` (jamais listé, jamais effacé seul).
 - 5.6 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran. Sous Wayland, la mise au premier plan
   de la fenêtre des campagnes détachée peut être refusée par le gestionnaire (voir 1.8).
 - 5.6 : les listes ne sont pas plafonnées (beaucoup de fils allongent la page) ; disposition fixe ; pas de journal ni de
@@ -380,7 +403,9 @@ _Dernière mise à jour : 2026-12-16 (phase 5.6 validée, 5.7 en cours)_
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher
   dans l'éditeur ; `parseTable` s'arrête à la première erreur (l'éditeur voudra peut-être toutes les lister).
 - Dés : réserves où les 1 retranchent des réussites, explosions cumulées (`!!`) ou pénétrantes (non demandées).
-- 5.7 : proposer de copier les campagnes lors d'un changement de dossier de données (annoncé par l'ADR-014).
+- Proposer de copier les campagnes lors d'un changement de dossier de données (annoncé par l'ADR-014 pour l'étape 5, non
+  fait : l'export et l'import permettent de le faire à la main). À placer dans la roadmap si voulu.
+- Étape 6 : la recherche FTS5 (table virtuelle, déclencheurs) devra être admise par le contrôle des archives (ADR-037).
 - Windows : vérifier que F5 / Ctrl+R de WebView2 ne rechargent pas la page (onglets et annulation perdus).
 - Étapes 6 et 7 : une fenêtre détachée pourra lire la base directement, mais les migrations restent à la principale.
 - Skin par défaut selon le thème clair/sombre du système (aujourd'hui : Fantasy).

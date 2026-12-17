@@ -15,6 +15,7 @@
   let page: HTMLElement;
   const campaigns = $derived(getCampaigns());
   const current = $derived(getCurrentCampaign());
+  const playable = $derived(campaigns?.filter((campaign) => !campaign.archived));
 
   // The button used goes away: keyboard users land on the campaign it chose.
   async function play(id: string) {
@@ -40,7 +41,7 @@
       <section aria-labelledby="dashboard-none">
         <h2 id="dashboard-none">{t('dashboard.none')}</h2>
         <div class="actions">
-          {#each campaigns as campaign (campaign.id)}
+          {#each playable ?? [] as campaign (campaign.id)}
             <button type="button" class="button" onclick={() => play(campaign.id)}>
               {t('dashboard.play', { name: campaign.name })}
             </button>

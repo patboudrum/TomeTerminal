@@ -21,6 +21,11 @@ import {
 } from '$lib/campaigns/element-service.svelte';
 import { addMedia, deleteMedia, saveMedia } from '$lib/campaigns/media-service.svelte';
 import {
+  adoptCampaign,
+  duplicateCampaign,
+  setArchived
+} from '$lib/campaigns/archive-service.svelte';
+import {
   clearRolls,
   getHistory,
   historyFailed,
@@ -193,6 +198,12 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       if (!(await saveCampaign(draft))) throw new Error('The campaign was not saved');
     },
     'campaigns.delete': deleteCampaign,
+    'campaigns.archive': ({ id, archived }) => setArchived(id, archived),
+    'campaigns.copy': async (duplication) => {
+      if (!(await duplicateCampaign(duplication))) throw new Error('The campaign was not copied');
+    },
+    // The error says why an archive was refused.
+    'campaigns.adopt': adoptCampaign,
     'story.save': async (draft) => {
       if (!(await saveStoryItem(draft))) throw new Error('The item was not saved');
     },

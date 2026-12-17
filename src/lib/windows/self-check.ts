@@ -3,6 +3,12 @@
  * main window and comes back.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { exportPlan } from '$lib/campaigns/archive';
+import {
+  adoptCampaign,
+  duplicateCampaign,
+  setArchived
+} from '$lib/campaigns/archive-service.svelte';
 import { newCampaignDraft, newElementDraft, newStoryDraft } from '$lib/campaigns/draft';
 import { deleteElement, saveElement, stepElement } from '$lib/campaigns/element-service.svelte';
 import { mediaFromFile, type Imported } from '$lib/campaigns/media';
@@ -45,6 +51,7 @@ import { detachModule, getDetached } from './detached.svelte';
 import { smokeCallReceived } from './host';
 
 const MARK = 'detached window ✓';
+const COPY = `${MARK} copy`;
 
 /** A pack as the detached window would read it from a file. */
 const SMOKE_PACK = parsePack({
@@ -236,6 +243,78 @@ async function runDashboardSelfCheck(id: string): Promise<void> {
   await until(() => !getDetached().includes('campaigns'), 'the campaigns window stayed');
 }
 
+/**
+ * What the campaigns window made of the campaign: an archived template copy, and a second
+ * campaign exported to a zip and imported back. Both are then erased for good.
+ */
+async function runArchiveSelfCheck(id: string): Promise<void> {
+  const all = () => getCampaigns() ?? [];
+  const original = () => all().find((item) => item.id === id)!;
+  const copy = () => all().find((item) => item.name === COPY);
+  const imported = () => all().find((item) => item.name === MARK && item.id !== id);
+  await until(() => copy()?.archived, 'the campaign was not copied and archived');
+  await until(() => imported() !== undefined, 'the exported campaign did not come back');
+
+  const template = copy()!;
+  const story = template.scenarios.map((scenario) => scenario.children.length);
+  const counters = template.elements.map((element) => element.value);
+  if (story.join() !== '0' || counters.some((value) => value !== 0) || template.tension !== 0) {
+    throw new Error('window self-check: the template kept what was played');
+  }
+
+  const back = imported()!;
+  const contents = ({ scenarios, currentSceneId, elements, media, tension }: typeof back) =>
+    JSON.stringify([scenarios, currentSceneId, elements, media, tension]);
+  if (back.archived || contents(back) !== contents(original())) {
+    throw new Error('window self-check: the imported campaign differs from the exported one');
+  }
+  for (const campaign of [template, back]) {
+    if (!(await loads(tauriMedia.url(campaign.id, campaign.media[0]!.file)))) {
+      throw new Error('window self-check: the picture of a copy cannot be shown');
+    }
+  }
+
+  await undo();
+  await until(() => imported() === undefined, 'the import was not undone');
+  await deleteCampaign(template.id);
+  const entries = () => getEntries()?.filter((item) => item.kind === 'campaign') ?? [];
+  await until(() => entries().length === 2, 'the copies are not in the trash');
+  for (const entry of entries()) await purgeFromTrash(entry.id);
+  await until(() => entries().length === 0, 'the copies stayed in the trash');
+  const folders = await tauriCampaignFolders.list();
+  if (folders.includes(template.id) || folders.includes(back.id)) {
+    throw new Error('window self-check: the folder of a copy was not erased');
+  }
+}
+
+/** In a detached window: a picture of our own, in place of the file dialog. */
+async function addPicture(campaignId: string): Promise<void> {
+  const picked = await invoke<Imported>('smoke_add_media', {
+    campaign: campaignId,
+    batch: crypto.randomUUID()
+  });
+  const media = picked.added.map((file) => mediaFromFile(file, 'image'));
+  if (!(await addMedia({ campaignId, media }))) throw new Error('the picture was not saved');
+}
+
+/** In the campaigns window: copies, archives, exports and imports, through the main window. */
+async function copyFromDetached(): Promise<void> {
+  const campaign = () => getCampaigns()?.find((item) => item.name === MARK);
+  await until(() => campaign() !== undefined, 'the campaigns window has no campaign');
+  const { id } = campaign()!;
+  // The one added at the start was erased for good: the copies need one to carry.
+  await addPicture(id);
+  await until(() => campaign()?.media.length === 1, 'the picture never came back');
+  const copyId = crypto.randomUUID();
+  if (!(await duplicateCampaign({ id, copyId, name: COPY, mode: 'template' }))) {
+    throw new Error('the campaign was not copied');
+  }
+  await setArchived(copyId, true);
+  const target = crypto.randomUUID();
+  await invoke('smoke_archive', { campaign: id, target, plan: exportPlan() });
+  await adoptCampaign(target);
+}
+
 const sceneHasFocus = () =>
   document.activeElement?.matches('li') && document.activeElement.textContent?.includes(MARK);
 
@@ -269,6 +348,7 @@ async function runCampaignSelfCheck(): Promise<void> {
   await runElementSelfCheck(id);
   await runMediaSelfCheck(id);
   await runDashboardSelfCheck(id);
+  await runArchiveSelfCheck(id);
 
   await deleteCampaign(id);
   await until(() => saved() === undefined, 'the campaign was not deleted');
@@ -301,6 +381,7 @@ export async function runDetachedSelfCheck(): Promise<void> {
       // Ready to be asked, then asked: see `runDashboardSelfCheck`.
       await callMain('smoke');
       await until(sceneHasFocus, 'the campaigns window did not show the scene');
+      await copyFromDetached();
       await callMain('smoke');
       return;
     }
@@ -331,14 +412,7 @@ export async function runDetachedSelfCheck(): Promise<void> {
     if (!(await saveElement(clock))) throw new Error('the clock was not saved');
     await callMain('elements.step', { campaignId: campaign.id, id: clock.id, step: 1 });
     await setCampaignTension(campaign.id, 3);
-    const picked = await invoke<Imported>('smoke_add_media', {
-      campaign: campaign.id,
-      batch: crypto.randomUUID()
-    });
-    const media = picked.added.map((file) => mediaFromFile(file, 'image'));
-    if (!(await addMedia({ campaignId: campaign.id, media }))) {
-      throw new Error('the picture was not saved');
-    }
+    await addPicture(campaign.id);
     await deleteToTrash({ kind: 'sample', label: MARK, payload: null });
     await until(
       () => getEntries()?.some((entry) => entry.label === MARK),

@@ -16,7 +16,7 @@ use crate::paths::Paths;
 pub const SCHEME: &str = "media";
 
 /// Generous for a large map, and low enough to be read at once.
-const MAX_BYTES: u64 = 50 * 1024 * 1024;
+pub const MAX_BYTES: u64 = 50 * 1024 * 1024;
 
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Added {
@@ -40,7 +40,7 @@ pub struct Imported {
 }
 
 /// Extension and content type, from the first bytes: the name of a file proves nothing.
-fn image_type(bytes: &[u8]) -> Option<(&'static str, &'static str)> {
+pub fn image_type(bytes: &[u8]) -> Option<(&'static str, &'static str)> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some(("png", "image/png"))
     } else if bytes.starts_with(b"\xff\xd8\xff") {

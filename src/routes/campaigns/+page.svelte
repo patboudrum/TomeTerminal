@@ -1,22 +1,37 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { refusalOf, type Refusal } from '$lib/campaigns/archive';
+  import { importCampaign } from '$lib/campaigns/archive-service.svelte';
   import { newCampaignDraft } from '$lib/campaigns/draft';
   import {
     campaignsFailed,
     getCampaigns,
+    getCurrentCampaign,
     getUnreadableCampaigns
   } from '$lib/campaigns/service.svelte';
   import CampaignForm from '$lib/campaigns/ui/CampaignForm.svelte';
   import CampaignView from '$lib/campaigns/ui/CampaignView.svelte';
   import { screen } from '$lib/campaigns/ui/screen.svelte';
-  import { getLocale, t } from '$lib/i18n';
-  import { getChoices } from '$lib/settings/preferences.svelte';
+  import type { LoadedCampaign } from '$lib/campaigns/types';
+  import { getLocale, t, type MessageKey } from '$lib/i18n';
 
   const campaigns = $derived(getCampaigns());
-  const current = $derived(getChoices().campaignId);
+  // Never an archived one, even if the settings still name it.
+  const current = $derived(getCurrentCampaign()?.id);
   const shown = $derived(screen.selected ?? current);
   const selected = $derived(campaigns?.find((campaign) => campaign.id === shown));
   const unreadable = $derived(getUnreadableCampaigns());
+  const active = $derived(campaigns?.filter((campaign) => !campaign.archived) ?? []);
+  const archived = $derived(campaigns?.filter((campaign) => campaign.archived) ?? []);
+
+  const REFUSALS: Readonly<Record<Refusal, MessageKey>> = {
+    notArchive: 'campaigns.import.notArchive',
+    tooNew: 'campaigns.import.tooNew',
+    tooLarge: 'campaigns.import.tooLarge',
+    failed: 'campaigns.failed'
+  };
+  let importing = $state(false);
+  let refusal: Refusal | null = $state(null);
 
   let detail: HTMLElement | undefined = $state();
   let create: HTMLButtonElement | undefined = $state();
@@ -40,12 +55,48 @@
     else create?.focus();
   }
 
+  // The button used may be gone with the campaign it was on: go to the new one.
+  async function show(id: string) {
+    await select(id);
+    detail?.querySelector<HTMLElement>('h2')?.focus();
+  }
+
+  async function importArchive() {
+    importing = true;
+    refusal = null;
+    try {
+      const id = await importCampaign(t('campaigns.import.title'), [
+        { name: t('campaigns.archive.files'), extensions: ['zip'] }
+      ]);
+      if (id) await show(id);
+    } catch (error) {
+      console.error(error);
+      refusal = refusalOf(error);
+    }
+    importing = false;
+  }
+
   async function onDeleted() {
     screen.selected = null;
     await tick();
     create?.focus();
   }
 </script>
+
+{#snippet item(campaign: LoadedCampaign)}
+  <li>
+    <button
+      type="button"
+      class="item"
+      aria-current={campaign.id === shown ? 'true' : undefined}
+      onclick={() => select(campaign.id)}
+    >
+      <strong>{campaign.name}</strong>
+      {#if campaign.genre}<span>{campaign.genre}</span>{/if}
+      {#if campaign.id === current}<em>{t('campaigns.current')}</em>{/if}
+    </button>
+  </li>
+{/snippet}
 
 <div class="page">
   <h1 class="ornate">{t('module.campaigns')}</h1>
@@ -54,6 +105,9 @@
   {/if}
   {#if unreadable > 0}
     <p class="alert" role="alert">{t('campaigns.unreadable', { count: unreadable })}</p>
+  {/if}
+  {#if refusal}
+    <p class="alert" role="alert">{t(REFUSALS[refusal])}</p>
   {/if}
 
   {#if screen.draft}
@@ -65,39 +119,48 @@
   {:else}
     <div class="panes">
       <div class="list">
-        <button
-          type="button"
-          class="button"
-          bind:this={create}
-          onclick={() => (screen.draft = newCampaignDraft(getLocale()))}
-        >
-          {t('campaigns.new')}
-        </button>
-        {#if campaigns.length === 0}
+        <div class="list-actions">
+          <button
+            type="button"
+            class="button"
+            bind:this={create}
+            onclick={() => (screen.draft = newCampaignDraft(getLocale()))}
+          >
+            {t('campaigns.new')}
+          </button>
+          <button type="button" class="button" disabled={importing} onclick={importArchive}>
+            {t('campaigns.import')}
+          </button>
+        </div>
+        {#if active.length === 0}
           <p class="empty">{t('campaigns.none')}</p>
         {:else}
           <ul aria-label={t('module.campaigns')}>
-            {#each campaigns as campaign (campaign.id)}
-              <li>
-                <button
-                  type="button"
-                  class="item"
-                  aria-current={campaign.id === shown ? 'true' : undefined}
-                  onclick={() => select(campaign.id)}
-                >
-                  <strong>{campaign.name}</strong>
-                  {#if campaign.genre}<span>{campaign.genre}</span>{/if}
-                  {#if campaign.id === current}<em>{t('campaigns.current')}</em>{/if}
-                </button>
-              </li>
+            {#each active as campaign (campaign.id)}
+              {@render item(campaign)}
             {/each}
           </ul>
+        {/if}
+        {#if archived.length > 0}
+          <details bind:open={screen.showArchived}>
+            <summary>{t('campaigns.archived', { count: archived.length })}</summary>
+            <ul aria-label={t('campaigns.archived', { count: archived.length })}>
+              {#each archived as campaign (campaign.id)}
+                {@render item(campaign)}
+              {/each}
+            </ul>
+          </details>
         {/if}
       </div>
       <div class="detail" bind:this={detail}>
         {#if selected}
           {#key selected.id}
-            <CampaignView campaign={selected} current={selected.id === current} {onDeleted} />
+            <CampaignView
+              campaign={selected}
+              current={selected.id === current}
+              {onDeleted}
+              onCopied={show}
+            />
           {/key}
         {:else if campaigns.length > 0}
           <p class="empty">{t('campaigns.select')}</p>
@@ -149,6 +212,21 @@
   .detail {
     flex: 3 1 22rem;
     min-width: 0;
+  }
+
+  .list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  details {
+    margin-top: 1rem;
+  }
+
+  summary {
+    color: var(--muted);
+    cursor: pointer;
   }
 
   ul {

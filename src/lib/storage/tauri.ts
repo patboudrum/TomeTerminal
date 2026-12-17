@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import type { CopyPlan } from '$lib/campaigns/archive';
 import type { Imported } from '$lib/campaigns/media';
 import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
@@ -64,4 +65,26 @@ export const tauriMedia = {
   remove: (campaign: string, file: string) => invoke<void>('delete_media', { campaign, file }),
   /** Where the page reads a file from: served by the application, never a path. */
   url: (campaign: string, file: string) => convertFileSrc(`${campaign}/${file}`, 'media')
+};
+
+/** What an export writes beside the campaign, and what its dialog offers. */
+export interface ExportRequest {
+  readonly name: string;
+  /** ISO 8601. */
+  readonly exportedAt: string;
+  readonly title: string;
+  readonly fileName: string;
+  readonly filters: readonly FileFilter[];
+}
+
+/** Whole campaigns copied: in the data folder, or to and from a zip the player picks. */
+export const tauriArchive = {
+  duplicate: (source: string, target: string, plan: CopyPlan) =>
+    invoke<number>('copy_campaign', { source, target, plan }),
+  /** `null` when the player gives up, else how many media files were not found. */
+  export: (campaign: string, plan: CopyPlan, request: ExportRequest) =>
+    invoke<number | null>('export_campaign', { campaign, plan, ...request }),
+  /** False when the player gives up; rejects with why the archive was refused. */
+  import: (title: string, filters: readonly FileFilter[], target: string) =>
+    invoke<boolean>('import_campaign', { title, filters, target })
 };

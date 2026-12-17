@@ -1,4 +1,5 @@
 /** What goes into an exported file. */
+import { safeName } from '$lib/storage/file-name';
 import type { StoredTable } from '../library/draft';
 import { tableToCsv } from './csv';
 import { writeJson } from './json';
@@ -23,15 +24,8 @@ export function withLinked(
   return [...found.values()];
 }
 
-/** A name the three systems accept. */
 export function fileName(name: string, format: Format): string {
-  const safe = name
-    .replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80)
-    .replace(/^\.+|[. ]+$/g, '');
-  return `${safe || 'tables'}.${format}`;
+  return `${safeName(name) || 'tables'}.${format}`;
 }
 
 export interface ExportOptions {

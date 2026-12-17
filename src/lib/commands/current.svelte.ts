@@ -53,7 +53,9 @@ export function currentCommands(shell: ShellActions): Command[] {
     t,
     macros: getMacros() ?? [],
     inCampaign: campaign !== undefined,
-    campaigns: (getCampaigns() ?? []).filter(({ id }) => id !== getChoices().campaignId),
+    campaigns: (getCampaigns() ?? []).filter(
+      ({ id, archived }) => id !== getChoices().campaignId && !archived
+    ),
     scenes: (campaign ? allScenes(campaign) : [])
       .filter(({ scene }) => scene.id !== campaign?.currentSceneId)
       .map(({ scene, session }) => ({ id: scene.id, name: scene.name, session: session.name })),

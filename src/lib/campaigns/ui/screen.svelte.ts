@@ -5,6 +5,8 @@ import type { ElementKind, MediaKind } from '../types';
 export const screen = $state<{
   /** The campaign shown; `null` for the current one. */
   selected: string | null;
+  /** Whether the archived campaigns are listed. */
+  showArchived: boolean;
   /** The campaign being written. */
   draft: CampaignDraft | null;
   /** The scenario, session or scene being written, if any. */
@@ -23,6 +25,7 @@ export const screen = $state<{
   media: MediaDraft | null;
 }>({
   selected: null,
+  showArchived: false,
   draft: null,
   story: null,
   open: {},

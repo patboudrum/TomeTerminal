@@ -5,6 +5,7 @@
   import { editCampaignDraft } from '../draft';
   import { deleteCampaign, setCurrentCampaign } from '../service.svelte';
   import type { LoadedCampaign } from '../types';
+  import CampaignTools from './CampaignTools.svelte';
   import ElementList from './ElementList.svelte';
   import MediaList from './MediaList.svelte';
   import StoryList from './StoryList.svelte';
@@ -13,8 +14,14 @@
   let {
     campaign,
     current,
-    onDeleted
-  }: { campaign: LoadedCampaign; current: boolean; onDeleted: () => void } = $props();
+    onDeleted,
+    onCopied
+  }: {
+    campaign: LoadedCampaign;
+    current: boolean;
+    onDeleted: () => void;
+    onCopied: (id: string) => void;
+  } = $props();
 
   const skin = $derived(SKINS.find((candidate) => candidate.id === campaign.skin));
 
@@ -25,6 +32,9 @@
 </script>
 
 <h2 tabindex="-1">{campaign.name}</h2>
+{#if campaign.archived}
+  <p class="archived">{t('campaigns.archived.notice')}</p>
+{/if}
 
 {#snippet fact(label: string, value: string, long = false)}
   <div>
@@ -47,18 +57,22 @@
 </dl>
 
 <div class="actions">
-  <button
-    type="button"
-    class="button"
-    onclick={() => setCurrentCampaign(current ? undefined : campaign.id)}
-  >
-    {t(current ? 'campaigns.leave' : 'campaigns.play')}
-  </button>
+  {#if !campaign.archived}
+    <button
+      type="button"
+      class="button"
+      onclick={() => setCurrentCampaign(current ? undefined : campaign.id)}
+    >
+      {t(current ? 'campaigns.leave' : 'campaigns.play')}
+    </button>
+  {/if}
   <button type="button" class="button" onclick={() => (screen.draft = editCampaignDraft(campaign))}>
     {t('campaigns.edit')}
   </button>
   <button type="button" class="button" onclick={remove}>{t('campaigns.delete')}</button>
 </div>
+
+<CampaignTools {campaign} {onCopied} />
 
 <div class="view">
   <ChoiceGroup
@@ -97,6 +111,11 @@
     margin-top: 1.5rem;
     border-top: 1px solid var(--line);
     padding-top: 0.75rem;
+  }
+
+  .archived {
+    color: var(--muted);
+    font-style: italic;
   }
 
   h2 {

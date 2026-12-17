@@ -103,6 +103,8 @@ export interface StoryNode extends StoryItem {
 }
 
 export interface LoadedCampaign extends Campaign {
+  /** Put away: listed apart, and not played. */
+  readonly archived: boolean;
   readonly scenarios: readonly StoryNode[];
   /** The scene being played, if any; may name a scene that is in the trash. */
   readonly currentSceneId: string;

@@ -3,8 +3,10 @@
  * only remembers which ones are in the trash.
  */
 import type { Database, Row } from '$lib/storage/database';
+import { CLEAR_TRASH } from './archive';
 import { elementsOf, insertElement, removeElement, toElement } from './elements';
 import { insertMedia, mediaOf, removeMedia, toMedia } from './media';
+import { deleteMeta, META, writeMeta, type MetaKey } from './meta';
 import { buildTree, childLevel } from './story';
 import { insertItem, PARENT_COLUMN, removeItem, tableOf } from './trash-kinds';
 import type {
@@ -32,9 +34,6 @@ export interface CampaignList {
   readonly unreadable: number;
 }
 
-const DEFINITION = 'campaign';
-const CURRENT_SCENE = 'currentScene';
-const TENSION = 'tension';
 const FIELDS = ['genre', 'system', 'language', 'skin', 'aiPrompt', 'createdAt'] as const;
 
 /** The stored definition; the folder name is the identifier, so a copied folder stays usable. */
@@ -71,15 +70,12 @@ async function treeOf(db: Database): Promise<StoryNode[]> {
   });
 }
 
-async function metaOf(db: Database, key: string): Promise<string | undefined> {
+async function metaOf(db: Database, key: MetaKey): Promise<string | undefined> {
   const [row] = await db.query('SELECT value FROM meta WHERE key = ?', [key]);
   return row && String(row.value);
 }
 
-const setMeta = (db: Database, key: string, value: string) =>
-  db.batch([
-    { sql: 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', params: [key, value] }
-  ]);
+const setMeta = (db: Database, key: MetaKey, value: string) => db.batch([writeMeta(key, value)]);
 
 export function createCampaignStore(sources: CampaignSources) {
   /** The campaigns that are not in the trash. */
@@ -96,12 +92,28 @@ export function createCampaignStore(sources: CampaignSources) {
   }
 
   async function definition(db: Database, id: string): Promise<Campaign | undefined> {
-    const json = await metaOf(db, DEFINITION);
+    const json = await metaOf(db, META.definition);
     return json === undefined ? undefined : parseDefinition(id, json);
   }
 
   async function siblings(db: Database, level: Level, parentId: string): Promise<StoryItem[]> {
     return (await itemsOf(db, level)).filter((item) => item.parentId === parentId);
+  }
+
+  /** A campaign with all it holds; nothing for a folder without a definition. */
+  async function load(id: string): Promise<LoadedCampaign | undefined> {
+    const db = await sources.database(id);
+    const campaign = await definition(db, id);
+    if (!campaign) return undefined;
+    return {
+      ...campaign,
+      archived: (await metaOf(db, META.archived)) !== undefined,
+      scenarios: await treeOf(db),
+      currentSceneId: (await metaOf(db, META.currentScene)) ?? '',
+      elements: await elementsOf(db),
+      media: await mediaOf(db),
+      tension: Number(await metaOf(db, META.tension)) || 0
+    };
   }
 
   return {
@@ -110,7 +122,7 @@ export function createCampaignStore(sources: CampaignSources) {
 
     /** Writes the definition, creating the folder of a new campaign. */
     async save({ id, ...data }: Campaign): Promise<void> {
-      await setMeta(await sources.database(id), DEFINITION, JSON.stringify(data));
+      await setMeta(await sources.database(id), META.definition, JSON.stringify(data));
     },
 
     async list(): Promise<CampaignList> {
@@ -118,18 +130,9 @@ export function createCampaignStore(sources: CampaignSources) {
       let unreadable = 0;
       for (const id of await ids()) {
         try {
-          const db = await sources.database(id);
-          const campaign = await definition(db, id);
           // A folder without a definition is not a campaign (yet).
-          if (!campaign) continue;
-          campaigns.push({
-            ...campaign,
-            scenarios: await treeOf(db),
-            currentSceneId: (await metaOf(db, CURRENT_SCENE)) ?? '',
-            elements: await elementsOf(db),
-            media: await mediaOf(db),
-            tension: Number(await metaOf(db, TENSION)) || 0
-          });
+          const campaign = await load(id);
+          if (campaign) campaigns.push(campaign);
         } catch (error) {
           console.error(error);
           unreadable += 1;
@@ -287,12 +290,29 @@ export function createCampaignStore(sources: CampaignSources) {
     },
 
     async setTension(campaignId: string, level: number): Promise<void> {
-      await setMeta(await open(campaignId), TENSION, String(level));
+      await setMeta(await open(campaignId), META.tension, String(level));
     },
 
     /** Empty for none. */
     async setCurrentScene(campaignId: string, sceneId: string): Promise<void> {
-      await setMeta(await open(campaignId), CURRENT_SCENE, sceneId);
+      await setMeta(await open(campaignId), META.currentScene, sceneId);
+    },
+
+    async setArchived(campaignId: string, archived: boolean): Promise<void> {
+      const db = await open(campaignId);
+      await db.batch([archived ? writeMeta(META.archived, '1') : deleteMeta(META.archived)]);
+    },
+
+    /**
+     * Takes in a folder unpacked from an archive: at the current schema, without a trash, not
+     * archived. Throws when it does not hold a readable campaign.
+     */
+    async adopt(id: string): Promise<LoadedCampaign> {
+      const db = await open(id);
+      await db.batch([CLEAR_TRASH, deleteMeta(META.archived)]);
+      const campaign = await load(id);
+      if (!campaign) throw new Error('No campaign in this folder');
+      return campaign;
     }
   };
 }

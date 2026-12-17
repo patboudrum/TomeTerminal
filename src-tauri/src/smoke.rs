@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use tauri::State;
 
+use crate::archive::{self, Plan};
 use crate::media::{self, Imported};
 use crate::paths::Paths;
 
@@ -57,6 +58,25 @@ pub fn smoke_add_media(
     let imported = media::add(&paths, &campaign, &batch, std::slice::from_ref(&source));
     let _ = std::fs::remove_file(source);
     imported
+}
+
+/// Under `--smoke-test` only, in place of the file dialogs: exports a campaign to a temporary
+/// zip and imports it as `target`.
+#[tauri::command(async)]
+pub fn smoke_archive(
+    paths: State<'_, Paths>,
+    campaign: String,
+    target: String,
+    plan: Plan,
+) -> Result<(), String> {
+    if !requested() {
+        return Err("only for the smoke test".into());
+    }
+    let file = std::env::temp_dir().join(format!("tome-terminal-{}.zip", std::process::id()));
+    let done = archive::export(&paths, &campaign, &plan, "smoke", "", &file)
+        .and_then(|_| archive::import(&paths, &file, &target));
+    let _ = std::fs::remove_file(file);
+    done
 }
 
 fn report(outcome: Result<(), String>) {

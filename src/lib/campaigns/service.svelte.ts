@@ -14,7 +14,7 @@ import { toCampaign, toStoryItem, type CampaignDraft, type StoryDraft } from './
 import { playContext } from './story';
 import { campaignStore as store } from './tauri';
 import { CAMPAIGN_KIND } from './trash-kinds';
-import type { Level, LoadedCampaign } from './types';
+import type { Campaign, Level, LoadedCampaign } from './types';
 
 /** Where an item of a campaign is. */
 export interface ItemRef {
@@ -47,10 +47,10 @@ export function campaignsLoaded(): boolean {
   return loaded;
 }
 
-/** The campaign being played, if it is still there. */
+/** The campaign being played, if it is still there and not put away. */
 export function getCurrentCampaign(): LoadedCampaign | undefined {
   const id = getChoices().campaignId;
-  return campaigns?.find((campaign) => campaign.id === id);
+  return campaigns?.find((campaign) => campaign.id === id && !campaign.archived);
 }
 
 export function setCurrentCampaign(id: string | undefined): Promise<void> {
@@ -124,22 +124,29 @@ export function saveCampaign(draft: CampaignDraft): Promise<boolean> {
       return;
     }
     await setCurrentCampaign(after.id);
-    // Undoing a creation puts the campaign in the trash, where it can still be found.
-    const deletion = deletionOf(after);
-    let trashed: string | undefined;
-    record({
-      description,
-      subject,
-      scope: subject,
-      undo: async () => {
-        trashed = await discard(deletion, trashed);
-        await refreshCampaigns();
-      },
-      redo: async () => {
-        await recover(trashed!);
-        await refreshCampaigns();
-      }
-    });
+    recordCreation(after, 'history.campaignAdd');
+  });
+}
+
+/** Undoing a creation puts the campaign in the trash, where it can still be found. */
+export function recordCreation(
+  campaign: Pick<Campaign, 'id' | 'name'>,
+  key: 'history.campaignAdd' | 'history.campaignCopy' | 'history.campaignImport'
+): void {
+  const deletion = deletionOf(campaign);
+  let trashed: string | undefined;
+  record({
+    description: { key, values: { name: campaign.name } },
+    subject: campaign.id,
+    scope: campaign.id,
+    undo: async () => {
+      trashed = await discard(deletion, trashed);
+      await refreshCampaigns();
+    },
+    redo: async () => {
+      await recover(trashed!);
+      await refreshCampaigns();
+    }
   });
 }
 

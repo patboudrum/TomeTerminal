@@ -410,3 +410,28 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Accès rapides** : dés, oracles, tables et macros favorites (le jet s'affiche dans les Dés, comme depuis la palette).
 - **Reporté** : journal récent (étape 6), disposition personnalisable, derniers jets et résultats.
 
+## ADR-037 — Archiver, dupliquer, exporter et importer une campagne (complète ADR-031 et ADR-035)
+- **Archivage** : clé `archived` de la base de la campagne (aucune migration), donc transporté avec elle. Une campagne
+  archivée est listée à part, ne peut pas être la campagne en cours et n'est proposée ni par la palette ni par le tableau
+  de bord. Le bouton inverse suffit : pas d'annulation enregistrée.
+- **Une seule mécanique de copie** (`src-tauri/src/archive.rs`) : copie cohérente de la base (API de sauvegarde SQLite),
+  instructions SQL fournies par le frontend (le schéma reste en TypeScript), `VACUUM` pour que rien de supprimé ne reste
+  dans les pages libres, puis les seuls fichiers de média nommés par la base. La copie se prépare dans `.staging/` puis
+  prend sa place d'un seul déplacement ; la source n'est que lue.
+- **Copie complète** : tout sauf la corbeille. **Modèle** : fiche, scénarios, éléments et médias ; sans sessions, scènes
+  ni tension, horloges et jauges à 0, éléments résolus ou partis de nouveau actifs.
+- **Archive** : zip non chiffré avec `manifest.json` (format `tome-terminal.campaign`, version 1), `campaign.sqlite` (sans
+  corbeille) et `media/`. SQLite est un format ouvert : pas de second export en JSON.
+- **Import** : toujours une **nouvelle** campagne (nouvel identifiant), désarchivée ; annulable comme une création.
+- **Une archive est une donnée étrangère** : seuls les trois noms attendus sont extraits (aucun chemin venu du zip),
+  tailles bornées à la lecture (manifeste 64 Ko, base 512 Mo, média 50 Mo, total 4 Go, 10 000 entrées), images vérifiées
+  à leur contenu, base contrôlée (`quick_check`) et **refusée si elle contient déclencheur, vue ou table virtuelle** (rien
+  ne doit s'exécuter de lui-même). Au moindre refus, rien ne reste sur le disque.
+- **À revoir à l'étape 6** : la recherche FTS5 ajoutera une table virtuelle et des déclencheurs ; le contrôle devra les
+  reconnaître (ou l'export les retirer et l'import les reconstruire).
+- **Dépendance** : `zip` 9 (MIT, dépôt zip-rs/zip2, actif), réduite à deflate par `zlib-rs` (ni chiffrement, ni bzip2, ni
+  zstd). **Écartés** : écrire et surtout lire le format zip à la main (risque sur des fichiers étrangers) ; une
+  bibliothèque JavaScript (les médias traverseraient l'IPC).
+- **Reporté** : historique des jets (il est dans la bibliothèque, pas dans la campagne), fusion d'une archive dans une
+  campagne existante, copie assistée des campagnes au changement de dossier de données (annoncée par l'ADR-014).
+

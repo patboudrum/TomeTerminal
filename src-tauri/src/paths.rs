@@ -80,9 +80,8 @@ impl Paths {
 
     /// Erases the folder of a campaign, for good. A campaign already gone is not an error.
     pub fn delete_campaign(&self, id: &str) -> Result<(), String> {
-        let database = self.campaign_database(id)?;
-        let folder = database.parent().ok_or("campaign without a folder")?;
-        match fs::remove_dir_all(folder) {
+        let folder = self.campaign_folder(id)?;
+        match fs::remove_dir_all(&folder) {
             Ok(()) => Ok(()),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
             Err(error) => Err(format!("cannot delete {}: {error}", folder.display())),
@@ -96,17 +95,26 @@ impl Paths {
         if !database.is_file() {
             return Err(format!("no such campaign: {id:?}"));
         }
-        // Names made by the application: a stem and a known extension, no separator.
-        let valid = file.len() <= 80
-            && file.split_once('.').is_some_and(|(stem, extension)| {
-                is_identifier(stem)
-                    && !stem.starts_with('-')
-                    && ["png", "jpg", "gif", "webp"].contains(&extension)
-            });
-        if !valid {
+        if !is_media_name(file) {
             return Err(format!("invalid media file name: {file:?}"));
         }
         Ok(database.with_file_name("media").join(file))
+    }
+
+    /// The folder of a campaign, whether it exists or not.
+    pub fn campaign_folder(&self, id: &str) -> Result<PathBuf, String> {
+        let database = self.campaign_database(id)?;
+        let folder = database.parent().ok_or("campaign without a folder")?;
+        Ok(folder.to_path_buf())
+    }
+
+    /// Where a campaign is prepared before taking its place (ADR-037): beside `campaigns/`, so
+    /// that it is never listed half made, and on the same file system, so that it moves at once.
+    pub fn staging(&self, name: &str) -> Result<PathBuf, String> {
+        if !is_identifier(name) || name.len() > 64 {
+            return Err(format!("invalid identifier: {name:?}"));
+        }
+        Ok(self.data_dir()?.join(".staging").join(name))
     }
 
     /// Database file of a campaign (ADR-004: one folder and one SQLite file per campaign).
@@ -121,6 +129,16 @@ impl Paths {
             .join(id)
             .join("campaign.sqlite"))
     }
+}
+
+/// Names made by the application: a stem and a known extension, no separator.
+pub fn is_media_name(file: &str) -> bool {
+    file.len() <= 80
+        && file.split_once('.').is_some_and(|(stem, extension)| {
+            is_identifier(stem)
+                && !stem.starts_with('-')
+                && ["png", "jpg", "gif", "webp"].contains(&extension)
+        })
 }
 
 /// Lowercase letters, digits and hyphens: safe as a name in any file system.

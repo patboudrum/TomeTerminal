@@ -8,7 +8,7 @@ use std::time::Duration;
 use rusqlite::backup::Progress;
 use rusqlite::limits::Limit;
 use rusqlite::types::{Value as Sql, ValueRef};
-use rusqlite::{params_from_iter, Connection, TransactionBehavior};
+use rusqlite::{params_from_iter, Connection, OpenFlags, TransactionBehavior};
 use serde::Deserialize;
 use serde_json::{Map, Value as Json};
 
@@ -110,10 +110,47 @@ pub fn batch(file: &Path, statements: &[Statement]) -> Result<(), String> {
 
 /// Consistent copy next to the database, taken before migrating away from `version`.
 pub fn backup(file: &Path, version: u32) -> Result<(), String> {
-    let copy = file.with_extension(format!("v{version}.bak"));
+    copy(file, &file.with_extension(format!("v{version}.bak")))
+}
+
+/// Consistent copy of a database, even while it is being written.
+pub fn copy(file: &Path, target: &Path) -> Result<(), String> {
     open(file)?
-        .backup("main", copy, None::<fn(Progress)>)
+        .backup("main", target, None::<fn(Progress)>)
         .map_err(text)
+}
+
+/// Rewrites a database with its live content only: nothing deleted stays in its free pages.
+/// Not reachable from the webview, as VACUUM needs the right to attach that `open` removes.
+pub fn compact(file: &Path) -> Result<(), String> {
+    Connection::open(file)
+        .and_then(|connection| connection.execute_batch("VACUUM"))
+        .map_err(text)
+}
+
+/// For a database from elsewhere: sound, and nothing in it that would run by itself. The
+/// application creates no trigger, view or virtual table.
+pub fn check(file: &Path) -> Result<(), String> {
+    let connection =
+        Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(text)?;
+    let health: String = connection
+        .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))
+        .map_err(text)?;
+    if health != "ok" {
+        return Err(format!("damaged database: {health}"));
+    }
+    let active: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type IN ('trigger', 'view') OR sql LIKE 'CREATE VIRTUAL%'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(text)?;
+    if active > 0 {
+        return Err("database with triggers, views or virtual tables".into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -193,6 +230,37 @@ mod tests {
             assert!(query(&file, &escape).is_err(), "{sql}");
         }
         assert!(!other.exists());
+    }
+
+    #[test]
+    fn compacting_leaves_nothing_of_what_was_deleted() {
+        let root = TempDir::new("db-compact");
+        let file = database(&root);
+        let secret = "a very private sentence".repeat(50);
+        let insert = statement("INSERT INTO t (name) VALUES (?)", vec![json!(secret)]);
+        batch(&file, &[insert, statement("DELETE FROM t", vec![])]).unwrap();
+        compact(&file).unwrap();
+        let bytes = fs::read(&file).unwrap();
+        assert!(!bytes.windows(14).any(|part| part == b"a very private"));
+    }
+
+    #[test]
+    fn check_refuses_what_would_run_by_itself() {
+        for sql in [
+            "CREATE TRIGGER x AFTER INSERT ON t BEGIN DELETE FROM t; END",
+            "CREATE VIEW x AS SELECT * FROM t",
+            "CREATE VIRTUAL TABLE x USING fts5(y)",
+        ] {
+            let root = TempDir::new("db-check");
+            let file = database(&root);
+            check(&file).unwrap();
+            batch(&file, &[statement(sql, vec![])]).unwrap();
+            assert!(check(&file).is_err(), "{sql}");
+        }
+        let root = TempDir::new("db-check-garbage");
+        let file = root.path().join("garbage.sqlite");
+        fs::write(&file, b"not a database, not at all").unwrap();
+        assert!(check(&file).is_err());
     }
 
     #[test]

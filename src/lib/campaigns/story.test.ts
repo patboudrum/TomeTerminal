@@ -20,6 +20,7 @@ const campaign = (currentSceneId = ''): LoadedCampaign => ({
   skin: '',
   aiPrompt: '',
   createdAt: '2026-12-13',
+  archived: false,
   currentSceneId,
   elements: [],
   media: [],

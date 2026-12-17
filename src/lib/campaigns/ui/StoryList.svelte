@@ -94,7 +94,7 @@
               {#if item.summary}<p>{item.summary}</p>{/if}
             </div>
             <span class="actions">
-              {#if level === 'scene'}
+              {#if level === 'scene' && !campaign.archived}
                 <button
                   type="button"
                   class="button"
