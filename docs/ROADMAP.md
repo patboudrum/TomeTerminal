@@ -90,7 +90,7 @@
 - [x] 5.4 Horloges et jauges de progression — **validée le 2026-12-16**
 - [x] 5.5 Médias : images et cartes, dossier par campagne — **validée le 2026-12-16**
 - [x] 5.6 Tableau de bord de campagne — **validée le 2026-12-16**
-- [~] 5.7 Archivage, duplication (modèle), export / import zip — fait, **à valider**
+- [x] 5.7 Archivage, duplication (modèle), export / import zip — **validée le 2026-12-16** ; étape 5 terminée
 
 ## Étape 6 — Journal
 
@@ -183,3 +183,4 @@
 | 2026-12-16 | 5.4 | **Validée** (« go » pour la 5.5) ; fusion locale dans `main` (sans push) |
 | 2026-12-16 | 5.5 | **Validée** (« go » pour la 5.6) ; fusion locale dans `main` (sans push) |
 | 2026-12-16 | 5.6 | **Validée** (« go » pour la 5.7) ; fusion locale dans `main` (sans push) |
+| 2026-12-16 | 5.7 | **Validée** ; fusion dans `main` et push de `main` autorisés ; étape 5 terminée |

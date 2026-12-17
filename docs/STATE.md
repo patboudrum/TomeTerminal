@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-16 (phase 5.7 faite, à valider)_
+_Dernière mise à jour : 2026-12-16 (étape 5 terminée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -19,15 +19,15 @@ _Dernière mise à jour : 2026-12-16 (phase 5.7 faite, à valider)_
 - **Phase 4.3 (tension, fils narratifs, personnages) validée** (2026-12-12), fusionnée dans `main` et poussée.
 - **Étape 4 terminée** : **phase 4.4 (générateurs et packs d'oracles) validée** (2026-12-12), fusionnée dans `main`
   et poussée.
-- **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main`, non poussée.
-- **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main`, non poussée.
-- **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main`, non
+- **Phase 5.1 (campagnes et scénarios) validée** (2026-12-13), fusionnée dans `main` et poussée.
+- **Phase 5.2 (sessions et scènes) validée** (2026-12-13), fusionnée dans `main` et poussée.
+- **Phase 5.3 (personnages, lieux, factions, objets, fils, notes) validée** (2026-12-13), fusionnée dans `main` et
   poussée.
-- **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main`, non poussée.
-- **Phase 5.7 (archivage, duplication, export / import zip) faite, à valider** (branche `feat/5-7-archive-export`) ; elle
-  termine l'étape 5.
+- **Phase 5.4 (horloges et jauges) validée** (2026-12-16), fusionnée dans `main` et poussée.
+- **Phase 5.5 (médias : images et cartes) validée** (2026-12-16), fusionnée dans `main` et poussée.
+- **Phase 5.6 (tableau de bord de campagne) validée** (2026-12-16), fusionnée dans `main` et poussée.
+- **Étape 5 terminée** : **phase 5.7 (archivage, duplication, export / import zip) validée** (2026-12-16), fusionnée dans
+  `main` et poussée.
 - Ensuite : **6.1** (éditeur Markdown du journal).
 
 ## Fait (étape 1)
