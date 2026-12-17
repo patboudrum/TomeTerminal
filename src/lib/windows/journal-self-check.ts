@@ -6,6 +6,8 @@ import { editElementDraft, newElementDraft } from '$lib/campaigns/draft';
 import { saveElement } from '$lib/campaigns/element-service.svelte';
 import { getCampaigns } from '$lib/campaigns/service.svelte';
 import { showInCampaigns } from '$lib/campaigns/ui/navigate';
+import { getHistory } from '$lib/dice/history/service.svelte';
+import { roll } from '$lib/dice/ui/roller.svelte';
 import { readEntries, readEntry } from '$lib/journal/service.svelte';
 import {
   getOpenEntry,
@@ -103,6 +105,46 @@ async function checkLinks(campaignId: string, body: () => Promise<string | undef
   await untilRead(body, (text) => text === TYPED, 'the link was not removed');
 }
 
+const click = (selector: string) => {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`window self-check: nothing to press at ${selector}`);
+  element.click();
+};
+
+/**
+ * A roll sent from the dice screen, then inserted from the journal: both can be undone in the
+ * editor, which leaves the entry as it was.
+ */
+async function checkResults(body: () => Promise<string | undefined>) {
+  const { undo: undoTyping } = await import('@codemirror/commands');
+  await goto(resolve(getModule('dice').path));
+  roll('2d4');
+  await until(
+    () => getHistory()?.rolls.some((entry) => entry.input === '2d4'),
+    'the roll was not recorded'
+  );
+  await until(() => document.querySelector('main .send button') !== null, 'no way to the journal');
+  click('main .send button');
+  await untilRead(body, (text) => text?.includes('2d4 = ') === true, 'the roll was not added');
+
+  const view = async () => {
+    await goto(resolve(getModule('play').path));
+    const found = await editor();
+    await until(() => found.state.doc.toString().includes('2d4'), 'the editor lacks the roll');
+    return found;
+  };
+  undoTyping(await view());
+  await untilRead(body, (text) => text === TYPED, 'the added roll was not undone');
+
+  const again = await editor();
+  click('main .picker > button');
+  await until(() => document.querySelector('main .picker li') !== null, 'no result to insert');
+  click('main .picker li button');
+  await until(() => again.state.doc.toString().includes('2d4'), 'the result was not inserted');
+  undoTyping(again);
+  await untilRead(body, (text) => text === TYPED, 'the inserted roll was not undone');
+}
+
 /** In the main window, which leaves the journal for another screen when done. */
 export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await goto(resolve(getModule('play').path));
@@ -160,6 +202,7 @@ export async function runJournalSelfCheck(campaignId: string): Promise<void> {
   await untilRead(body, (text) => text === TYPED, 'the deleted entry did not come back');
   await untilRead(filing, (text) => text === filed, 'it came back without its place or tag');
   await checkLinks(campaignId, body);
+  await checkResults(body);
 
   // Typed in the other window and closed at once: only closing can have saved it.
   await goto(resolve('/'));
@@ -196,6 +239,12 @@ export async function typeAndReport(): Promise<void> {
   await until(() => getOpenEntry()?.id === id, 'the journal window could not delete an entry');
   const view = await editor();
   await until(() => view.state.doc.toString() === TYPED, 'the editor does not show the entry');
+  // Sent as another window would: the main one passes it on to this one.
+  await callMain('journal.append', { campaignId, block: '> routed' });
+  await until(() => view.state.doc.toString().includes('> routed'), 'nothing came to the journal');
+  const { undo: undoTyping } = await import('@codemirror/commands');
+  undoTyping(view);
+  await until(() => view.state.doc.toString() === TYPED, 'what came was not undone');
   const elementId = placeOf(campaignId)!.id;
   await showInCampaigns({ view: 'elements', campaignId, kind: 'location', elementId });
   view.dispatch({ changes: { from: view.state.doc.length, insert: LAST_WORDS } });

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { drawBlock } from '$lib/journal/results';
+  import SendToJournal from '$lib/journal/ui/SendToJournal.svelte';
+  import { getLastDraw } from '$lib/tables/ui/drawer.svelte';
   import { tick } from 'svelte';
   import { getLocale, t } from '$lib/i18n';
   import { getChoices } from '$lib/settings/preferences.svelte';
@@ -60,6 +63,10 @@
     <p class="alert" role="alert">{t('tables.failed')}</p>
   {/if}
   <DrawOutcome />
+  {#if getLastDraw()}
+    {@const last = getLastDraw()!}
+    <SendToJournal id={last.id} block={(say) => drawBlock(last, say)} />
+  {/if}
   <!-- Always there, so that what appears in it is announced. -->
   <p class="status" role="status">
     {screen.status ? t(screen.status.key, screen.status.values) : ''}

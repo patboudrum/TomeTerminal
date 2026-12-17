@@ -4,6 +4,8 @@
   import GeneratorButtons from '$lib/oracles/ui/GeneratorButtons.svelte';
   import PackList from '$lib/oracles/ui/PackList.svelte';
   import { oracleHistoryFailed } from '$lib/oracles/history/service.svelte';
+  import { oracleBlock } from '$lib/journal/results';
+  import SendToJournal from '$lib/journal/ui/SendToJournal.svelte';
   import OracleForm from '$lib/oracles/ui/OracleForm.svelte';
   import OracleHistory from '$lib/oracles/ui/OracleHistory.svelte';
   import OracleOdds from '$lib/oracles/ui/OracleOdds.svelte';
@@ -43,6 +45,10 @@
         <p class="none">{t('oracle.none')}</p>
       {/if}
     </div>
+    {#if getLastEntry()}
+      {@const last = getLastEntry()!}
+      <SendToJournal id={last.id} block={(say) => oracleBlock(last, say)} />
+    {/if}
     <!-- Up here: the history itself is below the fold. -->
     {#if oracleHistoryFailed()}
       <p class="alert" role="alert">{t('oracle.history.failed')}</p>

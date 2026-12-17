@@ -5,6 +5,7 @@
 import { getChoices } from '$lib/settings/preferences.svelte';
 import { filterByTags, splitTags } from '$lib/tags';
 import { createAutosave, type SaveStatus } from './autosave';
+import { appendBlock } from './insert';
 import {
   createEntry,
   deleteEntry,
@@ -75,6 +76,9 @@ const autosave = createAutosave<EntryUpdate>(
 
 export function editEntry(changes: Partial<EntryDraft>): void {
   if (!current) return;
+  const keys = Object.keys(changes) as (keyof EntryDraft)[];
+  // The editor reports what was put into it from here: nothing to save twice.
+  if (keys.every((key) => changes[key] === current![key])) return;
   current = { ...current, ...changes };
   const { campaignId, id, title, body, storyId, tags } = current;
   autosave.change({ campaignId, id, title, body, storyId, tags });
@@ -166,6 +170,33 @@ export function followFilter(): Promise<void> {
     current = null;
     if (shown[0]) await load(shownCampaign, shown[0].id);
   });
+}
+
+/**
+ * Adds a block at the end of the entry open in the journal of that campaign, else of its latest,
+ * else of a new one. What it was added to, or `null` when it could not be.
+ */
+export function appendToJournal(campaignId: string, block: string): Promise<OpenEntry | null> {
+  let written: OpenEntry | null = null;
+  return serial(async () => {
+    if (!(await autosave.flush())) return;
+    const open = current?.campaignId === campaignId ? current : null;
+    // As it is on disk now: it may have been deleted or changed since it was read.
+    entries = await readEntries(campaignId);
+    shownCampaign = wantedCampaign = campaignId;
+    let id = entries.find((entry) => entry.id === open?.id)?.id ?? entries[0]?.id;
+    if (!id) {
+      id = crypto.randomUUID();
+      await createEntry({ campaignId, id });
+      entries = await readEntries(campaignId);
+    }
+    const entry = await readEntry({ campaignId, id });
+    if (!entry) return;
+    current = opened(entry, campaignId, open?.id === id ? open.tags : undefined);
+    editEntry({ body: appendBlock(current.body, block) });
+    if (await autosave.flush()) written = current;
+    failed = false;
+  }).then(() => written);
 }
 
 export function removeEntry(): Promise<void> {

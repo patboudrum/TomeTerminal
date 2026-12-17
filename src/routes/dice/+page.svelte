@@ -8,6 +8,8 @@
   import { getLastRoll } from '$lib/dice/ui/roller.svelte';
   import { historyFailed } from '$lib/dice/history/service.svelte';
   import { t } from '$lib/i18n';
+  import { rollBlock } from '$lib/journal/results';
+  import SendToJournal from '$lib/journal/ui/SendToJournal.svelte';
 
   let form: RollForm;
   let macros: MacroList;
@@ -17,6 +19,10 @@
   <h1 class="ornate">{t('module.dice')}</h1>
   <RollForm bind:this={form}>
     <RollTotal roll={getLastRoll()} />
+    {#if getLastRoll()}
+      {@const last = getLastRoll()!}
+      <SendToJournal id={last.id} block={(say) => rollBlock(last, say)} />
+    {/if}
     <!-- Up here: the history itself is below the fold. -->
     {#if historyFailed()}
       <p class="alert" role="alert">{t('dice.history.failed')}</p>

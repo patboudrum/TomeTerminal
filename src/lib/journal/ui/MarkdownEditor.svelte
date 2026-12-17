@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { getLocale, t } from '$lib/i18n';
   import type { Format } from '../format';
+  import { insertBlock } from '../insert';
   import { applyFormat, createState, kept, linking, type OfferLinks } from './editor';
   import { editEntry, flushJournal, journalView } from '../session.svelte';
 
@@ -26,10 +27,24 @@
     view.focus();
   }
 
+  export function insert(block: string) {
+    if (!view) return;
+    const { from, to } = view.state.selection.main;
+    const { change, cursor } = insertBlock(view.state.doc.toString(), from, to, block);
+    view.dispatch({
+      changes: change,
+      selection: { anchor: cursor },
+      scrollIntoView: true,
+      userEvent: 'input.result'
+    });
+    view.focus();
+  }
+
   // Once: what is typed must not rebuild the editor.
   onMount(() => {
     linking.offer = (typed) => offer(typed);
-    const state = kept.id === id && kept.state?.doc.toString() === body ? kept.state : undefined;
+    // What was added while it was away is applied below.
+    const state = kept.id === id ? kept.state : undefined;
     const editor = new EditorView({ parent, state: state ?? fresh() });
     editor.contentDOM.addEventListener('blur', () => void flushJournal());
     view = editor;
@@ -43,9 +58,15 @@
     };
   });
 
-  // Another entry, or the same one changed on disk: a new history, as none applies to it.
+  // Another entry, or the same one changed on disk: a new history, as none applies to it. A
+  // result added at the end is a change like another, which can be undone.
   $effect(() => {
-    if (view && (shown !== id || view.state.doc.toString() !== body)) {
+    if (!view) return;
+    const doc = view.state.doc.toString();
+    if (shown === id && doc === body) return;
+    if (shown === id && body.startsWith(doc)) {
+      view.dispatch({ changes: { from: doc.length, insert: body.slice(doc.length) } });
+    } else {
       shown = id;
       view.setState(fresh());
     }

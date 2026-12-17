@@ -491,3 +491,16 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   bouton « Lien [[ ]] ». On suit un lien depuis l'aperçu seulement.
 - **Navigation** : une fenêtre détachée demande à la principale d'afficher l'élément (`campaigns.show`).
 
+## ADR-041 — Journal : jets, oracles et tirages insérés avec leur trace (complète ADR-038)
+- **Forme** : une citation Markdown ordinaire (`journal/results.ts`) : ce qui a été obtenu, puis comment (chaque dé, d100
+  et chances, chemin des sous-tables). Figée dans la langue du moment : c'est le texte du joueur, lisible hors de l'app.
+  Les noms et textes sont échappés ; les liens `[[ ]]` d'une table restent des liens. **Écarté** : une référence à
+  l'historique (perdue si on l'efface, illisible à l'export) ; un bloc spécial propre à l'app.
+- **Deux chemins** : « Insérer un résultat » dans le journal (au curseur, 8 derniers jets, 8 dernières consultations,
+  dernier tirage) ; « Ajouter au journal » sous le résultat des écrans Dés, Oracles et Tables (à la fin).
+- **Où va un ajout** : l'entrée ouverte du journal de la campagne en cours, sinon la plus récente, sinon une nouvelle ;
+  le message la nomme. **Écarté** : demander à chaque fois (un clic de plus à chaque jet).
+- **Fenêtres** : seule la fenêtre du journal écrit dans son éditeur ; les autres passent par la principale
+  (`journal.append`), qui le lui transmet.
+- **Annulation** : celle de l'éditeur, pas l'historique de l'application.
+

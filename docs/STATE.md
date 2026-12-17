@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (phase 6.3 validée)_
+_Dernière mise à jour : 2026-12-17 (phase 6.4 à valider)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -31,9 +31,13 @@ _Dernière mise à jour : 2026-12-17 (phase 6.3 validée)_
 - **Phase 6.1 (éditeur du journal) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.2 (rattachement, chronologie, étiquettes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
 - **Phase 6.3 (liens internes) validée** (2026-12-17), fusionnée dans `main`, non poussée.
-- Ensuite : **6.4** (insertion de jets, résultats d'oracle et de tables).
+- **Phase 6.4 (insertion de résultats) à valider** (2026-12-17), sur la branche `feat/6-4-journal-results`, non
+  fusionnée.
+- Ensuite : **6.5** (recherche plein texte et modèles d'entrée).
 
 ## Fait (étape 6)
+- 6.4 : résultats dans le journal (ADR-041), `src/lib/journal/{results,insert,send}.ts`, `ui/{ResultPicker,
+  SendToJournal}.svelte`, boutons des écrans Dés, Oracles et Tables. Aucune migration.
 - 6.3 : liens `[[ ]]` (ADR-040), `src/lib/campaigns/links.ts`, `src/lib/journal/{wiki.ts,ui/editor.ts}`, migration 9 des
   campagnes (anciens noms). Nouvelle dépendance directe : `@codemirror/autocomplete`.
 - 6.2 : place dans l'histoire, chronologie et étiquettes (ADR-039), `src/lib/journal/place.ts`, `src/lib/tags.ts`
@@ -41,6 +45,14 @@ _Dernière mise à jour : 2026-12-17 (phase 6.3 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 6.4, 2026-12-17)
+- **Vraie application** : le smoke test ajoute un jet depuis l'écran Dés, l'annule dans l'éditeur, en insère un depuis le
+  journal ; depuis le journal détaché, un ajout passe par la fenêtre principale et revient.
+- WebKitGTK sous compositeur virtuel, faux pont Tauri, saisie et clics **simulés en JavaScript** : jet, oracle et tirage
+  ajoutés puis lus dans l'aperçu, liste d'insertion (Échap, focus), annulation après être allé ailleurs, sans campagne ;
+  2 skins, FR/EN, 420×560 en mode table à 150 %.
+- `pnpm verify` vert (924 tests TS, 37 tests Rust), couverture 100 % des moteurs maintenue.
 
 ## Vérifié (Fedora, 6.3, 2026-12-17)
 - **Vraie application** : le smoke test tape `[[`, prend la proposition, voit le bouton dans l'aperçu, renomme l'élément
@@ -352,6 +364,10 @@ _Dernière mise à jour : 2026-12-17 (phase 6.3 validée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 6.4 : **aucune manipulation à la main**, ni sous Windows, ni au lecteur d'écran.
+- 6.4 : seul le dernier tirage de table s'insère (les tirages ne sont pas conservés) ; les résultats plus anciens que
+  les 8 derniers ne sont pas proposés. Journal détaché : le message ne nomme pas l'entrée, et un échec ne se voit que
+  dans sa fenêtre. Un ajout ne s'annule pas par « Annuler » de l'application, seulement dans l'éditeur.
 - 6.3 : **aucune frappe au clavier physique** (dont `[` avec AltGr), rien à la main, ni sous Windows, ni au lecteur
   d'écran. Migration d'une vraie base non jouée dans la vraie application.
 - 6.3 : deux éléments du même nom ne se distinguent pas dans un lien ; un nom avec `[`, `]` ou `|` ne peut pas être lié ;

@@ -40,6 +40,7 @@ import {
   saveMacro,
   toggleFavorite
 } from '$lib/dice/macros/service.svelte';
+import { sendToJournal } from '$lib/journal/send';
 import { getLastRoll, showRoll } from '$lib/dice/ui/roller.svelte';
 import {
   createEntry,
@@ -242,6 +243,9 @@ export async function serveDetachedWindows(openModule: (id: ModuleId) => void): 
       await showInCampaigns(target);
       // In a detached window, going there brought it to the front.
       if (!getDetached().includes('campaigns')) await focusWindow();
+    },
+    'journal.append': async ({ campaignId, block }) => {
+      if (!(await sendToJournal(campaignId, block))) throw new Error('Nothing was added');
     },
     'journal.create': createEntry,
     'journal.save': saveEntry,

@@ -86,6 +86,7 @@ export interface Operations {
   'campaigns.tension': { readonly campaignId: string; readonly level: number };
   'scene.adopt': undefined;
   'campaigns.show': CampaignTarget;
+  'journal.append': { readonly campaignId: string; readonly block: string };
   'journal.create': EntryRef;
   'journal.save': EntryUpdate;
   'journal.delete': EntryRef;

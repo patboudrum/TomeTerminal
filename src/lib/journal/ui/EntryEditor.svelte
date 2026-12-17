@@ -21,6 +21,7 @@
   import { JOURNAL_LIMITS } from '../types';
   import MarkdownEditor from './MarkdownEditor.svelte';
   import Preview from './Preview.svelte';
+  import ResultPicker from './ResultPicker.svelte';
 
   let { entry, onremoved }: { entry: OpenEntry; onremoved: () => void } = $props();
 
@@ -163,6 +164,10 @@
       </div>
     {/if}
   </div>
+
+  {#if journalView.mode !== 'preview'}
+    <ResultPicker oninsert={(block) => editor?.insert(block)} />
+  {/if}
 
   <div class="panes">
     {#if journalView.mode !== 'preview'}

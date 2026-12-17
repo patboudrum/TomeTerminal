@@ -28,7 +28,12 @@
   import { roll, showRoll } from '$lib/dice/ui/roller.svelte';
   import { mirrorHistory } from '$lib/history/undo.svelte';
   import { mirrorJournal } from '$lib/journal/service.svelte';
-  import { flushJournal, newEntry, releaseJournal } from '$lib/journal/session.svelte';
+  import {
+    appendToJournal,
+    flushJournal,
+    newEntry,
+    releaseJournal
+  } from '$lib/journal/session.svelte';
   import { getLocale, t } from '$lib/i18n';
   import { mirrorOracleHistory } from '$lib/oracles/history/service.svelte';
   import { mirrorPacks } from '$lib/oracles/packs/service.svelte';
@@ -291,8 +296,10 @@
       );
     }
     if (ownModule === 'play') {
-      await getCurrentWebviewWindow().listen<{ newEntryIn: string }>(SHOW_EVENT, (event) => {
-        void newEntry(event.payload.newEntryIn);
+      type Asked = { newEntryIn: string } | { append: { campaignId: string; block: string } };
+      await getCurrentWebviewWindow().listen<Asked>(SHOW_EVENT, ({ payload }) => {
+        if ('newEntryIn' in payload) void newEntry(payload.newEntryIn);
+        else void appendToJournal(payload.append.campaignId, payload.append.block);
       });
     }
     await guardClose(flushJournal);
