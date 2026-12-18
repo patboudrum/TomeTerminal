@@ -1,5 +1,26 @@
-/** A small valid PDF of our own, for tests and the smoke test: no real sheet is ever kept in the repository. */
+/** A form field of a made page; its place is in PDF points, from the bottom left. */
+export interface MadeField {
+  /** `Tx` text, `Btn` button, `Ch` choice. */
+  readonly type: 'Tx' | 'Btn' | 'Ch';
+  readonly name: string;
+  readonly rect: readonly [number, number, number, number];
+  /** Field flags (`Ff`): multiline is 4096, radio 32768, push button 65536. */
+  readonly flags?: number;
+  /** The tooltip (`TU`). */
+  readonly tooltip?: string;
+  /** Annotation flags (`F`): hidden is 2. */
+  readonly annotationFlags?: number;
+  /** Quadding (`Q`): 0 left, 1 centre, 2 right. */
+  readonly align?: number;
+  /** Written in the default appearance (`DA`). */
+  readonly fontSize?: number;
+}
+
 export interface MadePage {
+  /** Form fields on the page. */
+  readonly fields?: readonly MadeField[];
+  /** Rectangles of links: annotations that are not fields. */
+  readonly links?: readonly (readonly [number, number, number, number])[];
   /** In PDF points (1/72 inch). */
   readonly width?: number;
   readonly height?: number;
@@ -11,11 +32,36 @@ export interface MadePage {
 
 const ascii = (text: string) => text.replace(/[^\x20-\x7e]/g, '?').replace(/([\\()])/g, '\\$1');
 
+/** A small valid PDF of our own, for tests and the smoke test: no real sheet is ever kept in the repository. */
 export function makePdf(pages: readonly MadePage[] = [{}]): Uint8Array {
   // Objects: 1 catalog, 2 page tree, 3 font, then a page and its content per page.
   const objects: string[] = [];
   const first = (index: number) => 4 + 2 * index;
-  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  // Widgets come after the pages and their contents.
+  let next = 4 + 2 * pages.length;
+  const widgets: number[][] = pages.map(() => []);
+  const all: number[] = [];
+  pages.forEach((page, index) => {
+    for (const link of page.links ?? []) {
+      objects[next] = `<< /Type /Annot /Subtype /Link /Rect [${link.join(' ')}] /Border [0 0 0] >>`;
+      widgets[index]!.push(next++);
+    }
+    for (const field of page.fields ?? []) {
+      const rect = field.rect.join(' ');
+      objects[next] =
+        `<< /Type /Annot /Subtype /Widget /FT /${field.type} /T (${ascii(field.name)}) ` +
+        `/Rect [${rect}] /F ${field.annotationFlags ?? 4} /Ff ${field.flags ?? 0} ` +
+        `/DA (/Helv ${field.fontSize ?? 0} Tf 0 g) /Q ${field.align ?? 0} /P ${first(index)} 0 R` +
+        (field.tooltip ? ` /TU (${ascii(field.tooltip)})` : '') +
+        ' >>';
+      widgets[index]!.push(next);
+      all.push(next++);
+    }
+  });
+  const form = all.length
+    ? ` /AcroForm << /Fields [${all.map((n) => `${n} 0 R`).join(' ')}] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 3 0 R >> >> >>`
+    : '';
+  objects[1] = `<< /Type /Catalog /Pages 2 0 R${form} >>`;
   objects[2] = `<< /Type /Pages /Count ${pages.length} /Kids [${pages
     .map((_, index) => `${first(index)} 0 R`)
     .join(' ')}] >>`;
@@ -25,7 +71,11 @@ export function makePdf(pages: readonly MadePage[] = [{}]): Uint8Array {
     const content = `0 0 1 rg 20 20 100 40 re f 0 g BT /F1 48 Tf 40 ${height / 2} Td (${ascii(text)}) Tj ET`;
     objects[first(index)] =
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Rotate ${rotate} ` +
-      `/Resources << /Font << /F1 3 0 R >> >> /Contents ${first(index) + 1} 0 R >>`;
+      `/Resources << /Font << /F1 3 0 R >> >> /Contents ${first(index) + 1} 0 R` +
+      (widgets[index]!.length
+        ? ` /Annots [${widgets[index]!.map((n) => `${n} 0 R`).join(' ')}]`
+        : '') +
+      ' >>';
     objects[first(index) + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
   });
 

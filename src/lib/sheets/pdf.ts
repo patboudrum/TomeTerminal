@@ -1,5 +1,6 @@
 /** The PDF engine behind the sheets screen: pdf.js, loaded on first use and kept at arm's length. */
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
+import { toFormField, type FormField } from './acroform/read';
 import { canvasSize } from './layout';
 import type { Size } from './zoom';
 
@@ -12,6 +13,8 @@ export interface PdfDocument {
   readonly sizes: readonly Size[];
   /** Draws a page into a canvas, sized for the scale; `cancel` abandons a render that is no longer wanted. */
   render(page: number, canvas: HTMLCanvasElement, size: Size, pixelRatio: number): PdfRender;
+  /** The form fields (AcroForm widgets) of every page, in points on the pages as shown. */
+  fields(limit?: number): Promise<readonly FormField[]>;
   /** Releases what pdf.js holds for a page that is no longer on screen. */
   release(page: number): void;
   /** Frees the document and the worker. Nothing may be used afterwards. */
@@ -45,6 +48,9 @@ export interface PdfAssets {
   readonly fonts: string;
   readonly icc: string;
 }
+
+/** Most widgets read from one PDF: a form with more is not a sheet, and would only fill memory. */
+export const MAX_FIELDS = 10_000;
 
 /** The colour of the paper a page is drawn on; not a skin colour. */
 const PAPER = '#ffffff';
@@ -125,6 +131,25 @@ async function wrap(task: PDFDocumentLoadingTask, doc: PDFDocumentProxy): Promis
         }
       })();
       return { done, cancel: () => cancel() };
+    },
+    async fields(limit = MAX_FIELDS) {
+      const found: FormField[] = [];
+      for (let number = 1; number <= doc.numPages && found.length < limit; number++) {
+        if (destroyed) break;
+        const page = await doc.getPage(number);
+        const viewport = page.getViewport({ scale: 1 });
+        for (const annotation of await page.getAnnotations()) {
+          const field = toFormField(annotation, number - 1, ([x1, y1, x2, y2]) => [
+            ...viewport.convertToViewportPoint(x1!, y1!),
+            ...viewport.convertToViewportPoint(x2!, y2!)
+          ]);
+          if (field) found.push(field);
+        }
+        // A page with more widgets than the limit is cut here, the next ones are not read.
+        found.splice(limit);
+        page.cleanup();
+      }
+      return found;
     },
     release(index) {
       if (destroyed) return;

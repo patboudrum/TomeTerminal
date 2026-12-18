@@ -30,11 +30,24 @@
     onclose: () => void;
   } = $props();
 
+  const IMPORT_LEFT = ['existing', 'unsupported', 'hidden', 'unusable', 'overLimit'] as const;
+
   const doc = $derived(editor.doc);
   const chosen = $derived(doc.zones.filter((zone) => editor.selection.has(zone.id)));
   const zone = $derived(chosen.length === 1 ? chosen[0] : undefined);
   const compatible = $derived(
     zone ? doc.variables.filter((variable) => variable.type === VARIABLE_TYPE_OF[zone.kind]) : []
+  );
+  const outcome = $derived(editor.outcome);
+  /** What the import left out, each with its reason; nothing for what was not met. */
+  const left = $derived(
+    outcome?.status === 'done'
+      ? IMPORT_LEFT.flatMap((key) =>
+          outcome.report[key] > 0
+            ? [t(`sheets.editor.import.${key}` as MessageKey, { count: outcome.report[key] })]
+            : []
+        )
+      : []
   );
   const allLocked = $derived(chosen.length > 0 && chosen.every((one) => one.locked));
 
@@ -205,6 +218,33 @@
   </div>
 
   <p class="note">{t('sheets.editor.count', { zones: doc.zones.length })}</p>
+
+  <div class="import">
+    <button
+      type="button"
+      class="button"
+      disabled={editor.importing}
+      onclick={() => void editor.importFields()}
+    >
+      {t(editor.importing ? 'sheets.editor.import.reading' : 'sheets.editor.import')}
+    </button>
+    <p class="note">{t('sheets.editor.import.help')}</p>
+    <p role="status" class="note">
+      {#if outcome?.status === 'none'}
+        {t('sheets.editor.import.none')}
+      {:else if outcome?.status === 'failed'}
+        {t('sheets.editor.import.failed')}
+      {:else if outcome?.status === 'done'}
+        {outcome.report.imported > 0
+          ? t('sheets.editor.import.done', {
+              imported: outcome.report.imported,
+              variables: outcome.report.variables
+            })
+          : t('sheets.editor.import.nothing')}
+        {left.join(' · ')}
+      {/if}
+    </p>
+  </div>
 
   <fieldset disabled={zone === undefined}>
     <legend>{t('sheets.editor.zone')}</legend>
@@ -390,6 +430,17 @@
     flex-wrap: wrap;
     align-items: end;
     gap: 0.4rem 0.6rem;
+  }
+
+  .import {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.3rem;
+  }
+
+  .import p {
+    margin: 0;
   }
 
   .grid label {

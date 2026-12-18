@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.3 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.4 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -36,10 +36,14 @@ _Dernière mise à jour : 2026-12-18 (phase 7.3 validée et fusionnée)_
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
 - **Phase 7.2 (modèle de données des templates) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.4**
-  (import des champs AcroForm).
+- **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+- **Phase 7.4 (import des champs AcroForm) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.5**
+  (mode jeu : saisie sur la feuille).
 
 ## Fait (étape 7)
+- 7.4 : import des champs AcroForm (ADR-047), `src/lib/sheets/acroform/{read,import}.ts`, `PdfDocument.fields()`,
+  `editor.importFields()`, bouton et compte rendu dans `EditorPanel`, `makePdf` sachant faire des champs et des liens. Aucune
+  dépendance, aucune migration. Couverture 100 % maintenue (`acroform/*.ts` comprise).
 - 7.3 : éditeur de zones (ADR-046), `src/lib/sheets/editor/` (`geometry`, `snap`, `drag`, `doc`, `history`, `keys`, `pending`,
   `editor.svelte`, `ui/{ZoneLayer,EditorPanel}.svelte`), `store.updateVersion` et `library.saveContent` (écrivent dans la dernière
   version), bouton « Éditer les zones » de la bibliothèque, fermeture de l'application qui enregistre (`flushEditor`). Aucune
@@ -69,6 +73,18 @@ _Dernière mise à jour : 2026-12-18 (phase 7.3 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.4, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test lit les champs d'un PDF fabriqué (texte, case, radio, page tournée) par le
+  vrai worker pdf.js sous la vraie CSP, en fait des zones (rectangle exact, noms des variables) et vérifie que la version est
+  acceptée par `parseVersion`. Étape « sheets » : ~0,3 s. Il échoue bien avec une attente fausse (essai temporaire).
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri ; **pas** WebKitGTK ni WebView2) sur les trois feuilles réelles de
+  `spikes/fixtures/` : 5e 2014 → 332 zones, 332 variables, 4 boutons radio laissés (0,1 s), 106 zones sur la page 1 posées sur
+  les champs ; CPR → 486 zones, 412 variables (des champs de même nom partagent la leur), 289 sur la page 1 ; 2024 → message
+  « pas de champs ». Un second import n'ajoute rien, Ctrl+Z défait tout d'un coup, Ctrl+Y le refait, l'enregistrement relu
+  dans la base est identique. FR (Fantasy) et EN (Parchemin) ; fenêtre de 700×800.
+- **Pas essayé** : WebView2 / Windows, 420×560 à 150 %, les champs d'un PDF de plusieurs centaines de pages, un formulaire XFA, les
+  lecteurs d'écran. Le plafond de 10 000 widgets n'est vérifié qu'avec une limite basse (2), pas avec 10 001 champs.
 
 ## Vérifié (Fedora, 7.3, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test enregistre des zones et une variable dans le vrai SQLite, les relit à
@@ -604,6 +620,9 @@ _Dernière mise à jour : 2026-12-18 (phase 7.3 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Import AcroForm (7.4) : les listes de choix ne gardent pas leurs options, les groupes de boutons radio ne deviennent pas de
+  zones, aucun type « nombre » n'est deviné, et les 332 zones fraîchement importées sont toutes sélectionnées (un glisser les
+  déplace ensemble : Échap ou un clic sur le papier désélectionne). À reprendre si les essais en jeu (7.5) le réclament.
 - Éditeur de zones (7.3) : pas de grille ni de sélection au lasso, pas de zoom automatique sur la zone choisie, pas de
   glisser-déposer entre pages (la copie passe par Ctrl+C / Ctrl+V), pas de réorganisation de l'ordre de tabulation des zones.
   Les variables sans zone ne sont jamais purgées (7.6 en décidera).
