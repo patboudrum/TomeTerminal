@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.9 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.10 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -45,10 +45,14 @@ _Dernière mise à jour : 2026-12-18 (phase 7.9 réalisée, en attente de valida
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
 - **Phase 7.7 (jets de dés depuis une zone) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
 - **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.9 (export PDF aplati, historique des valeurs) réalisée** (2026-12-18), branche `feat/7-9-flat-export`, **en attente du « go »** pour la fusion.
-  Ensuite : **7.10** (packs de templates).
+- **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+- **Phase 7.10 (packs de templates) réalisée** (2026-12-18), branche `feat/7-10-template-packs`, **en attente du « go »** pour la fusion. C'est la **dernière phase de
+  l'étape 7** ; ensuite : **étape 8** (IA, 8.1).
 
 ## Fait (étape 7)
+- 7.10 : packs de templates (ADR-053), `src/lib/sheets/pack/` (`pack.ts` : `packOf`, `writePack`, `readPack`, `versionFromPack`, `PackError` ; `transfer.ts` : boîtes de
+  fichier), `library.createFromPack` (refuse une autre empreinte), `createTemplateFromPack` (service), « Importer un pack… », panneau d'attente du PDF avec comparaison
+  des empreintes et « Exporter le pack » dans `TemplateLibrary`, clés `sheets.pack.*`. Aucune dépendance, aucune migration. Couverture 100 % étendue à `pack/*.ts`.
 - 7.9 : export aplati et historique (ADR-052), `src/lib/sheets/export/` (`geometry`, `layout`, `content`, `errors`, `flatten`, `run`), `src/lib/sheets/history/` (`types`,
   `store`, `library`, `service.svelte`, `ui/HistoryPanel.svelte`), migration 12 des campagnes (`sheet_snapshots`), commande Rust `export_pdf` (`files.rs`),
   `tauriFiles.savePdf`, boutons dans `SheetList` et `PlayBar`, point automatique avant une mise à jour de version (`library.move(..., 'upgrade')`), l'historique
@@ -106,6 +110,16 @@ _Dernière mise à jour : 2026-12-18 (phase 7.9 réalisée, en attente de valida
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.10, 2026-12-18)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 545 ms`. Le smoke test écrit le pack d'un
+  template de la vraie bibliothèque, le relit à l'identique (sans le nom de la copie), crée **un autre template depuis le pack et le PDF** (copie faite par le côté natif,
+  relue octet pour octet, zones gardées), refuse un PDF d'une autre empreinte sans rien garder, puis efface le template d'essai par la corbeille.
+- `pnpm verify` vert (1 533 tests TS, 50 tests Rust), couverture 100 % maintenue (`pack/*.ts` comprise).
+- **NON vérifié** : les boîtes « Ouvrir » et « Enregistrer sous » (elles demandent un clic : aucun fichier n'a été lu ou écrit par l'application elle-même, seul ce qu'il y a
+  derrière l'a été), le panneau d'attente et la comparaison des empreintes à l'écran (FR et EN, thèmes, clavier, lecteur d'écran), un pack venu d'un autre ordinateur ou
+  d'une autre version de pdf.js, WebView2.
+- **Pas essayé** : un pack de plusieurs milliers de zones (bornes testées, pas l'écran), un pack édité à la main avec des fautes subtiles (les cas de `parseVersion` sont testés).
 
 ## Vérifié (Fedora, 7.9, 2026-12-18)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 508 ms`. Le smoke test exerce :

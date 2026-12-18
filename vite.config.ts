@@ -53,6 +53,7 @@ export default defineConfig({
         'src/lib/sheets/editor/*.ts',
         'src/lib/sheets/play/*.ts',
         'src/lib/sheets/upgrade/*.ts',
+        'src/lib/sheets/pack/*.ts',
         'src/lib/sheets/export/*.ts',
         'src/lib/sheets/history/*.ts',
         'src/lib/dice/*.ts',
@@ -66,6 +67,7 @@ export default defineConfig({
         'src/lib/sheets/template/service.svelte.ts',
         'src/lib/sheets/play/service.svelte.ts',
         'src/lib/sheets/export/run.ts',
+        'src/lib/sheets/pack/transfer.ts',
         'src/lib/sheets/history/service.svelte.ts'
       ],
       thresholds: { 100: true }

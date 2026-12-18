@@ -5,6 +5,7 @@ import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { fingerprint } from '../fingerprint';
 import { VersionLockedError } from './errors';
 import { cleanName, createTemplateLibrary, SheetFileError, type PdfSource } from './library';
+import { PackError, packOf } from '../pack/pack';
 import { createTemplateStore } from './store';
 import { latestVersion } from './types';
 
@@ -316,5 +317,79 @@ describe('cleanName', () => {
       await expect(library.editable(made.id)).rejects.toBeInstanceOf(SheetFileError);
       await expect(library.editable('nobody')).rejects.toThrow(/no longer exists/);
     });
+  });
+
+  it('makes a template from a pack and the very PDF it is for, zones and variables kept', async () => {
+    const { library } = await setup();
+    const original = await library.create('Fiche', await source('a'));
+    const pack = packOf(
+      await library.saveContent(original.id, 1, {
+        zones: [
+          {
+            id: 'z1',
+            page: 0,
+            rect: { x: 10, y: 10, width: 100, height: 20 },
+            kind: 'text',
+            variable: 'v1',
+            label: 'Nom',
+            align: 'left',
+            fontSize: null,
+            locked: false
+          }
+        ],
+        variables: [{ id: 'v1', name: 'nom', label: 'Nom', type: 'text' }]
+      })
+    );
+    // Another person, another library: the pack and the file are all they have.
+    const other = await setup();
+    const made = await other.library.createFromPack(pack, await source('a', 'Renamed.pdf'));
+    expect(made).toMatchObject({ name: 'Fiche', versions: [{ number: 1 }] });
+    expect(latestVersion(made).zones).toEqual(pack.zones);
+    expect(latestVersion(made).variables).toEqual(pack.variables);
+    expect(latestVersion(made).pdf).toMatchObject({ name: 'Renamed.pdf', hash: pack.pdf.hash });
+    expect(await other.store.find(made.id)).toEqual(made);
+    expect(await other.library.read(latestVersion(made).pdf)).toEqual(bytesOf('a'));
+    expect(other.disk.size).toBe(1);
+  });
+
+  it('refuses a PDF that is not the one the pack was made for, and keeps nothing', async () => {
+    const { library, files, store } = await setup();
+    const pack = packOf(await library.create('Fiche', await source('a')));
+    files.keep.mockClear();
+    const refused = await library.createFromPack(pack, await source('b')).then(
+      () => undefined,
+      (error: unknown) => error
+    );
+    expect(refused).toBeInstanceOf(PackError);
+    expect((refused as PackError).code).toBe('hash');
+    expect(files.keep).not.toHaveBeenCalled();
+    expect(await store.list()).toHaveLength(1);
+  });
+
+  it('refuses a pack whose zones do not fit the pages of the PDF, and a blank name', async () => {
+    const { library, files } = await setup();
+    const pack = packOf(await library.create('Fiche', await source('a')));
+    const wide = {
+      ...pack,
+      zones: [
+        {
+          id: 'z',
+          page: 3,
+          rect: { x: 0, y: 0, width: 5, height: 5 },
+          kind: 'text' as const,
+          variable: null,
+          label: '',
+          align: 'left' as const,
+          fontSize: null,
+          locked: false
+        }
+      ]
+    };
+    files.keep.mockClear();
+    await expect(library.createFromPack(wide, await source('a'))).rejects.toThrow(PackError);
+    await expect(
+      library.createFromPack({ ...pack, name: '  ' }, await source('a'))
+    ).rejects.toThrow(/name/);
+    expect(files.keep).not.toHaveBeenCalled();
   });
 });
