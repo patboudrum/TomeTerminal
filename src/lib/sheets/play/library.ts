@@ -4,7 +4,7 @@
  * exists, so that a sheet never stands on a version that can still change. The ends are given.
  */
 import type { Database } from '$lib/storage/database';
-import { findSheet, insertSheet, listSheets, renameSheet, updateValues } from './store';
+import { findSheet, insertSheet, listSheets, moveSheet, renameSheet, updateValues } from './store';
 import { SHEET_LIMITS, type CharacterSheet, type SheetValues } from './types';
 
 export interface SheetLibraryDeps {
@@ -58,6 +58,24 @@ export function createSheetLibrary(deps: SheetLibraryDeps) {
     /** Rejects when the sheet is gone: what was typed must not be taken as saved. */
     async saveValues(campaignId: string, id: string, values: SheetValues): Promise<void> {
       await updateValues(await database(campaignId), id, values, now());
+    },
+
+    /**
+     * Puts a sheet on another version of its template, with the values it holds there (7.8). The
+     * new version is locked before the sheet stands on it. Rejects when the sheet is gone or is
+     * no longer on `from` (it changed since the move was worked out); then nothing is written.
+     */
+    async move(
+      campaignId: string,
+      id: string,
+      from: number,
+      to: { readonly version: number; readonly values: SheetValues }
+    ): Promise<void> {
+      const db = await database(campaignId);
+      const sheet = await findSheet(db, id);
+      if (!sheet) throw new Error('This sheet is gone');
+      await lock(sheet.templateId, to.version);
+      await moveSheet(db, id, from, to, now());
     },
 
     async rename(campaignId: string, id: string, name: string): Promise<void> {

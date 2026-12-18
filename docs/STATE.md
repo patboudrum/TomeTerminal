@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.7 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.8 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -43,10 +43,14 @@ _Dernière mise à jour : 2026-12-18 (phase 7.7 réalisée, en attente de valida
   (variables, formules, widgets rapides).
 - **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
-- **Phase 7.7 (jets de dés depuis une zone) réalisée** (2026-12-18), branche `feat/7-7-zone-rolls`, **en attente du « go »** pour la fusion.
-  Ensuite : **7.8** (mise à jour d'une fiche vers une nouvelle version de template).
+- **Phase 7.7 (jets de dés depuis une zone) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+- **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) réalisée** (2026-12-18), branche `feat/7-8-sheet-upgrade`, **en attente du « go »**
+  pour la fusion. Ensuite : **7.9** (export PDF aplati, historique des versions des valeurs).
 
 ## Fait (étape 7)
+- 7.8 : mise à jour d'une fiche (ADR-051), `src/lib/sheets/upgrade/plan.ts` (`planUpgrade`, `undoValues`, `losesValues`, `isUnchanged`, `shortValue`),
+  `upgrade/ui/UpgradePanel.svelte`, `moveSheet` (store) et `move` (bibliothèque des fiches), `planSheetUpgrade` et `upgradeSheet` (service, annulable),
+  « Mettre à jour… » dans `SheetList`, clés `sheets.upgrade.*`. Aucune dépendance, aucune migration. Couverture 100 % étendue à `upgrade/*.ts`.
 - 7.7 : jets depuis une zone (ADR-050), `src/lib/sheets/roll/template.ts` (notation de dés avec `{formule}` : `parseRoll`, `resolveRoll`, `checkRoll`,
   `renameInRoll`, `readsVariable`), sorte de zone `roll` (`Zone.roll?`, `VARIABLE_TYPE_OF.roll = null`), erreur `invalidRoll` dans `template/parse.ts`,
   `editor/doc.ts` (`setRoll`, `checkZoneRoll`, `rolledBy`, renommage qui réécrit les jets, suppression refusée d'une variable lue par un jet),
@@ -96,6 +100,17 @@ _Dernière mise à jour : 2026-12-18 (phase 7.7 réalisée, en attente de valida
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.8, 2026-12-18)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 343 ms`. Le smoke test
+  déplace une fiche de la version 1 à la 2 dans la vraie base d'une campagne : variable supprimée et ce qu'elle contenait dits, clé étrangère écartée, valeurs
+  écrites en une fois, version 2 verrouillée, déplacement refusé depuis une version que la fiche a quittée, retour à la version 1 avec les valeurs d'avant.
+  (L'étape « sheets » qui calait pour 7.7 passe de nouveau : la session graphique était là.)
+- `pnpm verify` vert (1 468 tests TS, 49 tests Rust), couverture 100 % maintenue (`upgrade/*.ts` comprise).
+- **NON vérifié à l'écran** : le bouton « Mettre à jour… », le panneau et ses messages (FR et EN), le thème, le clavier, le lecteur d'écran, l'annulation par
+  Ctrl+Z depuis l'interface. Le smoke test n'exerce que les données et le calcul ; aucun essai à la souris cette fois (pas de harnais Playwright dans le
+  dépôt). À regarder en jouant : créer une fiche, ajouter une version au template (supprimer / renommer une variable), « Mettre à jour… ».
+- **Pas essayé** : WebView2, une fiche avec des centaines de variables, un texte très long dans une valeur écartée (il est raccourci à 40 caractères).
 
 ## Vérifié (Fedora, 7.7, 2026-12-18)
 - **Vraie application (WebKitGTK) : NON vérifiée cette fois.** Le smoke test **cale à l'étape « sheets »** (« frontend not ready after 120s »), **et il cale de la

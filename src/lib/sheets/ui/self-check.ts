@@ -16,6 +16,7 @@ import { importFields } from '../acroform/import';
 import { compile, computeValues } from '../formula/compile';
 import { parseRoll, resolveRoll } from '../roll/template';
 import { parseVersion } from '../template/parse';
+import { planUpgrade, undoValues } from '../upgrade/plan';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
 import { pdfEngine } from './engine';
@@ -411,5 +412,32 @@ async function runSheetSelfCheck(
   await trash.restore(entry);
   if (JSON.stringify((await sheets.find(campaign, sheet.id))?.values) !== JSON.stringify(values)) {
     fail('the sheet did not come back with its values');
+  }
+
+  // Moving the sheet to the new version: what goes along is written in the real database in
+  // one step, the move is refused from a version the sheet is no longer on, and it goes back.
+  const target = { ...second!, variables: second!.variables.filter((v) => v.id !== 'smoke-hp') };
+  const plan = planUpgrade(values, first!, target);
+  if (plan.removed.find((item) => item.variable.id === 'smoke-hp')?.value !== 12.5) {
+    fail('the removed variable and what it held were not reported');
+  }
+  if (plan.dropped.map((item) => item.id).join() !== 'smoke-box') fail('a stray value was kept');
+  if (plan.values[variableId] !== values[variableId]) fail('a value did not go along');
+  await sheets.move(campaign, sheet.id, 1, { version: 2, values: plan.values });
+  const moved = await sheets.find(campaign, sheet.id);
+  if (!moved || moved.templateVersion !== 2) return fail('the sheet is not on the new version');
+  if (JSON.stringify(moved.values) !== JSON.stringify(plan.values)) fail('the moved values differ');
+  if (!(await store.isLocked(templateId, 2))) fail('the new version was not locked');
+  const stale = await sheets.move(campaign, sheet.id, 1, { version: 2, values: {} }).then(
+    () => 'moved',
+    () => 'refused'
+  );
+  if (stale !== 'refused') fail('a move from a version the sheet had left was made');
+  const back = undoValues(values, moved.values, plan.carried);
+  await sheets.move(campaign, sheet.id, 2, { version: 1, values: back });
+  const undone = await sheets.find(campaign, sheet.id);
+  const sorted = (v: object | undefined) => JSON.stringify(Object.entries(v ?? {}).sort());
+  if (undone?.templateVersion !== 1 || sorted(undone.values) !== sorted(values)) {
+    fail('the move was not undone');
   }
 }

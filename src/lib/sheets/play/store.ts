@@ -73,6 +73,25 @@ export async function updateValues(
   ]);
 }
 
+/** Fails when the sheet is gone or no longer on `from`: nothing is written then. */
+export async function moveSheet(
+  db: Database,
+  id: string,
+  from: number,
+  to: { readonly version: number; readonly values: CharacterSheet['values'] },
+  updatedAt: string
+): Promise<void> {
+  const sheet = await findSheet(db, id);
+  if (!sheet) throw new Error('This sheet is gone');
+  if (sheet.templateVersion !== from) throw new Error('This sheet is no longer on that version');
+  await db.batch([
+    {
+      sql: 'UPDATE sheets SET template_version = ?, data = ?, updated_at = ? WHERE id = ?',
+      params: [to.version, JSON.stringify(to.values), updatedAt, id]
+    }
+  ]);
+}
+
 export async function renameSheet(
   db: Database,
   id: string,

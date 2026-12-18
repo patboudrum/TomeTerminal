@@ -7,6 +7,7 @@ import {
   findSheet,
   insertSheet,
   listSheets,
+  moveSheet,
   removeSheet,
   renameSheet,
   SHEET_KIND,
@@ -96,6 +97,22 @@ describe('sheet trash', () => {
     expect(await findSheet(db, 'a')).toBeUndefined();
     await trash.restore(id);
     expect(await findSheet(db, 'a')).toEqual(kept);
+  });
+
+  it('moves a sheet to another version with its values, only from the version it is on', async () => {
+    const db = await setup();
+    await moveSheet(db, 'a', 2, { version: 3, values: { 'v-name': 'Brann' } }, '2026-12-19');
+    expect(await findSheet(db, 'a')).toMatchObject({
+      templateVersion: 3,
+      values: { 'v-name': 'Brann' },
+      updatedAt: '2026-12-19'
+    });
+    await expect(moveSheet(db, 'a', 2, { version: 4, values: {} }, 'x')).rejects.toThrow(
+      /no longer on/
+    );
+    await expect(moveSheet(db, 'none', 2, { version: 3, values: {} }, 'x')).rejects.toThrow(/gone/);
+    expect((await findSheet(db, 'a'))?.templateVersion).toBe(3);
+    expect((await findSheet(db, 'b'))?.templateVersion).toBe(2);
   });
 
   it('refuses what is not a sheet', async () => {

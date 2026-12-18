@@ -95,6 +95,37 @@ describe('sheet library', () => {
     expect((await library.find('c1', made.id))?.name).toBe('Brann');
   });
 
+  it('moves a sheet to another version with new values, locking the version first', async () => {
+    const { library, lock } = await setup();
+    const made = await library.create('c1', 'Élodie', on);
+    lock.mockClear();
+    await library.move('c1', made.id, 2, { version: 3, values: { 'v-hp': 12 } });
+    expect(lock).toHaveBeenCalledExactlyOnceWith('t1', 3);
+    expect(await library.find('c1', made.id)).toMatchObject({
+      templateVersion: 3,
+      values: { 'v-hp': 12 },
+      updatedAt: '2026-12-19T08:01:00.000Z'
+    });
+  });
+
+  it('writes nothing when the move is refused', async () => {
+    const { library, lock } = await setup();
+    const made = await library.create('c1', 'Élodie', on);
+    await library.saveValues('c1', made.id, { 'v-hp': 5 });
+    await expect(library.move('c1', 'none', 2, { version: 3, values: {} })).rejects.toThrow(/gone/);
+    await expect(library.move('c1', made.id, 1, { version: 3, values: {} })).rejects.toThrow(
+      /no longer on/
+    );
+    lock.mockRejectedValueOnce(new Error('library busy'));
+    await expect(library.move('c1', made.id, 2, { version: 3, values: {} })).rejects.toThrow(
+      'library busy'
+    );
+    expect(await library.find('c1', made.id)).toMatchObject({
+      templateVersion: 2,
+      values: { 'v-hp': 5 }
+    });
+  });
+
   it('uses the clock and random identifiers when none are given', async () => {
     const db = nodeDatabase();
     await migrate(db, CAMPAIGN_MIGRATIONS);

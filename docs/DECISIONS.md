@@ -783,3 +783,30 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : le résultat du jet n'est pas gardé dans la fiche ; pas de jet avec avantage/désavantage choisi au clic (la notation peut les contenir :
   `2d20kh1 + {mod}`) ; pas de dés avec une étiquette dans l'historique des jets (le nom reste dans la carte et le journal) ; les nombres décimaux sont arrondis.
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-051 — Mettre une fiche sur une nouvelle version de son template (phase 7.8 ; applique ADR-045 et ADR-048)
+- **Les valeurs d'une fiche sont rangées sous l'id des variables, stable d'une version à l'autre** (ADR-045) : changer de version n'est donc **pas** une
+  conversion de formats mais un calcul sur les ids (`src/lib/sheets/upgrade/plan.ts`, pur, **aucune dépendance**, aucune migration). `planUpgrade(valeurs,
+  ancienne, nouvelle)` donne les nouvelles valeurs et un compte rendu : **variables ajoutées** (vides), **renommées** (même id, autre nom ou autre
+  étiquette : la valeur suit), **supprimées** (avec ce qu'elles contenaient : la valeur est perdue), et **valeurs écartées** pour une variable qui existe
+  encore : `retyped` (le type a changé et la valeur n'y va plus : aucune conversion, un texte n'est jamais deviné en nombre), `calculated` (la variable
+  est maintenant calculée, ADR-049, elle ne se saisit plus) et `unknown` (une clé que **aucune** version n'a : une base venue d'ailleurs ; ADR-048 la
+  gardait « jusqu'à 7.8 » : elle est écartée ici et dite).
+- **Toujours vers la dernière version**, depuis n'importe quelle version plus ancienne (le calcul va direct d'une version à l'autre, sans passer par les
+  intermédiaires : les ids sont stables). **Écarté** : choisir une version intermédiaire (plus d'états à tester pour un cas qui ne sert qu'à qui s'est
+  trompé ; les versions anciennes restent dans la bibliothèque) ; une mise à jour automatique à l'ouverture (le joueur ne doit pas voir ses valeurs
+  changer sans l'avoir demandé).
+- **Le joueur voit avant d'accepter** : dans la liste des fiches, « Mettre à jour… » apparaît quand le template a une version plus récente ; il ouvre un
+  panneau (`upgrade/ui/UpgradePanel.svelte`) avec la note de la version, le nombre de valeurs qui suivent, les ajouts et renommages, et **en alerte les
+  valeurs qui ne suivront pas** (étiquette et valeur raccourcie). Rien n'est écrit tant qu'il n'a pas confirmé. Le plan est **recalculé depuis la base** à
+  l'ouverture du panneau et à la confirmation (ce qui a été saisi depuis est dans la base, pas dans la liste).
+- **Écriture en une fois** (`sheetLibrary.move`, `store.moveSheet`) : la version visée est **verrouillée avant** que la fiche s'y pose (ADR-045), puis la
+  version et les valeurs changent dans **une seule transaction**. Le déplacement est **refusé** si la fiche a disparu ou n'est plus sur la version de départ
+  (un autre changement est passé entre-temps) : rien n'est écrit.
+- **Annulable** (historique d'annulation de l'application) : annuler remet la version d'avant et **les valeurs écartées**, mais garde ce qui a été saisi
+  depuis pour les variables qui avaient suivi (`undoValues` : ce qui est resté derrière vient d'avant, ce qui a suivi vient de maintenant, donc une valeur
+  vidée depuis ne revient pas). N'agit que si la fiche est encore sur la version visée. Refaire recalcule le plan sur les valeurs du moment.
+- **Pas fait ici** : les verrous de version ne sont jamais relâchés (une version qu'aucune fiche n'utilise plus reste verrouillée : l'éditeur en fait une
+  nouvelle, sans autre mal) ; pas de mise à jour de plusieurs fiches à la fois ; pas de conversion de type ; pas de lien de renommage entre variables
+  d'ids différents (une variable supprimée puis recréée a un autre id : ses valeurs sont perdues, et dites).
+- **Vérifié** : voir `docs/STATE.md`.
