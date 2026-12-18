@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.2 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.2 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -35,8 +35,8 @@ _Dernière mise à jour : 2026-12-18 (phase 7.2 réalisée, en attente de valida
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.2 (modèle de données des templates) réalisée** (2026-12-18), branche `feat/7-2-templates`, **en attente du
-  « go »** pour la fusion. Ensuite : **7.3** (éditeur de template).
+- **Phase 7.2 (modèle de données des templates) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+  Ensuite : **7.3** (éditeur de template).
 
 ## Fait (étape 7)
 - 7.2 : templates versionnés (ADR-045), `src/lib/sheets/template/` (`types`, `errors`, `parse`, `make`, `store`, `library`,
