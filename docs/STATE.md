@@ -110,6 +110,10 @@ _Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
 
+## Vérifié (CI, 2026-12-18, après l'étape 7)
+- Exécution `50370941993` sur `ff061e5` (toute l'étape 7 poussée d'un coup) : **verte après une relance** (voir « Problèmes connus » pour la première), Linux (Xvfb) et Windows
+  ouvrent la fenêtre et passent le smoke test, **étape « sheets » comprise** (pdf-lib, police servie, base réelle). Premier passage de l'étape 7 sous WebView2.
+
 ## Vérifié (Fedora, 7.10, 2026-12-18)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 545 ms`. Le smoke test écrit le pack d'un
   template de la vraie bibliothèque, le relit à l'identique (sans le nom de la copie), crée **un autre template depuis le pack et le PDF** (copie faite par le côté natif,
@@ -741,6 +745,10 @@ _Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
 - OpenRouter avec une vraie clé : non testé. Ollama non testé sous Windows. Flatpak/RPM/AppImage : non testés. Aucun job CI sur Fedora.
 
 ## Problèmes connus
+- **CI, faux positif du smoke test Linux (2026-12-18)** : sur `ff061e5`, la première exécution a échoué à l'étape « windows » (`journal-self-check.ts` : « the editor offers no element »,
+  la complétion `[[` de 6.3 n'est pas apparue à temps sur un runner lent : l'étape a pris 28 s à la relance contre 9 s en local) ; **la relance du même commit est verte**
+  (Linux, Windows, lint/tests ; l'étape « sheets » passe sur les deux). Rien dans l'étape 7 ne touche au journal. Si cela revient : allonger l'attente de `until` pour cette
+  vérification plutôt que de relancer.
 - CI : avertissement GitHub « Node.js 20 is deprecated » sur `checkout@v4`, `setup-node@v4`, `pnpm/action-setup@v4` (tournent de force sur Node 24). À mettre à jour quand des versions plus récentes existent.
 - `svelte-check` annonce « 200 FILES » : périmètre à vérifier (0 erreur).
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
