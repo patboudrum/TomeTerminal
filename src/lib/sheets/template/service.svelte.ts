@@ -9,6 +9,7 @@ import {
   hasFailed as trashFailed
 } from '$lib/trash/service.svelte';
 import { fingerprint } from '../fingerprint';
+import { PackError, type TemplatePack } from '../pack/pack';
 import { decodePicked } from '../picked';
 import { createTemplateLibrary, type PdfSource } from './library';
 import { createTemplateStore, TEMPLATE_KIND } from './store';
@@ -73,6 +74,28 @@ export function createTemplate(
   source: PdfSource
 ): Promise<StoredTemplate | undefined> {
   return attempt(() => library.create(name, source));
+}
+
+/**
+ * A template made from a pack and the PDF it is for; `undefined` when it was not saved. The
+ * refusal of a PDF that is not the pack's is thrown, so that the screen can say why.
+ */
+export async function createTemplateFromPack(
+  pack: TemplatePack,
+  source: PdfSource
+): Promise<StoredTemplate | undefined> {
+  try {
+    const made = await library.createFromPack(pack, source);
+    failed = false;
+    await refreshTemplates();
+    return made;
+  } catch (error) {
+    await refreshTemplates();
+    if (error instanceof PackError) throw error;
+    console.error(error);
+    failed = true;
+    return undefined;
+  }
 }
 
 /** How many zones were left behind, or `undefined` when nothing was saved. */

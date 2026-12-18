@@ -849,3 +849,28 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   choix de la mise en page d'un texte coupé (taille minimale, ellipse) ; le PDF exporté ne garde ni signet ni étiquettes d'accessibilité que le PDF d'origine
   n'aurait pas.
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-053 — Packs de templates de feuille (phase 7.10 ; applique ADR-007, ADR-045 et ADR-044)
+- **Un pack est un fichier JSON sans PDF** (`src/lib/sheets/pack/pack.ts`, TypeScript pur, **aucune dépendance**, aucune migration) : `kind: "tome-terminal/sheet-template"`,
+  `format: 1`, le nom, la note, **la référence du PDF** (empreinte SHA-256, taille, nom d'origine, taille des pages) et les **zones et variables** de la dernière version
+  d'un template. Il ne contient **ni le PDF, ni une page, ni le nom de la copie gardée** (un identifiant interne) : seule la géométrie et les noms que le joueur a donnés.
+  Il se partage donc sans partager une feuille protégée (CLAUDE.md : jamais de PDF protégé dans le dépôt) ; **qui l'importe doit avoir le fichier**.
+- **Une version, la dernière** : les versions plus anciennes sont ce sur quoi des fiches ont été faites chez leur auteur ; un pack est ce qu'on partage, pas un historique.
+  Importé, il donne un **nouveau template de version 1**. **Écarté** : un pack à plusieurs versions (il faudrait le PDF de chacune) ; l'importer comme **nouvelle version
+  d'un template existant** (il faudrait relier les ids de variables entre deux bibliothèques ; reste à faire si le besoin vient, et 7.8 sait déjà passer une fiche d'une
+  version à l'autre) ; auteur et licence dans le pack (champs sans usage tant qu'aucun écran ne les montre).
+- **Rien n'est cru** : `readPack` borne le fichier (3 millions de caractères), vérifie `kind` et `format`, puis passe le contenu par **`parseVersion`**, exactement comme une
+  version lue de la base (formes, bornes, doublons, formules, jets, zones dans leur page) : les erreurs sont `PackError` (`tooLarge`, `notJson`, `notPack`,
+  `unsupportedFormat`, `invalidName`, `invalid` + la raison de `TemplateError`, `hash`). Le résultat est **un objet neuf** avec les seuls champs connus : un champ en
+  trop, un nom de copie ou un chemin glissé dans le fichier ne va nulle part.
+- **Importer** : « Importer un pack… » lit le fichier (boîte système, le joueur ne nomme jamais un chemin) et **attend le PDF** : le panneau dit lequel (nom d'origine,
+  pages, **empreinte courte**) ; le joueur l'ouvre comme n'importe quel PDF de l'écran Feuilles et le panneau **compare les empreintes** : « c'est bien celui du pack »
+  ou « empreinte ouverte x, attendue y ». **Le bouton « Créer le template » n'est actif que si elles sont égales**, et la bibliothèque **refuse encore** (`hash`) si
+  on la contourne : l'empreinte est le seul lien entre des zones et le fichier qu'elles décrivent. Les zones sont revérifiées contre les pages **mesurées sur le fichier
+  ouvert** (même fichier, mêmes pages ; une mesure d'une autre version de pdf.js ne rend pas le pack invalide). Le PDF est copié dans le dossier de données comme
+  pour tout template (ADR-045) ; rien n'est gardé si le pack est refusé.
+- **Exporter** : « Exporter le pack » sur chaque template écrit `<nom>.template.json` par la boîte « Enregistrer sous » ; le message rappelle qu'il ne contient pas le PDF.
+  Ce que le joueur écrit dans les étiquettes peut reprendre les mots d'une feuille protégée : c'est à lui de juger ce qu'il partage (rien n'est publié par l'application).
+- **Pas fait ici** : aucun pack livré avec l'application (aucun contenu de jeu ni feuille : `docs/CONTENT_LICENSES.md` n'a rien à ajouter) ; pas de dépôt ou de
+  catalogue de packs ; pas de signature ; pas d'import par glisser-déposer ; l'import ne propose pas de **chercher** le PDF dans la bibliothèque (le joueur l'ouvre lui-même).
+- **Vérifié** : voir `docs/STATE.md`.

@@ -2,6 +2,10 @@
   import { onMount } from 'svelte';
   import { isTauri } from '$lib/app-info';
   import { t, type MessageKey } from '$lib/i18n';
+  import { shortFingerprint } from '../../fingerprint';
+  import { PackError, type TemplatePack } from '../../pack/pack';
+  import { pickPack, savePack } from '../../pack/transfer';
+  import type { TemplateErrorCode } from '../errors';
   import type { PickedPdf } from '../../picked';
   import type { ViewerState } from '../../viewer.svelte';
   import { SheetFileError, type PdfSource } from '../library';
@@ -9,6 +13,7 @@
   import {
     addTemplateVersion,
     createTemplate,
+    createTemplateFromPack,
     deleteTemplate,
     editableTemplate,
     getTemplates,
@@ -49,6 +54,8 @@
   let message = $state<{ key: MessageKey; values?: Record<string, string | number> }>();
   let renaming = $state<{ id: string; name: string }>();
   let busy = $state(false);
+  // A pack read from a file, waiting for the PDF it is made for.
+  let pending = $state<TemplatePack>();
   // Open while there is no PDF to look at; the player decides after that.
   let expanded = $state(false);
 
@@ -83,6 +90,77 @@
   }
 
   const failure = (): typeof message => ({ key: 'sheets.library.failed' });
+
+  const PACK_ERRORS: Readonly<Record<Exclude<PackError['code'], 'invalid'>, MessageKey>> = {
+    tooLarge: 'sheets.pack.error.tooLarge',
+    notJson: 'sheets.pack.error.notJson',
+    notPack: 'sheets.pack.error.notPack',
+    unsupportedFormat: 'sheets.pack.error.unsupportedFormat',
+    invalidName: 'sheets.pack.error.invalidName',
+    hash: 'sheets.pack.error.hash'
+  };
+  const REASONS: Readonly<Record<TemplateErrorCode, MessageKey>> = {
+    unsupportedFormat: 'sheets.pack.reason.unsupportedFormat',
+    invalidField: 'sheets.pack.reason.invalidField',
+    tooMany: 'sheets.pack.reason.tooMany',
+    duplicate: 'sheets.pack.reason.duplicate',
+    unknownVariable: 'sheets.pack.reason.unknownVariable',
+    mismatch: 'sheets.pack.reason.mismatch',
+    invalidFormula: 'sheets.pack.reason.invalidFormula',
+    invalidRoll: 'sheets.pack.reason.invalidRoll',
+    outOfPage: 'sheets.pack.reason.outOfPage'
+  };
+
+  /** What to tell of a pack that was refused. */
+  function packFailure(error: unknown): typeof message {
+    console.error(error);
+    if (!(error instanceof PackError)) return { key: 'sheets.pack.error.failed' };
+    if (error.code === 'invalid') {
+      const reason = error.reason ? t(REASONS[error.reason]) : '';
+      return { key: 'sheets.pack.error.invalid', values: { reason } };
+    }
+    return { key: PACK_ERRORS[error.code] };
+  }
+
+  function importPack() {
+    void work(async () => {
+      try {
+        const pack = await pickPack();
+        if (pack) pending = pack;
+        return undefined;
+      } catch (error) {
+        return packFailure(error);
+      }
+    });
+  }
+
+  function createFromPack() {
+    const open = ready;
+    const pack = pending;
+    if (!open || !pack) return;
+    void work(async () => {
+      try {
+        const made = await createTemplateFromPack(pack, sourceOf(open));
+        if (!made) return failure();
+        pending = undefined;
+        return { key: 'sheets.library.created', values: { name: made.name } };
+      } catch (error) {
+        return packFailure(error);
+      }
+    });
+  }
+
+  function exportPack(template: StoredTemplate) {
+    void work(async () => {
+      try {
+        return (await savePack(template))
+          ? { key: 'sheets.pack.exported', values: { name: template.name } }
+          : undefined;
+      } catch (error) {
+        return packFailure(error);
+      }
+    });
+  }
 
   function save(event: SubmitEvent) {
     event.preventDefault();
@@ -183,6 +261,57 @@
     </form>
   {/if}
 
+  {#if isTauri()}
+    <div class="actions">
+      <button type="button" class="button" disabled={busy} onclick={importPack}>
+        {t('sheets.pack.import')}
+      </button>
+    </div>
+  {/if}
+
+  {#if pending}
+    <section class="pack" aria-label={t('sheets.pack.import')}>
+      <p>
+        {t('sheets.pack.pending', {
+          name: pending.name,
+          zones: pending.zones.length,
+          variables: pending.variables.length
+        })}
+      </p>
+      {#if pending.note}<p class="note">{pending.note}</p>{/if}
+      <p class="note">
+        {t('sheets.pack.wait', {
+          file: pending.pdf.name,
+          pages: pending.pdf.pages.length,
+          hash: shortFingerprint(pending.pdf.hash)
+        })}
+      </p>
+      {#if ready}
+        <p role="status" class={ready.hash === pending.pdf.hash ? 'note' : 'alert'}>
+          {ready.hash === pending.pdf.hash
+            ? t('sheets.pack.match')
+            : t('sheets.pack.differ', {
+                open: shortFingerprint(ready.hash),
+                expected: shortFingerprint(pending.pdf.hash)
+              })}
+        </p>
+      {/if}
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          disabled={busy || !ready || ready.hash !== pending.pdf.hash}
+          onclick={createFromPack}
+        >
+          {t('sheets.pack.create')}
+        </button>
+        <button type="button" class="button" onclick={() => (pending = undefined)}>
+          {t('sheets.pack.cancel')}
+        </button>
+      </div>
+    </section>
+  {/if}
+
   {#if message}
     <p role="status" class="note">{t(message.key, message.values)}</p>
   {/if}
@@ -270,6 +399,15 @@
               type="button"
               class="button"
               disabled={busy}
+              aria-label={t('sheets.pack.export.named', { name: template.name })}
+              onclick={() => exportPack(template)}
+            >
+              {t('sheets.pack.export')}
+            </button>
+            <button
+              type="button"
+              class="button"
+              disabled={busy}
               aria-label={t('sheets.library.rename.named', { name: template.name })}
               onclick={() => (renaming = { id: template.id, name: template.name })}
             >
@@ -327,6 +465,15 @@
 
   .note {
     color: var(--muted);
+  }
+
+  .pack {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
   }
 
   .alert {

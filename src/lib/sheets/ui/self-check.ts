@@ -18,6 +18,7 @@ import { parseRoll, resolveRoll } from '../roll/template';
 import { parseVersion } from '../template/parse';
 import { planUpgrade, undoValues } from '../upgrade/plan';
 import { flattenSheet } from '../export/flatten';
+import { PackError, packOf, readPack, writePack } from '../pack/pack';
 import { createHistoryLibrary } from '../history/library';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
@@ -342,6 +343,36 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
   if (refusals[0] === 'kept') fail('a copy was overwritten');
   if (refusals[1] !== 'notPdf') fail(`a text file was not refused (${refusals[1]})`);
   if (refusals[2] !== 'refused') fail('a name outside the folder was read');
+
+  // A pack: written, read back, and made into a template from the very PDF in the real library
+  // (the copy is made by the native side); another file is refused and keeps nothing.
+  const packed = packOf((await store.find(template.id))!);
+  const pack = readPack(writePack(packed));
+  if (JSON.stringify(pack) !== JSON.stringify(packed)) fail('the pack did not read back');
+  if (JSON.stringify(pack).includes(pdf.file)) fail('the pack names the copy of the PDF');
+  const source = {
+    name: 'other-name.pdf',
+    bytes: made,
+    hash: await fingerprint(made),
+    size: made.byteLength,
+    pages: pdf.pages
+  };
+  const fromPack = await library.createFromPack(pack, source);
+  const packedPdf = fromPack.versions[0]!.pdf;
+  if (packedPdf.file === pdf.file) fail('the pack reused the copy of another template');
+  if (!same(await library.read(packedPdf), made)) fail('the copy of the pack is not the file');
+  if (JSON.stringify(fromPack.versions[0]!.zones) !== JSON.stringify(pack.zones)) {
+    fail('the zones of the pack were not kept');
+  }
+  const refusedPack = await library.createFromPack(pack, { ...source, hash: 'b'.repeat(64) }).then(
+    () => 'made',
+    (error: unknown) => (error instanceof PackError ? error.code : String(error))
+  );
+  if (refusedPack !== 'hash') fail(`a PDF with another fingerprint was taken (${refusedPack})`);
+  const packTrash = createTrash(openLibrary, KINDS);
+  await packTrash.purge(
+    await packTrash.move({ kind: TEMPLATE_KIND, label: fromPack.name, payload: fromPack })
+  );
 
   await runSheetSelfCheck(library, store, template.id, variable.id, made);
 

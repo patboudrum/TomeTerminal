@@ -3,6 +3,7 @@
  * that keeps them agreeing: a copy is made before the row that names it, and goes again if the
  * row cannot be written. The ends are given, so that this is testable without them.
  */
+import { PackError, versionFromPack, type TemplatePack } from '../pack/pack';
 import { VersionLockedError } from './errors';
 import { firstVersion, newTemplate, nextVersion } from './make';
 import { parseVersion } from './parse';
@@ -125,6 +126,22 @@ export function createTemplateLibrary(deps: LibraryDeps) {
     },
 
     addVersion,
+
+    /**
+     * A template made from a pack and the PDF it is for (ADR-053). Rejects with a `PackError` when
+     * the PDF is not the pack's (by fingerprint) or the zones do not fit its pages.
+     */
+    async createFromPack(pack: TemplatePack, source: PdfSource): Promise<StoredTemplate> {
+      if (source.hash !== pack.pdf.hash) throw new PackError('hash');
+      const clean = cleanName(pack.name);
+      if (!clean) throw new Error('A template needs a name');
+      const stamp = now();
+      const file = newId();
+      const version = versionFromPack(pack, refOf(source, file), stamp);
+      const made = newTemplate(newId(), clean, version, stamp);
+      await keeping(file, source.bytes, () => store.insert(made));
+      return made;
+    },
 
     /**
      * Writes the zones and variables of the latest version, which is the only one that can be
