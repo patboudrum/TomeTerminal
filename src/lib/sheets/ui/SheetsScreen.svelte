@@ -5,13 +5,48 @@
   import { currentPage, layoutPages, pagesInView, scrollTopOf } from '../layout';
   import { createViewer } from '../viewer.svelte';
   import { MAX_ZOOM, MIN_ZOOM, nextZoom, scaleFor, type ZoomMode } from '../zoom';
-  import { pdfEngine, pickPdf } from './engine';
+  import { createEditor, type Editor } from '../editor/editor.svelte';
+  import { setPendingSave } from '../editor/pending';
+  import EditorPanel from '../editor/ui/EditorPanel.svelte';
+  import ZoneLayer from '../editor/ui/ZoneLayer.svelte';
+  import { saveTemplateContent } from '../template/service.svelte';
   import TemplateLibrary from '../template/ui/TemplateLibrary.svelte';
+  import { latestVersion, type StoredTemplate } from '../template/types';
+  import { pdfEngine, pickPdf } from './engine';
   import PageCanvas from './PageCanvas.svelte';
 
   const viewer = createViewer({ engine: pdfEngine, pick: pickPdf, fingerprint });
-  // Leaving the screen frees the document, its worker and every canvas.
-  onDestroy(() => void viewer.close());
+  // The zones of a template being edited, on the PDF of its latest version.
+  let editing = $state.raw<{ name: string; number: number; editor: Editor }>();
+
+  function stopEditing() {
+    editing = undefined;
+    setPendingSave(null);
+  }
+
+  /** The PDF of the template's latest version is shown: its zones can be edited on it. */
+  function startEditing(template: StoredTemplate) {
+    const version = latestVersion(template);
+    const now = viewer.state;
+    if (now.status !== 'ready' || now.hash !== version.pdf.hash) return;
+    const editor = createEditor(
+      { zones: version.zones, variables: version.variables },
+      version.pdf.pages,
+      {
+        newId: () => crypto.randomUUID(),
+        save: (doc) => saveTemplateContent(template.id, version.number, doc)
+      }
+    );
+    editing = { name: template.name, number: version.number, editor };
+    setPendingSave(() => (editor.dirty ? editor.save() : Promise.resolve(true)));
+  }
+
+  // Leaving the screen saves what is being edited, then frees the document, its worker and every canvas.
+  onDestroy(() => {
+    if (editing?.editor.dirty) void editing.editor.save();
+    setPendingSave(null);
+    void viewer.close();
+  });
 
   const shown = $derived(viewer.state);
   const ready = $derived(shown.status === 'ready' ? shown : undefined);
@@ -95,14 +130,16 @@
     <button
       type="button"
       class="button"
-      disabled={shown.status === 'loading'}
+      disabled={shown.status === 'loading' || editing !== undefined}
       onclick={() => void viewer.choose()}
     >
       {t(ready ? 'sheets.openAnother' : 'sheets.open')}
     </button>
   </header>
 
-  <TemplateLibrary {ready} show={viewer.show} />
+  {#if !editing}
+    <TemplateLibrary {ready} show={viewer.show} onedit={startEditing} />
+  {/if}
 
   {#if shown.status === 'loading'}
     <p role="status" class="note">{t('sheets.loading', { name: shown.name })}</p>
@@ -205,37 +242,53 @@
   {/if}
 
   {#if ready && layout}
-    <!-- Focusable so that the arrow keys scroll it and + and − zoom it. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-    <div
-      class="viewer"
-      role="region"
-      aria-label={t('sheets.viewer', { name: ready.name })}
-      tabindex="0"
-      bind:this={region}
-      onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
-      {onkeydown}
-      {@attach measure}
-      {@attach focus}
-    >
-      <div class="column" style:width={`${layout.width}px`} style:height={`${layout.height}px`}>
-        {#each visible as index (index)}
-          {@const size = layout.sizes[index]!}
-          <div
-            class="page"
-            style:top={`${layout.tops[index]}px`}
-            style:width={`${size.width}px`}
-            style:height={`${size.height}px`}
-          >
-            <PageCanvas
-              doc={ready.doc}
-              page={index}
-              {size}
-              label={t('sheets.page', { number: index + 1, count: ready.doc.pageCount })}
-            />
-          </div>
-        {/each}
+    <div class="work">
+      <!-- Focusable so that the arrow keys scroll it and + and − zoom it. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div
+        class="viewer"
+        role="region"
+        aria-label={t('sheets.viewer', { name: ready.name })}
+        tabindex="0"
+        bind:this={region}
+        onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+        {onkeydown}
+        {@attach measure}
+        {@attach focus}
+      >
+        <div class="column" style:width={`${layout.width}px`} style:height={`${layout.height}px`}>
+          {#each visible as index (index)}
+            {@const size = layout.sizes[index]!}
+            <div
+              class="page"
+              style:top={`${layout.tops[index]}px`}
+              style:width={`${size.width}px`}
+              style:height={`${size.height}px`}
+            >
+              <PageCanvas
+                doc={ready.doc}
+                page={index}
+                {size}
+                label={t('sheets.page', { number: index + 1, count: ready.doc.pageCount })}
+              />
+              {#if editing}
+                <ZoneLayer editor={editing.editor} page={index} {size} />
+              {/if}
+            </div>
+          {/each}
+        </div>
       </div>
+      {#if editing}
+        <div class="side">
+          <EditorPanel
+            editor={editing.editor}
+            name={editing.name}
+            version={editing.number}
+            {page}
+            onclose={stopEditing}
+          />
+        </div>
+      {/if}
     </div>
   {/if}
 </section>
@@ -252,7 +305,7 @@
     overflow-y: auto;
   }
 
-  section > :not(.viewer, .empty) {
+  section > :not(.work, .empty) {
     flex: none;
   }
 
@@ -353,12 +406,48 @@
   }
 
   /* Never squeezed out of sight by the controls above it. */
-  .viewer {
+  .work {
+    display: flex;
     flex: 1 0 12rem;
+    gap: 0.5rem;
+    min-height: 0;
+  }
+
+  .viewer {
+    flex: 1 1 0;
+    min-width: 0;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--panel);
+  }
+
+  .side {
+    display: flex;
+    flex: 0 0 22rem;
+    min-width: 0;
+  }
+
+  .side > :global(.panel) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* In a narrow window the panel goes under the sheet. */
+  @media (max-width: 56rem) {
+    .work {
+      flex-direction: column;
+      flex-basis: auto;
+    }
+
+    .viewer {
+      flex: 1 0 14rem;
+    }
+
+    .side {
+      flex: none;
+      max-height: 24rem;
+    }
   }
 
   /* As wide as its widest page, and no narrower than the viewer: pages are centred in it. */

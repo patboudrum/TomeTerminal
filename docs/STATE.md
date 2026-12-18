@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.2 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.3 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -36,9 +36,14 @@ _Dernière mise à jour : 2026-12-18 (phase 7.2 validée et fusionnée)_
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
 - **Phase 7.2 (modèle de données des templates) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-  Ensuite : **7.3** (éditeur de template).
+- **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.4**
+  (import des champs AcroForm).
 
 ## Fait (étape 7)
+- 7.3 : éditeur de zones (ADR-046), `src/lib/sheets/editor/` (`geometry`, `snap`, `drag`, `doc`, `history`, `keys`, `pending`,
+  `editor.svelte`, `ui/{ZoneLayer,EditorPanel}.svelte`), `store.updateVersion` et `library.saveContent` (écrivent dans la dernière
+  version), bouton « Éditer les zones » de la bibliothèque, fermeture de l'application qui enregistre (`flushEditor`). Aucune
+  dépendance, aucune migration. Couverture 100 % étendue à `editor/*.ts`.
 - 7.2 : templates versionnés (ADR-045), `src/lib/sheets/template/` (`types`, `errors`, `parse`, `make`, `store`, `library`,
   `service.svelte`, `ui/TemplateLibrary.svelte`), `src-tauri/src/sheet_files.rs` (`keep_sheet`, `read_sheet`,
   `erase_sheets`), migration 10 de la bibliothèque, type de corbeille `sheetTemplate`, `sheets/<copie>.pdf` dans le dossier
@@ -64,6 +69,20 @@ _Dernière mise à jour : 2026-12-18 (phase 7.2 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.3, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test enregistre des zones et une variable dans le vrai SQLite, les relit à
+  l'identique et refuse une zone hors de sa page sans toucher à la version stockée. Étape « sheets » : ~0,2 s. **Pas essayé** :
+  que ce contrôle échoue bien avec une attente fausse (essai fait en 7.2 pour l'étape, pas refait pour ces lignes).
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri avec SQLite de Node ; **pas** WebKitGTK ni WebView2) sur une feuille
+  réelle de `spikes/fixtures/` : dessiner, simple clic sans effet, déplacer, redimensionner par la poignée, annuler/rétablir
+  (Ctrl+Z, Ctrl+Maj+Z, Ctrl+Y), magnétisme (repère affiché, coupé par Alt), flèches, verrou (ni déplacée ni supprimée),
+  étiquette, nouvelle variable (nom nettoyé), Ctrl+A / Ctrl+C, collage sur la page 2, enregistrer, fermer avec changements (le
+  dialogue demande), rechargement (zones et variable relues), quitter l'écran avec un changement non enregistré (enregistré).
+  FR et EN ; skins Fantasy et Parchemin ; fenêtre de 700×800 (le panneau passe sous la feuille).
+- **Pas essayé** : l'enregistrement à la fermeture de la fenêtre Tauri (`flushEditor` via `guardClose`, couvert seulement par ses
+  tests unitaires), WebView2 / Windows, 420×560 à 150 %, la souris sur une vraie PDF de plusieurs dizaines de pages, le thème
+  sombre de Windows, les lecteurs d'écran.
 
 ## Vérifié (Fedora, 7.2, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test crée un template dans le vrai SQLite et copie le PDF dans le vrai dossier
@@ -585,6 +604,9 @@ _Dernière mise à jour : 2026-12-18 (phase 7.2 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Éditeur de zones (7.3) : pas de grille ni de sélection au lasso, pas de zoom automatique sur la zone choisie, pas de
+  glisser-déposer entre pages (la copie passe par Ctrl+C / Ctrl+V), pas de réorganisation de l'ordre de tabulation des zones.
+  Les variables sans zone ne sont jamais purgées (7.6 en décidera).
 - Templates : un crash entre la copie du PDF et l'écriture de la ligne laisse un fichier orphelin dans `sheets/` (aucun
   balayage) ; une version ajoutée ne peut pas être retirée ; ni l'export ni la copie du dossier de données ne parlent de
   `sheets/` (à voir en 7.10 et avec le changement de dossier).

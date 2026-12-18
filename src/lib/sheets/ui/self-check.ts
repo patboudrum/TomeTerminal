@@ -120,6 +120,40 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
   if (JSON.stringify(stored) !== JSON.stringify(template)) fail('the row is not what was saved');
   if (!same(await library.read(pdf), made)) fail('the copy is not the file');
 
+  // The zones drawn in the editor are kept in the real database, and read back as they were.
+  const zone = {
+    id: 'smoke-zone',
+    page: 0,
+    rect: { x: 40.5, y: 50, width: 120, height: 24 },
+    kind: 'text' as const,
+    variable: 'smoke-variable',
+    label: 'Nom',
+    align: 'center' as const,
+    fontSize: 11,
+    locked: true
+  };
+  const variable = { id: 'smoke-variable', name: 'nom', label: 'Nom', type: 'text' as const };
+  const edited = await library.saveContent(template.id, 1, {
+    zones: [zone],
+    variables: [variable]
+  });
+  const reread = await store.find(template.id);
+  if (JSON.stringify(reread) !== JSON.stringify(edited)) fail('the edited zones were not kept');
+  if (JSON.stringify(reread?.versions[0]?.zones) !== JSON.stringify([zone])) {
+    fail('the zones did not come back as they were');
+  }
+  const outside = { ...zone, id: 'smoke-outside', rect: { ...zone.rect, x: 5000 } };
+  const refusedZone = await library
+    .saveContent(template.id, 1, { zones: [outside], variables: [variable] })
+    .then(
+      () => 'kept',
+      () => 'refused'
+    );
+  if (refusedZone !== 'refused') fail('a zone off its page was kept');
+  if ((await store.find(template.id))?.versions[0]?.zones.length !== 1) {
+    fail('a refused edit changed the stored version');
+  }
+
   // Never over a copy that exists, and never what is not a PDF.
   const refusals = await Promise.all([
     tauriSheets.keep(pdf.file, made).then(() => 'kept', String),

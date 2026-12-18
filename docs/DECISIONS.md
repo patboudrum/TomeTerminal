@@ -599,3 +599,43 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   n'édite encore les zones (7.3). Fenêtre principale seulement : le module n'est pas détachable.
 - **Smoke test** : la vraie base et les vrais fichiers : créer, relire, refuser d'écraser, refuser un non-PDF et un nom hors
   dossier, corbeille, restauration, suppression définitive qui efface la copie.
+
+## ADR-046 — Éditeur de zones d'un template (phase 7.3 ; applique ADR-045)
+- **Où** : `src/lib/sheets/editor/`, TypeScript pur sauf `editor.svelte.ts` (l'état réactif) et `ui/`. Tout est en **points sur la
+  page telle qu'affichée** (ADR-045) : l'écran ne fait que convertir des pixels (`k` = largeur affichée / largeur de la page en
+  points), donc le zoom ne change rien aux données. `geometry` (rectangles, poignées, bornes), `snap` (magnétisme), `drag`
+  (aperçu d'un glisser), `doc` (changements du document : zones et variables), `history` (annuler/rétablir), `keys`
+  (clavier), `pending` (enregistrement à la fermeture).
+- **Document immuable, historique par instantanés** : chaque changement renvoie un nouveau `EditorDoc` (le même objet quand rien
+  ne change : pas d'étape vide) ; l'historique est une pile d'instantanés (200 au plus). Un glisser n'est **qu'un aperçu** jusqu'au
+  relâchement : une étape. Une suite de flèches sur la même sélection est une seule étape (`key`). **Écarté** : l'historique
+  global de l'application (`$lib/history`), conçu pour des actions persistées une à une ; ici rien n'est écrit avant « Enregistrer ».
+  Ctrl+Z / Ctrl+Y dans l'éditeur sont ceux de l'éditeur (l'événement est arrêté) ; ailleurs ils restent ceux de l'application.
+- **Dessiner, déplacer, redimensionner** : tirer sur le papier dessine une zone du type choisi (un simple clic n'en fait pas, il
+  désélectionne) ; tirer une zone la déplace avec le reste de la sélection (ensemble, pour garder leurs positions relatives) ;
+  huit poignées pour une zone seule. Toute zone reste **dans sa page** et ≥ 6 pt de côté (`MIN_SIZE`) ; les zones verrouillées ne
+  bougent, ne changent de taille ni ne se suppriment (on déverrouille d'abord). Champs X / Y / largeur / hauteur pour la
+  précision et pour le clavier seul.
+- **Magnétisme** : bords et milieu de la page et des **autres** zones de la page, à 6 px d'écran (donc `6 / k` points) ; seuls les
+  côtés tenus sont attirés (déplacement : côtés et milieu ; redimensionnement : côtés de la poignée ; dessin : les deux coins).
+  Les repères s'affichent pendant le geste ; **Alt** maintenu le coupe, une case le coupe pour de bon. Pas de grille (à noter en
+  dette si on la réclame).
+- **Sélection** : sur **une seule page** à la fois (cliquer sur une autre page repart d'une sélection neuve), Maj/Ctrl+clic ajoute ou
+  retire, Ctrl+A prend toute la page.
+- **Copie entre pages** : Ctrl+C mémorise les zones choisies ; Ctrl+V (ou le bouton « Coller sur la page N », N = page lue) les
+  pose sur la page où l'on est, **au même endroit**, décalées de 12 pt tant qu'une zone y est déjà exactement là, et ramenées
+  dans la page si elle est plus petite. Les copies sont **déverrouillées** et gardent la **variable** de l'original : le même nom
+  répété sur deux pages montre la même valeur (une variable peut avoir plusieurs zones).
+- **Variables** : « Nouvelle variable » en crée une pour la zone, du type de sa sorte, nommée d'après l'étiquette (`slug` : sans
+  accent, minuscules, `_`, 30 caractères au plus, `_2`, `_3`… si pris). Changer la sorte d'une zone la délie si le type ne
+  convient plus. Un nom déjà pris n'est pas accepté (c'est la clef des formules de 7.6) ; supprimer une variable délie ses zones.
+  Les variables sans zone restent (7.6 en aura besoin pour des valeurs calculées).
+- **Enregistrer** : `store.updateVersion` + `library.saveContent` écrivent **dans la dernière version** (seule éditable : ADR-045),
+  après `parseVersion` ; l'écran « Éditer les zones » d'un template ouvre son PDF puis l'éditeur. Un enregistrement en cours est
+  attendu, pas répété ; en cas d'échec le document reste « non enregistré ». Quitter l'écran enregistre sans demander ;
+  **fermer l'éditeur** avec des changements demande (enregistrer et fermer / fermer sans enregistrer / continuer) ; **quitter
+  l'application** enregistre d'abord (`flushEditor`, comme le journal).
+- **Pendant l'édition**, la bibliothèque est masquée et « Ouvrir un autre PDF » désactivé : le PDF affiché ne peut pas changer sous
+  l'éditeur. Pas de nouvelle version créée par l'éditeur (la bibliothèque le fait déjà avec « Nouvelle version »).
+- **Aucune dépendance, aucune migration.** Couverture 100 % étendue à `editor/*.ts` (dont `editor.svelte.ts`) ; les composants sont
+  vérifiés dans l'application et dans Chromium.

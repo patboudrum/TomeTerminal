@@ -27,12 +27,15 @@
 
   let {
     ready,
-    show
+    show,
+    onedit
   }: {
     /** The PDF on screen, which can become a template or a version. */
     ready: Ready | undefined;
     /** Puts a PDF on screen in place of the one shown. */
     show: (file: PickedPdf) => Promise<void>;
+    /** Called once the PDF of a template's latest version is on screen, to edit its zones. */
+    onedit: (template: StoredTemplate) => void;
   } = $props();
 
   const templates = $derived(getTemplates());
@@ -104,11 +107,12 @@
     });
   }
 
-  function open(template: StoredTemplate, version: TemplateVersion) {
+  function open(template: StoredTemplate, version: TemplateVersion, edit = false) {
     void work(async () => {
       try {
         const bytes = await readTemplatePdf(version.pdf);
         await show({ name: version.pdf.name, bytes });
+        if (edit) onedit(template);
         return undefined;
       } catch (error) {
         console.error(error);
@@ -223,6 +227,15 @@
                 {t('sheets.library.version', { number: version.number })}
               </button>
             {/each}
+            <button
+              type="button"
+              class="button"
+              disabled={busy}
+              aria-label={t('sheets.library.edit.named', { name: template.name })}
+              onclick={() => open(template, latest, true)}
+            >
+              {t('sheets.library.edit')}
+            </button>
             <button
               type="button"
               class="button"

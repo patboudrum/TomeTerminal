@@ -52,6 +52,17 @@ describe('template store', () => {
     expect((await store.find(made.id))?.updatedAt).toBe(NOW);
   });
 
+  it('replaces what a version holds, and says when there is no such version', async () => {
+    const { store } = await setup();
+    const made = template();
+    await store.insert(made);
+    const edited = { ...made.versions[0]!, zones: [], variables: [] };
+    expect(await store.updateVersion('t1', edited, LATER)).toBe(true);
+    expect(await store.find('t1')).toEqual({ ...made, updatedAt: LATER, versions: [edited] });
+    expect(await store.updateVersion('t1', { ...edited, number: 2 }, LATER)).toBe(false);
+    expect(await store.updateVersion('other', edited, LATER)).toBe(false);
+  });
+
   it('renames a template', async () => {
     const { store } = await setup();
     await store.insert(template());
