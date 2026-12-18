@@ -8,9 +8,13 @@
     deleteSheet,
     createSheet,
     getSheets,
+    planSheetUpgrade,
     refreshSheets,
-    renameSheet
+    renameSheet,
+    upgradeSheet
   } from '../service.svelte';
+  import { losesValues, type UpgradePlan } from '../../upgrade/plan';
+  import UpgradePanel from '../../upgrade/ui/UpgradePanel.svelte';
   import { cleanSheetName } from '../library';
   import { SHEET_LIMITS, type CharacterSheet } from '../types';
 
@@ -36,6 +40,7 @@
 
   let message = $state<Message>();
   let renaming = $state<{ id: string; name: string }>();
+  let upgrading = $state<{ id: string; plan: UpgradePlan }>();
   let busy = $state(false);
   let name = $state('');
   let chosen = $state('');
@@ -108,6 +113,33 @@
     );
   }
 
+  /** Works out what the sheet becomes on the latest version, to show it before it is done. */
+  function review(sheet: CharacterSheet, template: StoredTemplate) {
+    const id = campaign?.id;
+    if (!id) return;
+    void work(async () => {
+      const plan = await planSheetUpgrade(id, sheet.id, template, latestVersion(template).number);
+      if (!plan) return failure();
+      upgrading = { id: sheet.id, plan };
+      return undefined;
+    });
+  }
+
+  function upgrade(sheet: CharacterSheet, template: StoredTemplate) {
+    const id = campaign?.id;
+    const target = upgrading;
+    if (!id || !target) return;
+    void work(async () => {
+      const done = await upgradeSheet(id, sheet.id, template, target.plan.to);
+      upgrading = undefined;
+      if (!done) return { key: 'sheets.upgrade.failed' };
+      const count =
+        done.dropped.length + done.removed.filter((item) => item.value !== undefined).length;
+      const values = { name: sheet.name, number: done.to, count };
+      return { key: losesValues(done) ? 'sheets.upgrade.doneLoss' : 'sheets.upgrade.done', values };
+    });
+  }
+
   function open(sheet: CharacterSheet) {
     void work(() => onopen(sheet));
   }
@@ -166,6 +198,7 @@
         {#each sheets as sheet (sheet.id)}
           {@const template = templateOf(sheet.templateId)}
           {@const found = template?.versions.some((v) => v.number === sheet.templateVersion)}
+          {@const newer = template && found ? latestVersion(template).number : 0}
           <li>
             <div class="head">
               {#if renaming?.id === sheet.id}
@@ -200,6 +233,9 @@
                   {/if}
                 </span>
               {/if}
+              {#if template && newer > sheet.templateVersion}
+                <span class="note">{t('sheets.sheet.newer', { number: newer })}</span>
+              {/if}
             </div>
             <div class="actions">
               <button
@@ -211,6 +247,17 @@
               >
                 {t('sheets.sheet.open')}
               </button>
+              {#if template && newer > sheet.templateVersion}
+                <button
+                  type="button"
+                  class="button"
+                  disabled={busy || disabled}
+                  aria-label={t('sheets.sheet.upgrade.named', { name: sheet.name, number: newer })}
+                  onclick={() => review(sheet, template)}
+                >
+                  {t('sheets.sheet.upgrade')}
+                </button>
+              {/if}
               <button
                 type="button"
                 class="button"
@@ -230,6 +277,16 @@
                 {t('sheets.sheet.delete')}
               </button>
             </div>
+            {#if template && upgrading?.id === sheet.id}
+              <UpgradePanel
+                name={sheet.name}
+                plan={upgrading.plan}
+                note={template.versions.find((v) => v.number === upgrading?.plan.to)?.note ?? ''}
+                {busy}
+                onconfirm={() => upgrade(sheet, template)}
+                oncancel={() => (upgrading = undefined)}
+              />
+            {/if}
           </li>
         {/each}
       </ul>

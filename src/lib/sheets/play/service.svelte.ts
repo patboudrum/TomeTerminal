@@ -8,6 +8,8 @@ import { isTauri } from '$lib/app-info';
 import { record } from '$lib/history/undo.svelte';
 import { afterTrashRefresh, discard, recover } from '$lib/trash/service.svelte';
 import { lockTemplateVersion } from '../template/service.svelte';
+import type { StoredTemplate, TemplateVersion } from '../template/types';
+import { planUpgrade, undoValues, type UpgradePlan } from '../upgrade/plan';
 import { createSheetLibrary } from './library';
 import { SHEET_KIND } from './store';
 import type { CharacterSheet, SheetValues } from './types';
@@ -111,6 +113,73 @@ export async function renameSheet(campaignId: string, id: string, name: string):
     return true;
   });
   return done === true;
+}
+
+const versionOf = (template: StoredTemplate, number: number): TemplateVersion | undefined =>
+  template.versions.find((version) => version.number === number);
+
+/**
+ * What the values of a sheet become on a version of its template; `undefined` when the sheet or a
+ * version is not there. Read from the base, not from the list: what was typed since is in it.
+ */
+export async function planSheetUpgrade(
+  campaignId: string,
+  sheetId: string,
+  template: StoredTemplate,
+  to: number
+): Promise<UpgradePlan | undefined> {
+  const sheet = await library.find(campaignId, sheetId);
+  const from = sheet && versionOf(template, sheet.templateVersion);
+  const next = versionOf(template, to);
+  return sheet && from && next && next.number > from.number
+    ? planUpgrade(sheet.values, from, next)
+    : undefined;
+}
+
+/**
+ * Puts a sheet on a later version of its template, with the values that go along (ADR-051).
+ * Undoable: what was left behind comes back, and what was typed since stays. Returns the plan
+ * that was applied, or `undefined` when nothing was changed.
+ */
+export function upgradeSheet(
+  campaignId: string,
+  sheetId: string,
+  template: StoredTemplate,
+  to: number
+): Promise<UpgradePlan | undefined> {
+  return attempt(campaignId, async () => {
+    const sheet = await library.find(campaignId, sheetId);
+    const from = sheet && versionOf(template, sheet.templateVersion);
+    const next = versionOf(template, to);
+    if (!sheet || !from || !next || next.number <= from.number) {
+      throw new Error('The sheet cannot be moved to that version');
+    }
+    const plan = planUpgrade(sheet.values, from, next);
+    await library.move(campaignId, sheet.id, from.number, { version: to, values: plan.values });
+    const before = sheet.values;
+    record({
+      description: { key: 'history.sheetUpgrade', values: { name: sheet.name, number: to } },
+      subject: sheet.id,
+      scope: campaignId,
+      undo: async () => {
+        const current = await library.find(campaignId, sheet.id);
+        if (current?.templateVersion !== to) return;
+        const values = undoValues(before, current.values, plan.carried);
+        await library.move(campaignId, sheet.id, to, { version: from.number, values });
+        await refreshSheets(campaignId);
+      },
+      redo: async () => {
+        const current = await library.find(campaignId, sheet.id);
+        if (current?.templateVersion !== from.number) return;
+        await library.move(campaignId, sheet.id, from.number, {
+          version: to,
+          values: planUpgrade(current.values, from, next).values
+        });
+        await refreshSheets(campaignId);
+      }
+    });
+    return plan;
+  });
 }
 
 /** To the trash of the campaign, hence undoable. */

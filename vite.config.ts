@@ -52,6 +52,7 @@ export default defineConfig({
         'src/lib/sheets/template/*.ts',
         'src/lib/sheets/editor/*.ts',
         'src/lib/sheets/play/*.ts',
+        'src/lib/sheets/upgrade/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',
