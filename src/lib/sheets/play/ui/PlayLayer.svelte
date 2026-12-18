@@ -24,8 +24,10 @@
 
   // Screen pixels per point of the page.
   const k = $derived(size.width / pages[page]!.width);
-  // A zone with no variable has nowhere to put what is typed.
-  const zones = $derived(play.zonesOf(page).filter((zone) => play.variableOf(zone)));
+  // A zone with no variable has nowhere to put what is typed; a roll zone has nothing to type.
+  const zones = $derived(
+    play.zonesOf(page).filter((zone) => zone.kind === 'roll' || play.variableOf(zone))
+  );
 
   // What was typed in a number box and is not (yet) a number: shown as typed until the box is left.
   let drafts = $state<Record<string, string>>({});
@@ -37,7 +39,9 @@
     `${place(zone)};font-size:${fontPoints(zone) * k}px;text-align:${zone.align}`;
 
   const nameOf = (zone: Zone) =>
-    zone.label || play.variableOf(zone)?.label || t('sheets.play.field');
+    zone.label ||
+    play.variableOf(zone)?.label ||
+    t(zone.kind === 'roll' ? 'sheets.editor.kind.roll' : 'sheets.play.field');
 
   function typeNumber(zone: Zone, text: string) {
     drafts[zone.id] = text;
@@ -66,6 +70,14 @@
     event.preventDefault();
     adjust(zone, event.key === 'ArrowUp' ? 1 : -1);
   }
+
+  /** What a roll zone would roll now, for the tooltip. */
+  const rollTitle = (zone: Zone) => {
+    const notation = play.notationOf(zone);
+    return notation === undefined
+      ? t('sheets.play.roll.noValue', { name: nameOf(zone) })
+      : t('sheets.play.roll.from', { name: nameOf(zone), notation });
+  };
 
   const invalid = (zone: Zone) => {
     const draft = drafts[zone.id];
@@ -111,6 +123,15 @@
           onchange={(event) => play.set(zone, event.currentTarget.checked)}
         />
       </span>
+    {:else if zone.kind === 'roll'}
+      <button
+        type="button"
+        class="roll"
+        aria-label={t('sheets.play.roll', { name: nameOf(zone) })}
+        title={rollTitle(zone)}
+        style={place(zone)}
+        onclick={() => play.rollZone(zone, nameOf(zone))}
+      ></button>
     {:else if zone.kind === 'multiline'}
       <textarea
         aria-label={nameOf(zone)}
@@ -282,6 +303,25 @@
     padding-inline-end: 0.2em;
     color: var(--ink);
     white-space: nowrap;
+  }
+
+  .roll {
+    position: absolute;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    cursor: pointer;
+  }
+
+  .roll:hover {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .roll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
   }
 
   .box {

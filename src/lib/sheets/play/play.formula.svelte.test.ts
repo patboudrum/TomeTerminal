@@ -1,3 +1,4 @@
+import { DiceError } from '$lib/dice/errors';
 import { describe, expect, it, vi } from 'vitest';
 import { zone, version } from '../testing/template';
 import type { TemplateVersion, Variable, Zone } from '../template/types';
@@ -23,7 +24,15 @@ const sheet = (over: Partial<TemplateVersion> = {}) =>
 
 function setup(initial = {}, template = sheet()) {
   const save = vi.fn(async () => undefined);
-  return { play: createPlay(template, initial, { save, delay: 10, maxDelay: 50 }), save };
+  return {
+    play: createPlay(template, initial, {
+      save,
+      roll: () => new DiceError('empty', 0),
+      delay: 10,
+      maxDelay: 50
+    }),
+    save
+  };
 }
 
 describe('a formula on a sheet', () => {

@@ -24,6 +24,7 @@ import {
   setFormula,
   setKind,
   setMax,
+  setRoll,
   setRects,
   setStep,
   toggleLock,
@@ -272,7 +273,8 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
     /** A variable made for the zone, named after its label. */
     newVariable(id: string): void {
       const zone = zoneOf(id);
-      if (!zone) return;
+      // A roll holds no variable.
+      if (!zone || zone.kind === 'roll') return;
       change(linkNewVariable(doc, id, variableFor(doc, zone, deps.newId())));
     },
     patchVariable(id: string, patch: VariablePatch): void {
@@ -294,6 +296,10 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
     },
     setMax(id: string, max: string | null): void {
       change(setMax(doc, id, max));
+    },
+    /** What a roll zone rolls; a notation that is wrong is not given (`checkZoneRoll`). */
+    setRoll(id: string, roll: string): void {
+      change(setRoll(doc, id, roll));
     },
 
     // -- Copies ----------------------------------------------------------------------------

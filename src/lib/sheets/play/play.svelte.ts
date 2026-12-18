@@ -4,15 +4,25 @@
  * the variables are those of the version the sheet is made on. What changes the values is in
  * `values`; this holds the state the screen reads.
  */
+import type { DiceError } from '$lib/dice/errors';
+import type { Roll } from '$lib/dice/history/store';
 import { createAutosave, type SaveStatus } from '$lib/journal/autosave';
 import { compile, computeValues } from '../formula/compile';
+import { parseRoll, resolveRoll } from '../roll/template';
 import type { TemplateVersion, Variable, Zone } from '../template/types';
 import type { SheetValue, SheetValues } from './types';
 import { cleanValue, valueOf, withValue } from './values';
 
+/** What a roll zone gave: the roll, or why nothing was rolled. */
+export type SheetRoll =
+  | { readonly name: string; readonly roll: Roll }
+  | { readonly name: string; readonly failure: 'noValue' | DiceError };
+
 export interface PlayDeps {
   /** Writes the values; rejects when they could not be kept. */
   save(values: SheetValues): Promise<void>;
+  /** Rolls a notation and keeps the roll where rolls are kept; says why when it cannot. */
+  roll(notation: string): Roll | DiceError;
   readonly delay?: number;
   readonly maxDelay?: number;
 }
@@ -20,6 +30,8 @@ export interface PlayDeps {
 export function createPlay(version: TemplateVersion, initial: SheetValues, deps: PlayDeps) {
   let values = $state.raw<SheetValues>(initial);
   let status = $state<SaveStatus>('saved');
+  /** The latest roll of a roll zone, until the sheet is closed. */
+  let rolled = $state.raw<SheetRoll | null>(null);
   const byId = new Map(version.variables.map((variable) => [variable.id, variable]));
   const autosave = createAutosave<SheetValues>(deps.save, (next) => (status = next), {
     delay: deps.delay,
@@ -77,9 +89,30 @@ export function createPlay(version: TemplateVersion, initial: SheetValues, deps:
     return true;
   }
 
+  /**
+   * The number a name stands for in a roll: what a formula gives or what was typed (nothing is
+   * 0, a ticked box is 1); `undefined` for a formula with no value or a name that is no variable.
+   */
+  function numberFor(name: string): number | undefined {
+    const variable = checked.ok ? checked.compiled.byName.get(name) : undefined;
+    if (!variable) return undefined;
+    if (variable.formula !== undefined) return calculated.get(variable.id);
+    const value = valueOf(values, variable);
+    return typeof value === 'number' ? value : value === true ? 1 : 0;
+  }
+
+  /** The dice a roll zone rolls now, its numbers worked out; `undefined` when one has no value. */
+  function notationOf(zone: Pick<Zone, 'roll'>): string | undefined {
+    const parsed = zone.roll === undefined ? undefined : parseRoll(zone.roll);
+    return parsed?.ok ? resolveRoll(parsed.parts, numberFor) : undefined;
+  }
+
   return {
     get values() {
       return values;
+    },
+    get rolled() {
+      return rolled;
     },
     get status() {
       return status;
@@ -115,6 +148,19 @@ export function createPlay(version: TemplateVersion, initial: SheetValues, deps:
     },
 
     set,
+
+    notationOf,
+
+    /** Rolls a roll zone, under the name the player knows it by. */
+    rollZone(zone: Pick<Zone, 'roll'>, name: string): void {
+      const notation = notationOf(zone);
+      if (notation === undefined) {
+        rolled = { name, failure: 'noValue' };
+        return;
+      }
+      const made = deps.roll(notation);
+      rolled = 'result' in made ? { name, roll: made } : { name, failure: made };
+    },
 
     /** Saves what is not saved yet; false when it could not be. */
     flush: () => autosave.flush(),

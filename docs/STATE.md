@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.7 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -43,8 +43,16 @@ _Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
   (variables, formules, widgets rapides).
 - **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
+- **Phase 7.7 (jets de dés depuis une zone) réalisée** (2026-12-18), branche `feat/7-7-zone-rolls`, **en attente du « go »** pour la fusion.
+  Ensuite : **7.8** (mise à jour d'une fiche vers une nouvelle version de template).
 
 ## Fait (étape 7)
+- 7.7 : jets depuis une zone (ADR-050), `src/lib/sheets/roll/template.ts` (notation de dés avec `{formule}` : `parseRoll`, `resolveRoll`, `checkRoll`,
+  `renameInRoll`, `readsVariable`), sorte de zone `roll` (`Zone.roll?`, `VARIABLE_TYPE_OF.roll = null`), erreur `invalidRoll` dans `template/parse.ts`,
+  `editor/doc.ts` (`setRoll`, `checkZoneRoll`, `rolledBy`, renommage qui réécrit les jets, suppression refusée d'une variable lue par un jet),
+  `EditorPanel` (champ « Jet »), `play.svelte.ts` (`notationOf`, `rollZone`, `rolled`), `play/roll.ts` (`rollOnSheet` sur le moteur et l'historique des
+  dés, `sheetRollBlock` pour le journal), `PlayLayer` (bouton sur la zone), `PlayBar` (carte du résultat, « Ajouter au journal »). Aucune dépendance,
+  aucune migration. Couverture 100 % étendue à `roll/*.ts`.
 - 7.6 : formules et widgets (ADR-049), `src/lib/sheets/formula/` (`parse`, `evaluate`, `compile` : lexeur et parseur écrits à la main, jamais
   d'`eval`), `Variable.formula?`, sortes de zone `counter` et `gauge` (`Zone.step?`, `Zone.max?`), validation dans `template/parse.ts` (erreur
   `invalidFormula`, cycles), `editor/doc.ts` (formule, pas, maximum, renommage qui réécrit les formules, suppression refusée d'une variable lue),
@@ -88,6 +96,26 @@ _Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.7, 2026-12-18)
+- **Vraie application (WebKitGTK) : NON vérifiée cette fois.** Le smoke test **cale à l'étape « sheets »** (« frontend not ready after 120s »), **et il cale de la
+  même façon sur le code de 7.6 sans aucun de mes changements** (essai fait en remettant le dépôt à l'état fusionné). Le journal du système montre
+  « No Wayland screen available » aux heures des essais : l'écran de la machine semblait indisponible (la fenêtre n'est pas peinte, pdf.js attend ses
+  images), pas un défaut de 7.7. À refaire dès qu'une session graphique est là : `pnpm tauri build --debug --no-bundle` puis `--smoke-test`. Les ajouts du
+  smoke test pour 7.7 (zone de jet gardée dans la vraie base et relue à l'identique, notation résolue avec les nombres de la vraie page, jet qui lit un nom
+  inconnu refusé sans toucher à la version stockée) **n'ont donc pas tourné dans WebKitGTK** ; ils ont tourné dans Chromium contre une vraie base SQLite
+  (« ok », 0,7 s, fausse base fournie par le pont de test).
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri avec **une vraie base SQLite par campagne** ; **pas** WebKitGTK ni WebView2) sur la feuille réelle
+  5e 2014 : zones dessinées **à la souris** (Force, Mod avec formule, deux zones de jet « Attaque » et « Dégâts »), sept notations fausses refusées avec leur
+  message (vide, nom inconnu, accolade ouverte, accolades vides, dés invalides, formule incomplète, dés incomplets), pas de liste de variable pour un jet,
+  « Lue par : Attaque, Dégâts » et suppression de Mod désactivée, **renommage de Mod en `bonus` qui réécrit les deux jets** (`1d20 + {bonus}`,
+  `2d6 + {bonus * 2}`, relus dans la base). Jeu : infobulle `Attaque : 1d20 + 3` (Force 16), jet = `1d20+3`, `2d6+6`, Force 8 → `1d20 - 1`, carte du résultat,
+  jet au clavier (Entrée), « Ajouter au journal » (entrée créée dans la base de la campagne avec le nom du jet, une ligne vide, le jet et son détail),
+  **4 jets dans l'historique de la bibliothèque, tous avec la campagne**, **aucune valeur calculée ni résultat dans la fiche** (seule Force y est). FR
+  (Fantasy) et EN (Parchemin).
+- `pnpm verify` vert (1 448 tests TS, 49 tests Rust), couverture 100 % maintenue.
+- **Pas essayé** : WebKitGTK et WebView2 (voir plus haut), une zone de jet très petite, 420×560 à 150 %, un lecteur d'écran, un jet depuis une fenêtre détachée
+  de l'écran Dés ouverte en même temps (l'historique passe par le même chemin que l'écran Dés, non essayé ici), Tab sur beaucoup de zones de jet.
 
 ## Vérifié (Fedora, 7.6, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test enregistre dans la vraie base un template avec formules, une jauge (pas, maximum) et une variable
@@ -668,6 +696,9 @@ _Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Jets (7.7) : le résultat n'est pas gardé dans la fiche ; pas d'avantage/désavantage choisi au clic (écrire `2d20kh1 + {mod}` dans la notation) ;
+  l'historique des jets ne porte pas le nom de la zone ; pas de jet automatique dans le journal ; les nombres décimaux d'une formule sont arrondis ;
+  une zone de jet ne montre rien de plus que son tracé pointillé (pas d'icône de dé) ; le smoke test n'a pas tourné dans WebKitGTK (écran absent).
 - Formules (7.6) : pas de variable texte calculée, pas de PV temporaires (jauge au-delà du maximum), pas de minimum propre à un compteur, pas de
   fonction `sqrt` / `pow` ni d'opérateurs logiques (`and`, `or`) ; les valeurs calculées ne servent pas encore aux jets (7.7) ni à l'export (7.9) —
   `computeValues` est leur source ; la saisie d'une jauge au-dessus du maximum reste affichée jusqu'à la sortie du champ (puis ramenée) ; les

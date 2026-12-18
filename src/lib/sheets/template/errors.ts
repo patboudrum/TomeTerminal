@@ -6,6 +6,7 @@ export type TemplateErrorCode =
   | 'unknownVariable'
   | 'mismatch'
   | 'invalidFormula'
+  | 'invalidRoll'
   | 'outOfPage';
 
 export interface TemplateErrorDetail {

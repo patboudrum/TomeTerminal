@@ -111,7 +111,7 @@
 - [x] 7.4 Import automatique des champs AcroForm comme zones de départ — **validée le 2026-12-18**
 - [x] 7.5 Mode jeu : saisie sur la feuille, valeurs séparées du PDF, fiche liée à une version de template — **validée le 2026-12-18**
 - [x] 7.6 Variables, formules déclaratives sûres, widgets rapides (PV, jauges, compteurs) — **validée le 2026-12-18**
-- [ ] 7.7 Jets de dés depuis une zone → journal
+- [~] 7.7 Jets de dés depuis une zone → journal — **réalisée le 2026-12-18, en attente de validation**
 - [ ] 7.8 Mise à jour d'une fiche vers une nouvelle version de template (avec signalement des variables supprimées ou renommées)
 - [ ] 7.9 Export PDF aplati (imprimable), historique de versions des valeurs
 - [ ] 7.10 Packs de templates (JSON + référence PDF vérifiée par empreinte)

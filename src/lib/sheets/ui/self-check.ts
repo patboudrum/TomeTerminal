@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { rollDice } from '$lib/dice';
 import { openCampaignDatabase } from '$lib/storage/campaign';
 import { openLibrary } from '$lib/storage/library';
 import { tauriSheets } from '$lib/storage/tauri';
@@ -13,6 +14,7 @@ import { createTemplateLibrary } from '../template/library';
 import { createTemplateStore, TEMPLATE_KIND } from '../template/store';
 import { importFields } from '../acroform/import';
 import { compile, computeValues } from '../formula/compile';
+import { parseRoll, resolveRoll } from '../roll/template';
 import { parseVersion } from '../template/parse';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
@@ -283,6 +285,46 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
     JSON.stringify(calculated)
   ) {
     fail('a refused formula changed the stored version');
+  }
+
+  // A roll zone is kept as it is, its dice come out of the real page's numbers, and a roll that
+  // reads a name no variable has is refused.
+  const rolling = {
+    ...zone,
+    id: 'smoke-roll',
+    kind: 'roll' as const,
+    variable: null,
+    locked: false
+  };
+  const rollZone = { ...rolling, roll: '1d20 + {mod_force}' };
+  const withRoll = await library.saveContent(template.id, 1, {
+    zones: [zone, gauge, rollZone],
+    variables: calculated
+  });
+  const reread3 = await store.find(template.id);
+  if (JSON.stringify(reread3) !== JSON.stringify(withRoll)) fail('the roll zone was not kept');
+  if (JSON.stringify(reread3?.versions[0]?.zones[2]) !== JSON.stringify(rollZone)) {
+    fail('the roll zone did not come back as it was');
+  }
+  const parsedRoll = parseRoll(rollZone.roll);
+  const notation = parsedRoll.ok
+    ? resolveRoll(parsedRoll.parts, (name) => results.get(worked.compiled.byName.get(name)!.id))
+    : undefined;
+  if (notation !== '1d20 + 3') return fail(`the roll came out as ${notation}`);
+  const total = rollDice(notation).total;
+  if (!(total >= 4 && total <= 23)) fail(`the roll gave ${total}`);
+  const badRoll = await library
+    .saveContent(template.id, 1, {
+      zones: [zone, gauge, { ...rollZone, roll: '1d20 + {mana}' }],
+      variables: calculated
+    })
+    .then(
+      () => 'kept',
+      () => 'refused'
+    );
+  if (badRoll !== 'refused') fail('a roll reading an unknown name was kept');
+  if (JSON.stringify(await store.find(template.id)) !== JSON.stringify(withRoll)) {
+    fail('a refused roll changed the stored version');
   }
 
   // Never over a copy that exists, and never what is not a PDF.

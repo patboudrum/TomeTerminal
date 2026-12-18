@@ -1,6 +1,10 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import RollDetail from '$lib/dice/ui/RollDetail.svelte';
+  import { errorKey } from '$lib/dice/ui/present';
+  import { formatNumber, t } from '$lib/i18n';
+  import SendToJournal from '$lib/journal/ui/SendToJournal.svelte';
   import type { Play } from '../play.svelte';
+  import { sheetRollBlock } from '../roll';
 
   let {
     play,
@@ -18,6 +22,7 @@
     onclose: () => void;
   } = $props();
 
+  const rolled = $derived(play.rolled);
   let closing = $state(false);
   let failed = $state(false);
 
@@ -46,6 +51,30 @@
     </button>
   </div>
   <p class="note">{t('sheets.play.help')}</p>
+  {#if rolled && 'roll' in rolled}
+    {@const { roll, name } = rolled}
+    <section class="rolled" aria-label={t('sheets.play.roll.title')}>
+      <p role="status" aria-atomic="true">
+        <strong>{name}</strong>
+        <span class="note">{roll.result.notation} =</span>
+        <strong class="total">{formatNumber(roll.result.total)}</strong>
+      </p>
+      <details>
+        <summary>{t('dice.detail')}</summary>
+        <RollDetail {roll} />
+      </details>
+      <SendToJournal id={roll.id} block={(say) => sheetRollBlock(name, roll, say)} />
+    </section>
+  {:else if rolled}
+    <p class="alert" role="alert">
+      {rolled.failure === 'noValue'
+        ? t('sheets.play.roll.noValue', { name: rolled.name })
+        : t('sheets.play.roll.invalid', {
+            name: rolled.name,
+            reason: t(errorKey(rolled.failure.code), { position: rolled.failure.position + 1 })
+          })}
+    </p>
+  {/if}
   {#if failed}
     <div class="alert" role="alert">
       <p>{t('sheets.play.failed')}</p>
@@ -95,6 +124,18 @@
   [data-status='failed'] {
     color: var(--fg);
     font-weight: bold;
+  }
+
+  .rolled {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .total {
+    color: var(--accent);
+    font-size: 1.5rem;
   }
 
   .alert {

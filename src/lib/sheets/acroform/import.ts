@@ -40,7 +40,7 @@ export interface Imported {
   readonly report: ImportReport;
 }
 
-const KIND: Partial<Record<FieldType, ZoneKind>> = {
+const KIND: Partial<Record<FieldType, Exclude<ZoneKind, 'roll'>>> = {
   text: 'text',
   multiline: 'multiline',
   checkbox: 'checkbox',
@@ -100,7 +100,8 @@ export function importFields(
         counts.existing++;
         continue;
       }
-      const key = `${field.name}\u0000${VARIABLE_TYPE_OF[kind]}`;
+      const type = VARIABLE_TYPE_OF[kind]!;
+      const key = `${field.name}\u0000${type}`;
       const wanted = field.name !== '' && !made.has(key);
       if (
         current.zones.length >= TEMPLATE_LIMITS.zones ||
@@ -118,7 +119,7 @@ export function importFields(
           id: newId(),
           name: uniqueName(slug(field.label || leaf, kind), current),
           label,
-          type: VARIABLE_TYPE_OF[kind]
+          type
         };
         variable = added.id;
         made.set(key, added.id);
