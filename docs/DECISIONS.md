@@ -671,3 +671,44 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Vérifié** : pdf.js réel sur un PDF de notre fabrication (`makePdf` sait faire des champs, des liens, des pages tournées) ;
   smoke test (lecture par le vrai worker, import, version acceptée par `parseVersion`) ; trois feuilles réelles dans
   Chromium : 5e 2014 → 332 zones et 4 boutons radio laissés (336 widgets, comme au spike), CPR → 486 zones et 412 variables, 2024 → aucun champ.
+
+## ADR-048 — Fiches de personnage : saisie sur la feuille, valeurs séparées du PDF (phase 7.5 ; applique ADR-007, ADR-045 et ADR-046)
+- **Où vivent les fiches** : dans la **base de la campagne** (migration 11 des campagnes, table `sheets` : `id`, `name`, `template_id`,
+  `template_version`, `data` = JSON `{ <id de variable>: valeur }`, dates). Une fiche suit donc sa campagne (corbeille, archive, export zip,
+  copie) ; sans clé étrangère (le template est dans la bibliothèque, une autre base). Une copie « modèle » de campagne **vide** les fiches
+  (`DELETE FROM sheets` dans `FRESH_START` : ce sont des valeurs jouées, comme le journal). Il faut une campagne en cours pour avoir des fiches ;
+  sans elle l'écran l'explique. **Écarté** : les ranger dans la bibliothèque avec un `campaign_id` (aucune sortie avec la campagne, orphelines
+  à sa suppression).
+- **Valeurs** (`src/lib/sheets/play/`, TypeScript pur) : texte, nombre ou case cochée, rangés sous l'`id` de la variable (ADR-007), **jamais
+  dans le PDF**. Seul ce qui a une valeur est gardé : texte vide, case décochée et nombre effacé retirent la clé. Bornes : 5 000 caractères,
+  |nombre| ≤ 10¹², 2 000 valeurs par fiche. `cleanValue` décide d'après le **type de la variable** ; `parseValues` (lecture de la base ou de la
+  corbeille) ne garde que des primitives valides mais **conserve les clés qu'aucune variable du template ne porte** (7.8 en décidera : lire
+  ne perd rien). Un `__proto__` est une clé comme une autre (`Object.fromEntries`, jamais d'affectation). Une valeur d'un autre type que
+  celui de sa variable n'est pas affichée (mais gardée).
+- **Nombres** : saisis en texte (`parseNumber` : virgule ou point, espaces, `−` typographique), le **dernier nombre valide est gardé** tant que
+  la saisie n'en est pas un (la zone est marquée `aria-invalid`, avec une infobulle) ; quitter la zone remet l'affichage de la valeur gardée.
+  Effacer la zone retire la valeur. Aucun minimum, maximum ni pas : ils viendront avec les formules (7.6) s'ils sont voulus.
+- **Une fiche est liée à une version** (`template_id` + `template_version`) et n'en change pas (7.8). **Une version utilisée n'est plus
+  modifiable** : créer la fiche **marque** la version dans la bibliothèque (migration 11 : `sheet_version_locks`, sans clé étrangère, car les
+  fiches sont dans d'autres bases ; la marque est posée **avant** la fiche : une marque sans fiche est inoffensive, une fiche sans marque
+  ne doit jamais exister). `saveContent` refuse alors (`VersionLockedError`). « Éditer les zones » appelle `editable` : si la dernière version
+  est marquée, **une nouvelle version est faite sur le même PDF** (même copie, zones et variables reprises, `nextVersion`) et c'est elle qui
+  s'édite ; l'éditeur affiche son numéro. Les marques ne disparaissent qu'avec la suppression **définitive** du template (`purge`) : la
+  corbeille et la restauration les gardent.
+- **Écran** (`sheets/play/ui/`) : `SheetList` (fiches de la campagne en cours : créer à partir de la dernière version d'un template, ouvrir,
+  renommer, supprimer ; masquée pendant l'édition ou la saisie), `PlayBar` (nom, template, état de l'enregistrement, fermer), `PlayLayer`
+  (une zone = un champ natif **par-dessus la page** : `input` pour le texte et le nombre, `textarea` pour le multiligne, case à cocher centrée
+  de la taille du petit côté ; position et corps en points × échelle, donc le zoom ne change rien aux données). Les zones **sans variable**
+  n'ont pas de champ. Plusieurs zones d'une même variable montrent la même valeur. Corps : celui de la zone, sinon 70 % de sa hauteur
+  entre 6 et 12 pt, 10 pt pour un paragraphe. L'encre est **sombre quel que soit le skin** (`INK`, comme le papier blanc de `pdf.ts`) et
+  `color-scheme: light` : le papier ne change pas avec la peau ; le reste (fond des champs, bord, focus) vient des jetons de skin.
+- **Enregistrement** : `createAutosave` du journal (800 ms de pause, 5 s au plus, un à la fois, une valeur non enregistrée est gardée),
+  par `play.svelte.ts`. Fermer la fiche enregistre d'abord ; en cas d'échec la barre propose de réessayer ou de fermer sans enregistrer.
+  Quitter l'écran enregistre ; quitter l'application enregistre aussi (`setPendingSave` / `flushEditor`, la même fente que l'éditeur de zones :
+  les deux modes ne sont jamais ouverts ensemble). Ouvrir une fiche relit ses valeurs dans la base (ce que la liste affichait peut être ancien).
+- **Corbeille et historique** : type `characterSheet` dans la base de la campagne ; supprimer, créer et renommer sont annulables
+  (`history.sheetAdd`, `history.sheetRename`) ; les valeurs saisies ne le sont pas (pas d'annulation de frappe : Ctrl+Z reste celui du champ).
+- **Pas détachable** : comme le reste du module (ADR-045), seule la fenêtre principale lit et écrit.
+- **Aucune dépendance.** Couverture 100 % étendue à `play/*.ts` (sauf `service.svelte.ts`, que le smoke test exécute par ses éléments).
+- **Vérifié** : smoke test (vraies bases SQLite : fiche créée, valeurs relues à l'identique, version marquée, `saveContent` refusé, nouvelle
+  version sur la même copie, fiche à la corbeille de la campagne et rétablie) ; Chromium sur la feuille réelle 5e 2014 (332 zones importées).

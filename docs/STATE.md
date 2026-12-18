@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.4 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.5 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -39,8 +39,15 @@ _Dernière mise à jour : 2026-12-18 (phase 7.4 validée et fusionnée)_
 - **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
 - **Phase 7.4 (import des champs AcroForm) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.5**
   (mode jeu : saisie sur la feuille).
+- **Phase 7.5 (mode jeu : saisie sur la feuille) réalisée** (2026-12-18), branche `feat/7-5-play-mode`, **en attente du « go »** pour la
+  fusion. Ensuite : **7.6** (variables, formules, widgets rapides).
 
 ## Fait (étape 7)
+- 7.5 : fiches de personnage (ADR-048), `src/lib/sheets/play/` (`types`, `values`, `font`, `store`, `library`, `play.svelte`,
+  `service.svelte`, `ui/{PlayLayer,PlayBar,SheetList}.svelte`), migration 11 des campagnes (table `sheets`) et de la bibliothèque
+  (`sheet_version_locks`), type de corbeille `characterSheet`, `VersionLockedError` et `library.editable` (une version utilisée par une
+  fiche n'est plus modifiée : l'éditeur en fait une nouvelle sur le même PDF), la copie « modèle » vide les fiches. Aucune dépendance.
+  Couverture 100 % étendue à `play/*.ts`.
 - 7.4 : import des champs AcroForm (ADR-047), `src/lib/sheets/acroform/{read,import}.ts`, `PdfDocument.fields()`,
   `editor.importFields()`, bouton et compte rendu dans `EditorPanel`, `makePdf` sachant faire des champs et des liens. Aucune
   dépendance, aucune migration. Couverture 100 % maintenue (`acroform/*.ts` comprise).
@@ -73,6 +80,22 @@ _Dernière mise à jour : 2026-12-18 (phase 7.4 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.5, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test crée une fiche dans la vraie base d'une campagne, relit ses valeurs à l'identique,
+  vérifie que la version est marquée et que `saveContent` la refuse, qu'`editable` fait une version 2 **sur la même copie du PDF** (et
+  pas une troisième au second appel), puis met la fiche à la corbeille de la campagne et la rétablit avec ses valeurs. Étape « sheets » :
+  ~0,3 s. Il échoue bien avec une attente fausse (essai temporaire).
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri avec **une vraie base SQLite par campagne** ; **pas** WebKitGTK ni WebView2) sur
+  la feuille réelle 5e 2014 (332 zones importées) : campagne créée par l'écran, template enregistré, fiche créée (106 champs sur la page 1),
+  texte et case saisis, enregistrés après la pause (« Modifications en attente… » puis « Enregistrée »), fiche fermée puis rouverte (valeurs
+  relues), version marquée puis « Éditer les zones » qui crée la version 2. Zones nombre et multiligne (ajoutées en modifiant la base) :
+  `1 2,5x` → marquée invalide, `1 2,5` → 12,5 gardé, effacer retire la valeur, retour à la ligne gardé, accents et ✓ ; suppression de la
+  fiche (corbeille de la campagne) puis annulation. FR (Fantasy) et EN (Parchemin) ; fenêtre de 700×800.
+- `pnpm verify` vert (1 316 tests TS, 49 tests Rust), couverture 100 % maintenue.
+- **Pas essayé** : WebKitGTK et WebView2 pour l'écran (le smoke test n'exerce que les données), frappe au clavier physique (accents, touches
+  mortes, AltGr) dans les champs, 420×560 à 150 %, un lecteur d'écran, une feuille de plusieurs dizaines de pages, Tab sur 300 champs,
+  la fermeture de l'application avec une saisie en attente (couvert par les tests unitaires et `flushEditor`, non par la vraie fenêtre).
 
 ## Vérifié (Fedora, 7.4, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test lit les champs d'un PDF fabriqué (texte, case, radio, page tournée) par le
@@ -620,6 +643,13 @@ _Dernière mise à jour : 2026-12-18 (phase 7.4 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Fiches (7.5) : pas de lien avec un élément « personnage » de la campagne (une fiche porte seulement un nom) ; pas d'annulation de
+  frappe propre à la fiche (Ctrl+Z est celui du champ) ; pas de bornes (min, max, pas) sur un nombre ; le champ numérique perd sa saisie
+  invalide à la sortie ; l'ordre de tabulation est celui de la création des zones ; pas de historique de versions des valeurs (7.9) ;
+  la note « version N créée » n'est pas visible pendant l'édition (la bibliothèque est masquée, seul le numéro de version s'affiche) ;
+  `createAutosave` est importé de `journal/` (à déplacer vers un dossier commun si un troisième module s'en sert).
+- Fiches (7.5) : les marques de version (`sheet_version_locks`) ne sont pas copiées avec la campagne exportée ou importée ; l'import d'une
+  campagne sur un autre poste apportera des fiches sans template (7.10 : packs de templates).
 - Import AcroForm (7.4) : les listes de choix ne gardent pas leurs options, les groupes de boutons radio ne deviennent pas de
   zones, aucun type « nombre » n'est deviné, et les 332 zones fraîchement importées sont toutes sélectionnées (un glisser les
   déplace ensemble : Échap ou un clic sur le papier désélectionne). À reprendre si les essais en jeu (7.5) le réclament.

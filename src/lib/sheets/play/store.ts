@@ -1,0 +1,107 @@
+/** The character sheets of a campaign database: their rows and their trash. */
+import type { Database, Row, Statement } from '$lib/storage/database';
+import type { TrashKind } from '$lib/trash/trash';
+import { parseValues } from './values';
+import type { CharacterSheet } from './types';
+
+export const SHEET_KIND = 'characterSheet';
+
+export function insertSheet(sheet: CharacterSheet): Statement {
+  return {
+    sql: `INSERT INTO sheets
+        (id, name, template_id, template_version, data, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    params: [
+      sheet.id,
+      sheet.name,
+      sheet.templateId,
+      sheet.templateVersion,
+      JSON.stringify(sheet.values),
+      sheet.createdAt,
+      sheet.updatedAt
+    ]
+  };
+}
+
+export const removeSheet = (id: string): Statement => ({
+  sql: 'DELETE FROM sheets WHERE id = ?',
+  params: [id]
+});
+
+/** A database may come from elsewhere: values that cannot be read leave an empty sheet, not none. */
+function readValues(stored: unknown) {
+  try {
+    return parseValues(JSON.parse(String(stored)));
+  } catch {
+    return {};
+  }
+}
+
+const toSheet = (row: Row): CharacterSheet => ({
+  id: String(row.id),
+  name: String(row.name),
+  templateId: String(row.template_id),
+  templateVersion: Number(row.template_version),
+  values: readValues(row.data),
+  createdAt: String(row.created_at),
+  updatedAt: String(row.updated_at)
+});
+
+/** In the order they were made. */
+export async function listSheets(db: Database): Promise<CharacterSheet[]> {
+  return (await db.query('SELECT * FROM sheets ORDER BY created_at, rowid')).map(toSheet);
+}
+
+export async function findSheet(db: Database, id: string): Promise<CharacterSheet | undefined> {
+  const [row] = await db.query('SELECT * FROM sheets WHERE id = ?', [id]);
+  return row && toSheet(row);
+}
+
+/** Fails when the sheet is gone: what was typed must not be taken as saved. */
+export async function updateValues(
+  db: Database,
+  id: string,
+  values: CharacterSheet['values'],
+  updatedAt: string
+): Promise<void> {
+  if (!(await findSheet(db, id))) throw new Error('This sheet is gone');
+  await db.batch([
+    {
+      sql: 'UPDATE sheets SET data = ?, updated_at = ? WHERE id = ?',
+      params: [JSON.stringify(values), updatedAt, id]
+    }
+  ]);
+}
+
+export async function renameSheet(
+  db: Database,
+  id: string,
+  name: string,
+  updatedAt: string
+): Promise<void> {
+  if (!(await findSheet(db, id))) throw new Error('This sheet is gone');
+  await db.batch([
+    {
+      sql: 'UPDATE sheets SET name = ?, updated_at = ? WHERE id = ?',
+      params: [name, updatedAt, id]
+    }
+  ]);
+}
+
+function fromPayload(payload: unknown): CharacterSheet {
+  const sheet = payload as Partial<Record<keyof CharacterSheet, unknown>> | null;
+  const strings = ['id', 'name', 'templateId', 'createdAt', 'updatedAt'] as const;
+  if (
+    !strings.every((key) => typeof sheet?.[key] === 'string') ||
+    !Number.isInteger(sheet?.templateVersion)
+  ) {
+    throw new Error('Invalid sheet payload');
+  }
+  return { ...(sheet as unknown as CharacterSheet), values: parseValues(sheet?.values) };
+}
+
+/** In the database of the campaign. */
+export const sheetTrashKind: TrashKind = {
+  remove: (payload) => [removeSheet(fromPayload(payload).id)],
+  restore: (payload) => [insertSheet(fromPayload(payload))]
+};

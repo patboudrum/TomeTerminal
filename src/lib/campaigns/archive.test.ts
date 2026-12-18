@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { insertEntry } from '$lib/journal/store';
+import { insertSheet } from '$lib/sheets/play/store';
 import { CAMPAIGN_MIGRATIONS } from '$lib/storage/campaign-schema';
 import { LIBRARY_MIGRATIONS } from '$lib/storage/library-schema';
 import { migrate, SchemaTooNewError } from '$lib/storage/migrations';
@@ -75,6 +76,15 @@ async function played({ store, database }: Setup): Promise<Campaign> {
       tags: [],
       createdAt: '2026',
       updatedAt: '2026'
+    }),
+    insertSheet({
+      id: 'sh',
+      name: 'Élodie',
+      templateId: 't',
+      templateVersion: 1,
+      values: { v: 'x' },
+      createdAt: '2026',
+      updatedAt: '2026'
     })
   ]);
   await store.insertMedia(made.id, [
@@ -99,6 +109,7 @@ async function copy({ database }: Setup, source: string, target: string, plan: C
     'elements',
     'media',
     'journal',
+    'sheets',
     'trash'
   ]) {
     for (const row of await from.query(`SELECT * FROM ${table}`)) {
@@ -137,6 +148,7 @@ describe('a full copy', () => {
     expect(copied).toEqual({ ...original, ...definition, archived: false });
     expect(await rows(db, 'trash')).toBe(0);
     expect(await rows(db, 'journal')).toBe(1);
+    expect(await rows(db, 'sheets')).toBe(1);
     expect(await db.query(duplicatePlan(definition, 'full').files.sql)).toEqual([
       { file: 'm.png' }
     ]);
@@ -163,6 +175,8 @@ describe('a template copy', () => {
     expect(made.media).toHaveLength(1);
     // The journal tells what was played.
     expect(await rows(await s.database('new'), 'journal')).toBe(0);
+    // So do the values typed on the sheets.
+    expect(await rows(await s.database('new'), 'sheets')).toBe(0);
   });
 });
 
