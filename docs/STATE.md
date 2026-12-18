@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.5 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -41,8 +41,16 @@ _Dernière mise à jour : 2026-12-18 (phase 7.5 validée et fusionnée)_
   (mode jeu : saisie sur la feuille).
 - **Phase 7.5 (mode jeu : saisie sur la feuille) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.6**
   (variables, formules, widgets rapides).
+- **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+  Ensuite : **7.7** (jets de dés depuis une zone → journal).
 
 ## Fait (étape 7)
+- 7.6 : formules et widgets (ADR-049), `src/lib/sheets/formula/` (`parse`, `evaluate`, `compile` : lexeur et parseur écrits à la main, jamais
+  d'`eval`), `Variable.formula?`, sortes de zone `counter` et `gauge` (`Zone.step?`, `Zone.max?`), validation dans `template/parse.ts` (erreur
+  `invalidFormula`, cycles), `editor/doc.ts` (formule, pas, maximum, renommage qui réécrit les formules, suppression refusée d'une variable lue),
+  `EditorPanel` (champ « Formule », « Nouvelle variable calculée », pas et maximum), `play.svelte.ts` (valeurs calculées jamais rangées dans la
+  fiche, `adjust`, `fill`, jauge tenue entre 0 et son maximum), `PlayLayer` (zone calculée en lecture seule, compteur et jauge). Aucune dépendance,
+  aucune migration. Couverture 100 % étendue à `formula/*.ts`.
 - 7.5 : fiches de personnage (ADR-048), `src/lib/sheets/play/` (`types`, `values`, `font`, `store`, `library`, `play.svelte`,
   `service.svelte`, `ui/{PlayLayer,PlayBar,SheetList}.svelte`), migration 11 des campagnes (table `sheets`) et de la bibliothèque
   (`sheet_version_locks`), type de corbeille `characterSheet`, `VersionLockedError` et `library.editable` (une version utilisée par une
@@ -80,6 +88,23 @@ _Dernière mise à jour : 2026-12-18 (phase 7.5 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.6, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test enregistre dans la vraie base un template avec formules, une jauge (pas, maximum) et une variable
+  calculée, le relit à l'identique, compile les formules et les calcule dans la vraie page (force 16 → modificateur 3 → PV max 14), et vérifie qu'un
+  template dont deux formules se lisent l'une l'autre est refusé sans toucher à la version stockée. Étape « sheets » : ~0,3 s. Il échoue bien avec une
+  attente fausse (essai temporaire : le message montrait les vraies valeurs).
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri avec **une vraie base SQLite par campagne** ; **pas** WebKitGTK ni WebView2) sur la feuille réelle
+  5e 2014 : zones dessinées **à la souris dans l'éditeur** (nombre, jauge, compteur), variables et formules saisies dans le panneau
+  (`floor((force - 10) / 2)`, `8 + mod * 2`), six formules fausses refusées avec leur message et leur position (fin inattendue, cycle, nom inconnu,
+  majuscule, fonction inconnue, parenthèse), suppression de « Force » désactivée (« Lue par la formule de : mod »), maximum de la jauge choisi, template
+  enregistré (relu dans la base). Jeu : Force 16 → Mod 3 (lecture seule, saisie ignorée) et « / 14 », boutons + (pas 2), saisie de 30 ramenée à 14 à la sortie
+  du champ, jauge vide à 0, Force 8 → « / 6 », flèches du compteur ; **seules les valeurs saisies sont dans la fiche** (aucune valeur calculée), relues à la
+  réouverture. FR (Fantasy) et EN (Parchemin).
+- `pnpm verify` vert (1 385 tests TS, 49 tests Rust), couverture 100 % maintenue.
+- **Pas essayé** : WebKitGTK et WebView2 pour l'écran (le smoke test n'exerce que les données et le calcul), un compteur ou une jauge sur une zone très
+  petite (boutons de quelques pixels : les flèches du clavier servent alors), Tab sur beaucoup de widgets, 420×560 à 150 %, un lecteur d'écran, des
+  formules de plusieurs centaines de variables.
 
 ## Vérifié (Fedora, 7.5, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test crée une fiche dans la vraie base d'une campagne, relit ses valeurs à l'identique,
@@ -643,6 +668,11 @@ _Dernière mise à jour : 2026-12-18 (phase 7.5 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Formules (7.6) : pas de variable texte calculée, pas de PV temporaires (jauge au-delà du maximum), pas de minimum propre à un compteur, pas de
+  fonction `sqrt` / `pow` ni d'opérateurs logiques (`and`, `or`) ; les valeurs calculées ne servent pas encore aux jets (7.7) ni à l'export (7.9) —
+  `computeValues` est leur source ; la saisie d'une jauge au-dessus du maximum reste affichée jusqu'à la sortie du champ (puis ramenée) ; les
+  variables calculées sans zone ne sont montrées nulle part sur la feuille de jeu (une zone nombre doit les porter) ; les boutons − et + des
+  widgets sont hors de l'ordre de tabulation (flèches du clavier à la place).
 - Fiches (7.5) : pas de lien avec un élément « personnage » de la campagne (une fiche porte seulement un nom) ; pas d'annulation de
   frappe propre à la fiche (Ctrl+Z est celui du champ) ; pas de bornes (min, max, pas) sur un nombre ; le champ numérique perd sa saisie
   invalide à la sortie ; l'ordre de tabulation est celui de la création des zones ; pas de historique de versions des valeurs (7.9) ;

@@ -12,6 +12,7 @@ import { VersionLockedError } from '../template/errors';
 import { createTemplateLibrary } from '../template/library';
 import { createTemplateStore, TEMPLATE_KIND } from '../template/store';
 import { importFields } from '../acroform/import';
+import { compile, computeValues } from '../formula/compile';
 import { parseVersion } from '../template/parse';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
@@ -224,6 +225,64 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
   if (refusedZone !== 'refused') fail('a zone off its page was kept');
   if ((await store.find(template.id))?.versions[0]?.zones.length !== 1) {
     fail('a refused edit changed the stored version');
+  }
+
+  // Formulas, a counter and a gauge are kept in the real database as they are, a formula that
+  // depends on itself is refused, and the real page works the formulas out.
+  const number = (id: string, name: string, formula?: string) => ({
+    id,
+    name,
+    label: '',
+    type: 'number' as const,
+    ...(formula === undefined ? {} : { formula })
+  });
+  const calculated = [
+    variable,
+    number('smoke-str', 'force'),
+    number('smoke-mod', 'mod_force', 'floor((force - 10) / 2)'),
+    number('smoke-hpmax', 'pv_max', '8 + mod_force * 2'),
+    number('smoke-hp', 'pv')
+  ];
+  const gauge = {
+    ...zone,
+    id: 'smoke-gauge',
+    kind: 'gauge' as const,
+    variable: 'smoke-hp',
+    max: 'smoke-hpmax',
+    step: 2,
+    locked: false
+  };
+  const kept = await library.saveContent(template.id, 1, {
+    zones: [zone, gauge],
+    variables: calculated
+  });
+  const reread2 = await store.find(template.id);
+  if (JSON.stringify(reread2) !== JSON.stringify(kept)) fail('the formulas were not kept');
+  if (JSON.stringify(reread2?.versions[0]?.variables) !== JSON.stringify(calculated)) {
+    fail('the formulas did not come back as they were');
+  }
+  if (reread2?.versions[0]?.zones[1]?.max !== 'smoke-hpmax') fail('the gauge lost its maximum');
+  const worked = compile(reread2!.versions[0]!.variables);
+  if (!worked.ok) return fail(`the formulas did not compile (${worked.issue.code})`);
+  const results = computeValues(worked.compiled, { 'smoke-str': 16 });
+  if (results.get('smoke-mod') !== 3 || results.get('smoke-hpmax') !== 14) {
+    fail(`the formulas gave ${[...results].join()}`);
+  }
+  const cyclic = await library
+    .saveContent(template.id, 1, {
+      zones: [zone],
+      variables: [variable, number('smoke-a', 'a', 'b'), number('smoke-b', 'b', 'a')]
+    })
+    .then(
+      () => 'kept',
+      () => 'refused'
+    );
+  if (cyclic !== 'refused') fail('formulas that read each other were kept');
+  if (
+    JSON.stringify((await store.find(template.id))?.versions[0]?.variables) !==
+    JSON.stringify(calculated)
+  ) {
+    fail('a refused formula changed the stored version');
   }
 
   // Never over a copy that exists, and never what is not a PDF.

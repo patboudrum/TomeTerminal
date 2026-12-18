@@ -51,7 +51,52 @@
   }
 
   const shown = (zone: Zone) => String(play.valueOf(zone) ?? '');
+
+  /** The buttons of a counter or a gauge: as high as the zone, never more than a third of it. */
+  const button = (zone: Zone) => Math.min(zone.rect.height, zone.rect.width / 3) * k;
+
+  function adjust(zone: Zone, direction: 1 | -1) {
+    delete drafts[zone.id];
+    play.adjust(zone, direction);
+  }
+
+  /** The arrows raise and lower a number, as they do in any spin box. */
+  function arrows(zone: Zone, event: KeyboardEvent) {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    adjust(zone, event.key === 'ArrowUp' ? 1 : -1);
+  }
+
+  const invalid = (zone: Zone) => {
+    const draft = drafts[zone.id];
+    return draft !== undefined && parseNumber(draft) === undefined;
+  };
 </script>
+
+<!-- A number box: typed, worked out by a formula (then it only shows), or inside a widget. -->
+{#snippet numberBox(zone: Zone, widget: boolean)}
+  {@const calculated = play.isCalculated(zone)}
+  <input
+    type="text"
+    inputmode="decimal"
+    aria-label={nameOf(zone)}
+    aria-invalid={invalid(zone)}
+    aria-readonly={calculated || undefined}
+    readonly={calculated}
+    title={invalid(zone)
+      ? t('sheets.play.notNumber')
+      : calculated
+        ? t('sheets.play.calculated')
+        : undefined}
+    class:calculated
+    style={widget ? `font-size:${fontPoints(zone) * k}px;text-align:${zone.align}` : look(zone)}
+    value={drafts[zone.id] ?? shown(zone)}
+    autocomplete="off"
+    oninput={(event) => typeNumber(zone, event.currentTarget.value)}
+    onblur={() => leave(zone)}
+    onkeydown={widget ? (event) => arrows(zone, event) : undefined}
+  />
+{/snippet}
 
 <div class="layer" style:--ink={INK}>
   {#each zones as zone (zone.id)}
@@ -75,21 +120,41 @@
         spellcheck="false"
         oninput={(event) => play.set(zone, event.currentTarget.value)}></textarea>
     {:else if zone.kind === 'number'}
-      {@const draft = drafts[zone.id]}
-      <input
-        type="text"
-        inputmode="decimal"
+      {@render numberBox(zone, false)}
+    {:else if zone.kind === 'counter' || zone.kind === 'gauge'}
+      {@const fill = zone.kind === 'gauge' ? play.fill(zone) : undefined}
+      {@const largest = zone.kind === 'gauge' ? play.maxOf(zone) : undefined}
+      <div
+        class="widget"
+        role="group"
         aria-label={nameOf(zone)}
-        aria-invalid={draft !== undefined && parseNumber(draft) === undefined}
-        title={draft !== undefined && parseNumber(draft) === undefined
-          ? t('sheets.play.notNumber')
-          : undefined}
-        style={look(zone)}
-        value={draft ?? shown(zone)}
-        autocomplete="off"
-        oninput={(event) => typeNumber(zone, event.currentTarget.value)}
-        onblur={() => leave(zone)}
-      />
+        style={place(zone)}
+        style:--button={`${button(zone)}px`}
+      >
+        {#if fill !== undefined}
+          <span class="fill" aria-hidden="true" style:width={`${fill * 100}%`}></span>
+        {/if}
+        <button
+          type="button"
+          tabindex="-1"
+          aria-label={t('sheets.play.decrease', { name: nameOf(zone) })}
+          onclick={() => adjust(zone, -1)}
+        >
+          −
+        </button>
+        {@render numberBox(zone, true)}
+        {#if largest !== undefined}
+          <span class="max" style:font-size={`${fontPoints(zone) * k}px`}>/ {largest}</span>
+        {/if}
+        <button
+          type="button"
+          tabindex="-1"
+          aria-label={t('sheets.play.increase', { name: nameOf(zone) })}
+          onclick={() => adjust(zone, 1)}
+        >
+          +
+        </button>
+      </div>
     {:else}
       <input
         type="text"
@@ -137,6 +202,11 @@
     resize: none;
   }
 
+  input[type='text'].calculated {
+    background: transparent;
+    cursor: default;
+  }
+
   input[type='text']:hover,
   textarea:hover {
     border-color: color-mix(in srgb, var(--accent) 60%, transparent);
@@ -153,6 +223,65 @@
   input[aria-invalid='true'] {
     border-color: var(--accent);
     border-style: dashed;
+  }
+
+  .widget {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--ink);
+    font-family: Helvetica, Arial, sans-serif;
+  }
+
+  /* How full a gauge is: behind the number, which stays readable on it. */
+  .fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    pointer-events: none;
+  }
+
+  .widget input[type='text'] {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .widget button {
+    position: relative;
+    flex: none;
+    width: var(--button);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .widget button:hover {
+    background: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  .widget:focus-within {
+    outline: 2px solid var(--accent);
+  }
+
+  .max {
+    position: relative;
+    align-self: center;
+    padding-inline-end: 0.2em;
+    color: var(--ink);
+    white-space: nowrap;
   }
 
   .box {

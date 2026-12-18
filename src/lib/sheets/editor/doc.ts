@@ -2,9 +2,11 @@
  * What the editor changes: the zones and the variables of one version. Every function returns a
  * new document and leaves the one it was given as it was, so that a history is a list of them.
  */
+import { compile, checkFormula, readersOf, renameInFormulas } from '../formula/compile';
 import { fitsPage } from '../template/parse';
 import {
   VARIABLE_TYPE_OF,
+  isWidget,
   type PageSize,
   type Rect,
   type Variable,
@@ -32,7 +34,7 @@ export function newZone(id: string, page: number, rect: Rect, kind: ZoneKind): Z
     kind,
     variable: null,
     label: '',
-    align: kind === 'checkbox' ? 'center' : 'left',
+    align: kind === 'checkbox' || isWidget(kind) ? 'center' : 'left',
     fontSize: null,
     locked: false
   };
@@ -95,15 +97,54 @@ export function toggleLock(doc: EditorDoc, ids: ReadonlySet<string>): EditorDoc 
   return mapZones(doc, (zone) => (ids.has(zone.id) ? { ...zone, locked } : zone));
 }
 
+/** The zone without the settings that only some kinds have: its own step and maximum. */
+function withoutSettings(zone: Zone, ...settings: ('step' | 'max')[]): Zone {
+  const rest: Record<string, unknown> = { ...zone };
+  for (const setting of settings) delete rest[setting];
+  return rest as unknown as Zone;
+}
+
+/** Whether a variable can be the one a zone of this kind shows and sets. */
+export function suits(variable: Variable, kind: ZoneKind): boolean {
+  return (
+    variable.type === VARIABLE_TYPE_OF[kind] && !(isWidget(kind) && variable.formula !== undefined)
+  );
+}
+
 /**
- * A zone of another kind: its variable goes when it no longer holds what the zone takes.
+ * A zone of another kind: its variable goes when it no longer suits what the zone takes, and so
+ * do the settings only the old kind had.
  */
 export function setKind(doc: EditorDoc, id: string, kind: ZoneKind): EditorDoc {
-  const types = new Map(doc.variables.map((variable) => [variable.id, variable.type]));
+  const variables = new Map(doc.variables.map((variable) => [variable.id, variable]));
   return mapZones(doc, (zone) => {
-    if (zone.id !== id) return zone;
-    const keeps = zone.variable !== null && types.get(zone.variable) === VARIABLE_TYPE_OF[kind];
-    return { ...zone, kind, variable: keeps ? zone.variable : null };
+    if (zone.id !== id || zone.kind === kind) return zone;
+    const variable = zone.variable === null ? undefined : variables.get(zone.variable);
+    const kept = variable !== undefined && suits(variable, kind);
+    const changed = { ...zone, kind, variable: kept ? zone.variable : null };
+    return withoutSettings(
+      changed,
+      ...(isWidget(kind) ? [] : (['step'] as const)),
+      ...(kind === 'gauge' ? [] : (['max'] as const))
+    );
+  });
+}
+
+/** What a button of a counter or a gauge adds; `null` goes back to 1. */
+export function setStep(doc: EditorDoc, id: string, step: number | null): EditorDoc {
+  return mapZones(doc, (zone) => {
+    if (zone.id !== id || !isWidget(zone.kind)) return zone;
+    return step === null ? withoutSettings(zone, 'step') : { ...zone, step };
+  });
+}
+
+/** The variable a gauge cannot go over; `null` for none. Only a number other than its own. */
+export function setMax(doc: EditorDoc, id: string, max: string | null): EditorDoc {
+  return mapZones(doc, (zone) => {
+    if (zone.id !== id || zone.kind !== 'gauge') return zone;
+    if (max === null) return withoutSettings(zone, 'max');
+    const largest = doc.variables.find((variable) => variable.id === max);
+    return largest?.type === 'number' && max !== zone.variable ? { ...zone, max } : zone;
   });
 }
 
@@ -190,32 +231,95 @@ export function linkNewVariable(doc: EditorDoc, zoneId: string, variable: Variab
   });
 }
 
-export const linkVariable = (doc: EditorDoc, zoneId: string, variable: string | null): EditorDoc =>
-  patchZone(doc, zoneId, { variable });
+/** The zone shows another variable; a gauge cannot be held by its own maximum. */
+export function linkVariable(doc: EditorDoc, zoneId: string, variable: string | null): EditorDoc {
+  return mapZones(doc, (zone) => {
+    if (zone.id !== zoneId) return zone;
+    const linked = { ...zone, variable };
+    return zone.max !== undefined && zone.max === variable
+      ? withoutSettings(linked, 'max')
+      : linked;
+  });
+}
 
 export type VariablePatch = Partial<Pick<Variable, 'name' | 'label'>>;
 
-/** A name already taken by another variable is not given: it is the formulas' key. */
+/**
+ * A name already taken by another variable is not given: it is the formulas' key. The formulas
+ * that call the variable follow it to its new name; a rename they could not follow is refused.
+ */
 export function patchVariable(doc: EditorDoc, id: string, patch: VariablePatch): EditorDoc {
+  const current = doc.variables.find((variable) => variable.id === id);
   if (
-    patch.name !== undefined &&
-    doc.variables.some((other) => other.id !== id && other.name === patch.name)
+    !current ||
+    (patch.name !== undefined &&
+      doc.variables.some((other) => other.id !== id && other.name === patch.name))
   ) {
     return doc;
   }
+  let variables = doc.variables.map((variable) =>
+    variable === current ? { ...variable, ...patch } : variable
+  );
+  if (patch.name !== undefined && patch.name !== current.name) {
+    variables = renameInFormulas(variables, current.name, patch.name);
+    if (!compile(variables).ok) return doc;
+  }
+  return { ...doc, variables };
+}
+
+/** Whether a variable is read by the formula of another: those cannot be removed. */
+export const readBy = (doc: EditorDoc, id: string): Variable[] =>
+  readersOf(doc.variables, id).filter((reader) => reader.id !== id);
+
+/**
+ * The variable goes, and the zones that showed it are left to be linked again. One that a
+ * formula reads stays: removing it would break the formula.
+ */
+export function removeVariable(doc: EditorDoc, id: string): EditorDoc {
+  if (readBy(doc, id).length > 0) return doc;
   return {
-    ...doc,
-    variables: doc.variables.map((variable) =>
-      variable.id === id ? { ...variable, ...patch } : variable
-    )
+    variables: doc.variables.filter((variable) => variable.id !== id),
+    zones: doc.zones.map((zone) => {
+      const unlinked = zone.variable === id ? { ...zone, variable: null } : zone;
+      return unlinked.max === id ? withoutSettings(unlinked, 'max') : unlinked;
+    })
   };
 }
 
-/** The variable goes, and the zones that showed it are left to be linked again. */
-export function removeVariable(doc: EditorDoc, id: string): EditorDoc {
+/** A variable worked out by a formula, with nothing on a sheet to show it yet. */
+export function calculatedVariable(
+  doc: EditorDoc,
+  id: string,
+  label: string,
+  base: string
+): Variable {
+  return { id, name: uniqueName(slug(label, base), doc), label, type: 'number', formula: '0' };
+}
+
+export const addVariable = (doc: EditorDoc, variable: Variable): EditorDoc => ({
+  ...doc,
+  variables: [...doc.variables, variable]
+});
+
+/**
+ * The number variable worked out by a formula, or typed again when `formula` is null. A formula
+ * that is wrong is not given (`checkFormula` says what is wrong with it). A counter or a gauge
+ * is typed by the player, so those that showed the variable are left to be linked again.
+ */
+export function setFormula(doc: EditorDoc, id: string, formula: string | null): EditorDoc {
+  const variable = doc.variables.find((one) => one.id === id);
+  if (!variable || variable.type !== 'number' || variable.formula === (formula ?? undefined)) {
+    return doc;
+  }
+  if (formula !== null && checkFormula(doc.variables, id, formula) !== undefined) return doc;
+  const rest: Record<string, unknown> = { ...variable };
+  delete rest.formula;
+  const next = (formula === null ? rest : { ...rest, formula }) as unknown as Variable;
   return {
-    variables: doc.variables.filter((variable) => variable.id !== id),
-    zones: doc.zones.map((zone) => (zone.variable === id ? { ...zone, variable: null } : zone))
+    variables: doc.variables.map((one) => (one === variable ? next : one)),
+    zones: doc.zones.map((zone) =>
+      zone.variable === id && !suits(next, zone.kind) ? { ...zone, variable: null } : zone
+    )
   };
 }
 

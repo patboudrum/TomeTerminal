@@ -3,6 +3,7 @@
  * versions of the application, so nothing is trusted: the result is a fresh object holding only
  * the known fields.
  */
+import { compile } from '../formula/compile';
 import { TemplateError } from './errors';
 import {
   ALIGNS,
@@ -10,6 +11,7 @@ import {
   TEMPLATE_LIMITS,
   VARIABLE_TYPE_OF,
   ZONE_KINDS,
+  isWidget,
   type Align,
   type PageSize,
   type PdfRef,
@@ -158,26 +160,46 @@ function parseZone(data: unknown, index: number, pages: readonly PageSize[]): Zo
   if (typeof locked !== 'boolean') {
     throw new TemplateError('invalidField', { field: 'zones.locked', index });
   }
+  const kind = oneOf<ZoneKind>(fields.kind, ZONE_KINDS, 'zones.kind', index);
+  const { step, max } = fields;
+  // A step belongs to a counter or a gauge, a maximum to a gauge: nothing else would use them.
+  if (
+    step !== undefined &&
+    (!isWidget(kind) || typeof step !== 'number' || !(step > 0) || step > TEMPLATE_LIMITS.step)
+  ) {
+    throw new TemplateError('invalidField', { field: 'zones.step', index });
+  }
+  if (max !== undefined && (kind !== 'gauge' || typeof max !== 'string' || !ID.test(max))) {
+    throw new TemplateError('invalidField', { field: 'zones.max', index });
+  }
   return {
     id: identifier(fields.id, ID, 'zones.id', index),
     page: page as number,
     rect,
-    kind: oneOf<ZoneKind>(fields.kind, ZONE_KINDS, 'zones.kind', index),
+    kind,
     variable,
     label: text(fields.label, TEMPLATE_LIMITS.label, 'zones.label', index, true),
     align: oneOf<Align>(align, ALIGNS, 'zones.align', index),
     fontSize,
-    locked
+    locked,
+    ...(step === undefined ? {} : { step }),
+    ...(max === undefined ? {} : { max })
   };
 }
 
 function parseVariable(data: unknown, index: number): Variable {
   const fields = object(data, 'variables', index);
+  const { formula } = fields;
+  // Read for real with the others, once every name is known (`parseVersion`).
+  if (formula !== undefined && typeof formula !== 'string') {
+    throw new TemplateError('invalidField', { field: 'variables.formula', index });
+  }
   return {
     id: identifier(fields.id, ID, 'variables.id', index),
     name: identifier(fields.name, VARIABLE_NAME, 'variables.name', index),
     label: text(fields.label, TEMPLATE_LIMITS.label, 'variables.label', index, true),
-    type: oneOf<VariableType>(fields.type, ['text', 'number', 'boolean'], 'variables.type', index)
+    type: oneOf<VariableType>(fields.type, ['text', 'number', 'boolean'], 'variables.type', index),
+    ...(formula === undefined ? {} : { formula })
   };
 }
 
@@ -220,12 +242,32 @@ export function parseVersion(data: unknown): TemplateVersion {
     variables.map((variable) => variable.name),
     'variables.name'
   );
-  const types = new Map(variables.map((variable) => [variable.id, variable.type]));
+  const checked = compile(variables);
+  if (!checked.ok) {
+    const index = variables.findIndex((variable) => variable.id === checked.issue.id);
+    throw new TemplateError('invalidFormula', { field: 'variables.formula', index });
+  }
+  const byId = new Map(variables.map((variable) => [variable.id, variable]));
   zones.forEach((zone, index) => {
+    if (zone.max !== undefined) {
+      const largest = byId.get(zone.max);
+      if (largest === undefined) {
+        throw new TemplateError('unknownVariable', { field: 'zones.max', index });
+      }
+      if (largest.type !== 'number' || zone.max === zone.variable) {
+        throw new TemplateError('mismatch', { field: 'zones.max', index });
+      }
+    }
     if (zone.variable === null) return;
-    const type = types.get(zone.variable);
-    if (type === undefined) throw new TemplateError('unknownVariable', { field: 'zones', index });
-    if (type !== VARIABLE_TYPE_OF[zone.kind]) {
+    const variable = byId.get(zone.variable);
+    if (variable === undefined) {
+      throw new TemplateError('unknownVariable', { field: 'zones', index });
+    }
+    // A counter or a gauge is typed by the player: a variable worked out by a formula has none.
+    if (
+      variable.type !== VARIABLE_TYPE_OF[zone.kind] ||
+      (isWidget(zone.kind) && variable.formula !== undefined)
+    ) {
       throw new TemplateError('mismatch', { field: 'zones', index });
     }
   });

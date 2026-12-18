@@ -1,16 +1,18 @@
 <script lang="ts">
   import { t, type MessageKey } from '$lib/i18n';
+  import { checkFormula } from '../../formula/compile';
+  import { FORMULA_LIMITS } from '../../formula/parse';
   import {
     ALIGNS,
     TEMPLATE_LIMITS,
     ZONE_KINDS,
-    VARIABLE_TYPE_OF,
+    isWidget,
     type Align,
     type ZoneKind
   } from '../../template/types';
   import type { Editor } from '../editor.svelte';
   import { editorKey } from '../keys';
-  import { slug, usesOf } from '../doc';
+  import { readBy, slug, suits, usesOf } from '../doc';
 
   let {
     editor,
@@ -36,7 +38,15 @@
   const chosen = $derived(doc.zones.filter((zone) => editor.selection.has(zone.id)));
   const zone = $derived(chosen.length === 1 ? chosen[0] : undefined);
   const compatible = $derived(
-    zone ? doc.variables.filter((variable) => variable.type === VARIABLE_TYPE_OF[zone.kind]) : []
+    zone ? doc.variables.filter((variable) => suits(variable, zone.kind)) : []
+  );
+  /** What a gauge can be held by: the numbers, other than the one it shows. */
+  const maxima = $derived(
+    zone
+      ? doc.variables.filter(
+          (variable) => variable.type === 'number' && variable.id !== zone.variable
+        )
+      : []
   );
   const outcome = $derived(editor.outcome);
   /** What the import left out, each with its reason; nothing for what was not met. */
@@ -55,6 +65,48 @@
   const NEW_VARIABLE = '_new';
 
   let asking = $state(false);
+
+  /** What was typed in a formula field and is not (yet) one that can be kept, by variable. */
+  let drafts = $state<Record<string, { source: string; message: string }>>({});
+
+  function problemOf(id: string, source: string): string {
+    const issue = checkFormula(doc.variables, id, source);
+    if (!issue) return '';
+    return t(`sheets.editor.formula.error.${issue.code}` as MessageKey, {
+      at: (issue.at ?? 0) + 1,
+      name: issue.name ?? ''
+    });
+  }
+
+  /** Sets the formula of a variable if it is fit; if not, says what is wrong and keeps the text. */
+  function formula(id: string, event: Event & { currentTarget: HTMLInputElement }) {
+    const source = event.currentTarget.value.trim();
+    if (source === '') {
+      delete drafts[id];
+      editor.setFormula(id, null);
+      return;
+    }
+    const message = problemOf(id, source);
+    if (message) {
+      drafts[id] = { source, message };
+      return;
+    }
+    delete drafts[id];
+    editor.setFormula(id, source);
+    event.currentTarget.value = source;
+  }
+
+  function step(event: Event & { currentTarget: HTMLInputElement }) {
+    if (!zone) return;
+    const value = number(event);
+    editor.setStep(
+      zone.id,
+      value === undefined || value <= 0 ? null : Math.min(TEMPLATE_LIMITS.step, value)
+    );
+    event.currentTarget.value = String(
+      editor.doc.zones.find((one) => one.id === zone.id)!.step ?? ''
+    );
+  }
 
   async function save(then?: () => void) {
     if ((await editor.save()) && then) then();
@@ -302,6 +354,35 @@
           {/each}
         </select>
       </label>
+      {#if isWidget(zone.kind)}
+        <label>
+          <span>{t('sheets.editor.zone.step')}</span>
+          <input
+            type="number"
+            min="0"
+            max={TEMPLATE_LIMITS.step}
+            step="any"
+            value={zone.step ?? ''}
+            placeholder="1"
+            onchange={step}
+          />
+        </label>
+        {#if zone.kind === 'gauge'}
+          <label>
+            <span>{t('sheets.editor.zone.max')}</span>
+            <select
+              value={zone.max ?? ''}
+              onchange={(event) => editor.setMax(zone.id, event.currentTarget.value || null)}
+            >
+              <option value="">{t('sheets.editor.zone.max.none')}</option>
+              {#each maxima as variable (variable.id)}
+                <option value={variable.id}>{variable.label || variable.name}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+        <p class="note">{t('sheets.editor.zone.widgetHelp')}</p>
+      {/if}
       <label>
         <span>{t('sheets.editor.zone.fontSize')}</span>
         <input
@@ -335,11 +416,20 @@
 
   <section aria-label={t('sheets.editor.variables')}>
     <h3>{t('sheets.editor.variables')}</h3>
+    <p class="note">{t('sheets.editor.variable.formula.help')}</p>
+    <button
+      type="button"
+      class="button"
+      onclick={() => editor.newCalculation(t('sheets.editor.variables.calcLabel'))}
+    >
+      {t('sheets.editor.variables.newCalc')}
+    </button>
     {#if doc.variables.length === 0}
       <p class="note">{t('sheets.editor.variables.empty')}</p>
     {:else}
       <ul>
         {#each doc.variables as variable (variable.id)}
+          {@const readers = readBy(doc, variable.id)}
           <li>
             <label>
               <span>{t('sheets.editor.variable.name')}</span>
@@ -363,13 +453,44 @@
                   editor.patchVariable(variable.id, { label: event.currentTarget.value.trim() })}
               />
             </label>
+            {#if variable.type === 'number'}
+              {@const draft = drafts[variable.id]}
+              <label>
+                <span>{t('sheets.editor.variable.formula')}</span>
+                <input
+                  type="text"
+                  value={draft?.source ?? variable.formula ?? ''}
+                  maxlength={FORMULA_LIMITS.length}
+                  placeholder={t('sheets.editor.variable.formula.placeholder')}
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-invalid={draft !== undefined}
+                  aria-describedby={draft ? `formula-${variable.id}` : undefined}
+                  onchange={(event) => formula(variable.id, event)}
+                />
+              </label>
+              {#if draft}
+                <p id="formula-{variable.id}" class="problem" role="alert">{draft.message}</p>
+              {/if}
+            {/if}
             <span class="note">
               {t(`sheets.editor.variable.type.${variable.type}` as MessageKey)} ·
+              {#if variable.formula !== undefined}
+                {t('sheets.editor.variable.calculated')} ·
+              {/if}
               {t('sheets.editor.variable.uses', { count: usesOf(doc, variable.id) })}
             </span>
+            {#if readers.length > 0}
+              <span class="note">
+                {t('sheets.editor.variable.readBy', {
+                  names: readers.map((reader) => reader.name).join(', ')
+                })}
+              </span>
+            {/if}
             <button
               type="button"
               class="button"
+              disabled={readers.length > 0}
               aria-label={t('sheets.editor.variable.delete', { name: variable.name })}
               onclick={() => editor.removeVariable(variable.id)}
             >
@@ -505,6 +626,17 @@
     padding: 0.4rem;
     border: 1px solid var(--line);
     border-radius: var(--radius);
+  }
+
+  .problem {
+    color: var(--fg);
+    font-size: 0.85rem;
+    font-weight: bold;
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--accent);
+    border-style: dashed;
   }
 
   .ask {
