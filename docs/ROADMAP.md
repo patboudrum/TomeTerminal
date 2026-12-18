@@ -105,7 +105,7 @@
 
 > Risque réduit par le spike 0.3 : l'étape reste à sa place. Le test Windows a réussi (2026-12-11) : pas de reconsidération nécessaire.
 
-- [ ] 7.1 Import et affichage du PDF (multi-pages, zoom, libération mémoire, empreinte et nombre de pages)
+- [~] 7.1 Import et affichage du PDF (multi-pages, zoom, libération mémoire, empreinte et nombre de pages) — **réalisée le 2026-12-18, en attente de validation**
 - [ ] 7.2 Modèle de données : templates versionnés, zones, variables, bibliothèque de templates
 - [ ] 7.3 Éditeur de template : placement, redimensionnement, magnétisme, annuler/rétablir, verrouillage, copie entre pages
 - [ ] 7.4 Import automatique des champs AcroForm comme zones de départ

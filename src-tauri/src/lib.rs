@@ -10,6 +10,7 @@ mod database;
 mod files;
 mod media;
 mod paths;
+mod pdf;
 mod settings;
 mod smoke;
 #[cfg(test)]
@@ -56,6 +57,7 @@ pub fn run() {
             archive::import_campaign,
             files::import_file,
             files::export_file,
+            pdf::pick_pdf,
             media::pick_media,
             media::delete_media,
             data_folder::data_folder,
@@ -68,6 +70,8 @@ pub fn run() {
             smoke::is_smoke_test,
             smoke::app_ready,
             smoke::app_failed,
+            smoke::smoke_step,
+            smoke::smoke_pick_pdf,
             smoke::smoke_add_media,
             smoke::smoke_archive
         ])

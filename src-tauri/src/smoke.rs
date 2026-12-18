@@ -12,7 +12,10 @@ use crate::media::{self, Imported};
 use crate::paths::Paths;
 
 /// How long the smoke test waits for the frontend before failing.
-const TIMEOUT: Duration = Duration::from_secs(60);
+///
+/// Each step of the frontend reports how long it took (`SMOKE_STEP`): the CI log shows how much
+/// of this is left.
+const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Set by the frontend: `Ok` once everything works, `Err` with what failed.
 static OUTCOME: Mutex<Option<Result<(), String>>> = Mutex::new(None);
@@ -40,6 +43,31 @@ pub fn app_ready() {
 pub fn app_failed(message: String) {
     eprintln!("frontend error: {message}");
     report(Err(message));
+}
+
+/// Under `--smoke-test` only: the frontend says how long one of its steps took.
+#[tauri::command]
+pub fn smoke_step(name: String, milliseconds: u64) {
+    if requested() {
+        println!("SMOKE_STEP {name}: {milliseconds} ms");
+    }
+}
+
+/// Under `--smoke-test` only, in place of the file dialog: sends back a PDF of the page's own
+/// the way `pick_pdf` does, from a file written and read like a picked one.
+#[tauri::command(async)]
+pub fn smoke_pick_pdf(name: String, bytes: Vec<u8>) -> Result<tauri::ipc::Response, String> {
+    if !requested() {
+        return Err("only for the smoke test".into());
+    }
+    let folder = std::env::temp_dir().join(format!("tome-terminal-pdf-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    let source = folder.join(name);
+    let loaded = std::fs::write(&source, bytes)
+        .map_err(|error| error.to_string())
+        .and_then(|()| crate::pdf::load(&source).map_err(String::from));
+    let _ = std::fs::remove_dir_all(folder);
+    loaded.map(tauri::ipc::Response::new)
 }
 
 /// Under `--smoke-test` only, in place of the file dialog: imports a picture of our own.

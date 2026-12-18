@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.1 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -34,7 +34,15 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
-- Ensuite : **7.1** (import et affichage d'une feuille PDF).
+- **Phase 7.1 (import et affichage d'une feuille PDF) réalisée** (2026-12-18), branche `feat/7-1-pdf-import`, **en attente
+  du « go »** pour la fusion. Ensuite : **7.2** (modèle de données des templates).
+
+## Fait (étape 7)
+- 7.1 : feuille PDF (ADR-044), `src/lib/sheets/` (`picked`, `fingerprint`, `zoom`, `layout`, `pdf`, `viewer.svelte`,
+  `testing/make-pdf`, `ui/`), `src/routes/sheets/`, `src-tauri/src/pdf.rs` (`pick_pdf`). Aucune migration. Nouvelle dépendance :
+  `pdfjs-dist` 6.5 (Apache-2.0) ; ses ressources sont copiées dans `static/pdfjs/` par `vite.config.ts` (non versionné).
+  Le fichier n'est ni copié ni mémorisé : 7.2 décide où le garder (empreinte SHA-256 déjà calculée).
+- Smoke test : chaque étape rapporte sa durée (`SMOKE_STEP` dans le journal) et le délai passe de 60 à 120 s.
 
 ## Fait (étape 6)
 - 6.6 : export du journal (ADR-043), `src/lib/journal/export/`, `ui/ExportPanel.svelte`. Aucune migration, aucune
@@ -50,6 +58,19 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.1, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test fait passer une feuille de notre fabrication par le vrai message binaire
+  de `pick_pdf` (sans boîte de dialogue), pdf.js et son worker sous la vraie CSP, un canvas dont il lit le papier blanc et un
+  carré bleu, puis la libération ; un PDF abîmé est refusé. Il échoue bien avec un papier de la mauvaise couleur (essai
+  temporaire). Durées : stockage 24 ms, fenêtres ~9 s, feuilles ~0,2 s ; 10 s en tout.
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri ; **pas** WebKitGTK ni WebView2) avec les trois feuilles réelles de
+  `spikes/fixtures/` (jamais versionnées) : ouverture en 0,8 à 1,4 s (16 Mo : 1,4 s), nombre de pages et empreinte, zoom (boutons,
+  `+`, `-`, Ctrl + molette, 25 à 400 %), page entière, numéro de page, trois refus (trop gros, pas un PDF, abîmé) ; **60 pages
+  parcourues : 3 canvas au plus** ; à 400 % un canvas de 13 Mpx (sous le plafond) ; **1 worker ouvert, 0 après avoir quitté
+  l'écran**. 2 skins (Fantasy, Parchemin), FR/EN, 420×560 en mode table à 150 % (corrigé : la vue était écrasée à 0 px par les
+  commandes ; l'écran défile maintenant). Aucune erreur dans la console hormis celles du faux pont.
+- `pnpm verify` vert (1 005 tests TS, 43 tests Rust), couverture 100 % des moteurs, de `src/lib/sheets/*.ts` désormais comprise.
 
 ## Vérifié (Windows 11 et CI, 2026-12-17, après l'étape 6)
 - `pnpm tauri dev` sous Windows : Vite surveillait `src-tauri/target`, dont Cargo verrouille des fichiers (`EBUSY`) ;
@@ -402,6 +423,17 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
   fermeture d'onglets, 2 skins, mode table, bascule FR/EN, réglages conservés au redémarrage, console sans erreur.
 
 ## Pas testé / limites
+- 7.1 : **aucune manipulation à la main**, ni la vraie boîte « Ouvrir » (la commande `pick_pdf` n'est exercée que par le test
+  Rust et par son pendant du smoke test), ni sous Windows (WebView2, worker et ressources de pdf.js : seulement la CI), ni au
+  lecteur d'écran. L'écran n'a tourné ni dans WebKitGTK ni dans une fenêtre détachée (Chromium seulement).
+- 7.1 : le smoke test ne charge ni polices incorporées, ni images JPX / JBIG2 (wasm), ni CMaps ; seules les trois feuilles
+  réelles, vues dans Chromium, les ont exercés. Une feuille avec ces éléments reste à voir dans WebKitGTK et WebView2.
+- 7.1 : le PDF n'est ni mémorisé (à rouvrir à chaque fois) ni protégé par mot de passe (refusé) ; pas de couche d'annotations ni
+  de champs de formulaire (7.4, 7.5) ; pas de recherche de texte, d'impression ni de commande dans la palette. Quitter l'écran
+  ou le détacher ferme la feuille.
+- 7.1 : mémoire non mesurée dans la vraie application (canvas et worker hors du tas JS) : à 400 %, trois pages de 13 Mpx
+  tiennent ensemble ; un PDF de 64 Mo n'a pas été essayé. Les pages se dessinent à la volée : un défilement très rapide
+  montre un instant le cadre vide.
 - 6.6 : **aucune manipulation à la main**. Dans la vraie application, ni les boîtes d'enregistrement ni l'impression n'ont
   été déclenchées ; rien sous Windows (dont la fenêtre d'impression de WebView2). Page HTML non ouverte dans Firefox ni
   Edge. PDF d'un très gros journal non mesuré.
@@ -537,8 +569,9 @@ _Dernière mise à jour : 2026-12-17 (étape 6 terminée)_
 ## Dette / idées (ne pas traiter hors phase)
 - Liens : créer l'élément depuis un nom inconnu ; « cité dans » sur un élément (à placer dans la roadmap si voulu).
 - Journal : voir les entrées d'une scène depuis les campagnes, filtrer par place (à placer dans la roadmap si voulu).
-- **Smoke test près de son délai** (66 s sous Windows en CI à la fin de l'étape 6, délai de 60 s) : à traiter avant
-  d'y ajouter l'étape 7 (mesurer chaque étape, puis alléger, découper ou allonger le délai).
+- **Smoke test** : le délai est passé à 120 s et chaque étape rapporte sa durée (`SMOKE_STEP`) ; lire ces durées dans le
+  journal de la CI (Windows surtout, 66 s à la fin de l'étape 6, dont les fenêtres détachées) avant d'ajouter d'autres
+  étapes : alléger ou découper si la marge fond de nouveau.
 - Tables : historique des tirages (demandé par le prompt initial, aucune phase de la roadmap ne le prévoit) ; toutes les
   tables sont republiées aux fenêtres détachées à chaque changement d'état (à mesurer avec de gros packs).
 - Tables : modificateur ajouté au moment du tirage (bornage aux extrémités) ; probabilité de chaque entrée à afficher

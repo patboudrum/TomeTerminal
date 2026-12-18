@@ -65,8 +65,7 @@ export const MODULES: readonly AppModule[] = [
     id: 'sheets',
     path: '/sheets',
     label: 'module.sheets',
-    section: 'main',
-    plannedIn: { kind: 'stage', number: '7' }
+    section: 'main'
   },
   {
     id: 'trash',

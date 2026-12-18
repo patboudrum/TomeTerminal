@@ -534,3 +534,29 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   WebView2 (du code natif par plateforme pour éviter un clic). macOS, hors cible, demanderait l'API de Tauri.
 - **Fichiers** : la commande `export_file` déjà utilisée par les packs ; la page ne nomme jamais de chemin.
 
+
+## ADR-044 — Importer et afficher une feuille PDF (phase 7.1)
+- **Moteur** : `pdfjs-dist` 6.5 (Apache-2.0, Mozilla, très maintenu), chargé à la première ouverture d'une feuille (`import()`),
+  worker servi par l'application (`worker-src 'self'`, CSP inchangée). Ses polices standard, CMaps, décodeurs wasm et profils ICC
+  sont **copiés depuis le paquet** vers `static/pdfjs/` (4 Mo, non versionné) par un plugin de `vite.config.ts`, une fois par
+  version : rien n'est chargé depuis le réseau. `useSystemFonts: false` : une feuille a le même aspect partout. **Écartés** : le
+  lecteur PDF de la webview (absent ou différent selon WebKitGTK et WebView2, aucune superposition possible) ; le build
+  « legacy » de pdf.js (18 Mo, pour des moteurs que Tauri 2 n'utilise pas). Jeux de test : `pdf.js legacy` ne sert qu'aux tests Node.
+- **Import** : la commande `pick_pdf` ouvre la boîte native et renvoie **un seul message binaire** (longueur du nom, nom, octets),
+  sans chemin ni JSON d'octets. Refus nommés : `tooLarge` (> 64 Mo ; 16 Mo occupent déjà ~740 Mo dans la webview, spike 0.3),
+  `notPdf` (pas de `%PDF-` dans le premier Ko, le nom ne prouve rien), `unreadable`. Un PDF protégé par mot de passe est refusé
+  (`encrypted`, mot de passe non demandé). **Le fichier n'est ni copié ni mémorisé** : il est lu et montré ; où les garder
+  (bibliothèque de templates, empreinte pour retrouver le bon PDF) se décide en 7.2.
+- **Empreinte** : SHA-256 du fichier entier (`crypto.subtle`, aucune dépendance Rust), affichée en entier et abrégée. C'est la
+  clé que 7.2 et 7.10 utiliseront pour vérifier qu'un PDF est bien celui d'un template.
+- **Affichage** : colonne défilante, un cadre par page à sa taille (rotation comprise, 100 % = 96 ppp), **canvas seulement pour
+  les pages à moins d'un écran de la vue** ; une page qui s'éloigne rend son canvas (taille 0) et ce que pdf.js gardait d'elle.
+  Dessin hors champ puis copie : pas de page blanche à un changement de zoom. Canvas plafonné à 16 Mpx (au-delà, mis à l'échelle
+  par le CSS), papier blanc quelle que soit la peau. Pas de couche d'annotations : les zones viendront de la 7.3 à la 7.5.
+- **Zoom** : 25 % à 400 % par paliers, « Largeur » (défaut) et « Page entière », Ctrl + molette, `+` et `-` dans la vue ; le
+  milieu de l'écran reste au milieu. Numéro de page éditable.
+- **Mémoire** : un seul document à la fois ; en ouvrir un autre ou quitter l'écran détruit le document **et son worker**
+  (vérifié : 1 worker ouvert, 0 après). Le contrôleur (`viewer.svelte.ts`) est couvert à 100 %, courses comprises.
+- **Smoke test** : une feuille de notre fabrication (`sheets/testing/make-pdf.ts`, jamais de vraie feuille) passe par le vrai
+  message binaire, pdf.js et son worker sous la vraie CSP, un canvas dont on lit les pixels, puis la libération. Chaque étape du
+  test rapporte sa durée (`SMOKE_STEP`) et le délai passe de 60 à 120 s (dette notée à la fin de l'étape 6).
