@@ -4,6 +4,7 @@
  */
 import { compile, checkFormula, readersOf, renameInFormulas } from '../formula/compile';
 import { fitsPage } from '../template/parse';
+import { checkRoll, readsVariable, renameInRoll, type RollProblem } from '../roll/template';
 import {
   VARIABLE_TYPE_OF,
   isWidget,
@@ -26,6 +27,9 @@ export type ZonePatch = Partial<Omit<Zone, 'id' | 'page'>>;
 /** Distance, in points, between a pasted zone and the one it was copied from. */
 export const PASTE_OFFSET = 12;
 
+/** What a new roll zone rolls, until the player says: a notation is what makes it a roll. */
+export const DEFAULT_ROLL = '1d20';
+
 export function newZone(id: string, page: number, rect: Rect, kind: ZoneKind): Zone {
   return {
     id,
@@ -34,9 +38,10 @@ export function newZone(id: string, page: number, rect: Rect, kind: ZoneKind): Z
     kind,
     variable: null,
     label: '',
-    align: kind === 'checkbox' || isWidget(kind) ? 'center' : 'left',
+    align: kind === 'checkbox' || kind === 'roll' || isWidget(kind) ? 'center' : 'left',
     fontSize: null,
-    locked: false
+    locked: false,
+    ...(kind === 'roll' ? { roll: DEFAULT_ROLL } : {})
   };
 }
 
@@ -97,8 +102,8 @@ export function toggleLock(doc: EditorDoc, ids: ReadonlySet<string>): EditorDoc 
   return mapZones(doc, (zone) => (ids.has(zone.id) ? { ...zone, locked } : zone));
 }
 
-/** The zone without the settings that only some kinds have: its own step and maximum. */
-function withoutSettings(zone: Zone, ...settings: ('step' | 'max')[]): Zone {
+/** The zone without the settings that only some kinds have: its own step, maximum and roll. */
+function withoutSettings(zone: Zone, ...settings: ('step' | 'max' | 'roll')[]): Zone {
   const rest: Record<string, unknown> = { ...zone };
   for (const setting of settings) delete rest[setting];
   return rest as unknown as Zone;
@@ -122,13 +127,30 @@ export function setKind(doc: EditorDoc, id: string, kind: ZoneKind): EditorDoc {
     const variable = zone.variable === null ? undefined : variables.get(zone.variable);
     const kept = variable !== undefined && suits(variable, kind);
     const changed = { ...zone, kind, variable: kept ? zone.variable : null };
-    return withoutSettings(
+    const settings = withoutSettings(
       changed,
       ...(isWidget(kind) ? [] : (['step'] as const)),
-      ...(kind === 'gauge' ? [] : (['max'] as const))
+      ...(kind === 'gauge' ? [] : (['max'] as const)),
+      ...(kind === 'roll' ? [] : (['roll'] as const))
     );
+    return kind === 'roll' ? { ...settings, roll: zone.roll ?? DEFAULT_ROLL } : settings;
   });
 }
+
+/** What a roll zone rolls. A notation that is wrong is not given (`checkRoll` says what). */
+export function setRoll(doc: EditorDoc, id: string, roll: string): EditorDoc {
+  const source = roll.trim();
+  if (checkRoll(source, doc.variables) !== undefined) return doc;
+  return mapZones(doc, (zone) =>
+    zone.id === id && zone.kind === 'roll' && zone.roll !== source
+      ? { ...zone, roll: source }
+      : zone
+  );
+}
+
+/** What is wrong with a notation a roll zone would get, if anything. */
+export const checkZoneRoll = (doc: EditorDoc, roll: string): RollProblem | undefined =>
+  checkRoll(roll, doc.variables);
 
 /** What a button of a counter or a gauge adds; `null` goes back to 1. */
 export function setStep(doc: EditorDoc, id: string, step: number | null): EditorDoc {
@@ -221,7 +243,7 @@ export function uniqueName(base: string, doc: EditorDoc): string {
 /** A variable for a zone: named after its label, of the type its kind takes. */
 export function variableFor(doc: EditorDoc, zone: Zone, id: string): Variable {
   const name = uniqueName(slug(zone.label, zone.kind), doc);
-  return { id, name, label: zone.label, type: VARIABLE_TYPE_OF[zone.kind] };
+  return { id, name, label: zone.label, type: VARIABLE_TYPE_OF[zone.kind]! };
 }
 
 /** Adds the variable and links the zone to it. */
@@ -234,7 +256,8 @@ export function linkNewVariable(doc: EditorDoc, zoneId: string, variable: Variab
 /** The zone shows another variable; a gauge cannot be held by its own maximum. */
 export function linkVariable(doc: EditorDoc, zoneId: string, variable: string | null): EditorDoc {
   return mapZones(doc, (zone) => {
-    if (zone.id !== zoneId) return zone;
+    // A roll shows no variable: it reads them in its notation.
+    if (zone.id !== zoneId || zone.kind === 'roll') return zone;
     const linked = { ...zone, variable };
     return zone.max !== undefined && zone.max === variable
       ? withoutSettings(linked, 'max')
@@ -263,6 +286,12 @@ export function patchVariable(doc: EditorDoc, id: string, patch: VariablePatch):
   if (patch.name !== undefined && patch.name !== current.name) {
     variables = renameInFormulas(variables, current.name, patch.name);
     if (!compile(variables).ok) return doc;
+    const { name } = current;
+    const to = patch.name;
+    const zones = doc.zones.map((zone) =>
+      zone.roll === undefined ? zone : { ...zone, roll: renameInRoll(zone.roll, name, to) }
+    );
+    return { zones, variables };
   }
   return { ...doc, variables };
 }
@@ -271,12 +300,20 @@ export function patchVariable(doc: EditorDoc, id: string, patch: VariablePatch):
 export const readBy = (doc: EditorDoc, id: string): Variable[] =>
   readersOf(doc.variables, id).filter((reader) => reader.id !== id);
 
+/** The roll zones whose notation reads a variable: those cannot be removed either. */
+export function rolledBy(doc: EditorDoc, id: string): Zone[] {
+  const name = doc.variables.find((variable) => variable.id === id)?.name;
+  return doc.zones.filter(
+    (zone) => name !== undefined && zone.roll !== undefined && readsVariable(zone.roll, name)
+  );
+}
+
 /**
  * The variable goes, and the zones that showed it are left to be linked again. One that a
- * formula reads stays: removing it would break the formula.
+ * formula or a roll reads stays: removing it would break them.
  */
 export function removeVariable(doc: EditorDoc, id: string): EditorDoc {
-  if (readBy(doc, id).length > 0) return doc;
+  if (readBy(doc, id).length > 0 || rolledBy(doc, id).length > 0) return doc;
   return {
     variables: doc.variables.filter((variable) => variable.id !== id),
     zones: doc.zones.map((zone) => {

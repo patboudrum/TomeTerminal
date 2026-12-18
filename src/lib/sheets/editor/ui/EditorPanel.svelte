@@ -12,7 +12,8 @@
   } from '../../template/types';
   import type { Editor } from '../editor.svelte';
   import { editorKey } from '../keys';
-  import { readBy, slug, suits, usesOf } from '../doc';
+  import { checkZoneRoll, readBy, rolledBy, slug, suits, usesOf } from '../doc';
+  import { ROLL_LIMITS } from '../../roll/template';
 
   let {
     editor,
@@ -65,6 +66,40 @@
   const NEW_VARIABLE = '_new';
 
   let asking = $state(false);
+
+  /** Shown in the field of a roll, to say how a notation is written; not a message. */
+  const ROLL_EXAMPLE = '1d20 + {mod_force}';
+  /** The problems of a roll that have a message of their own; the others are the formulas'. */
+  const ROLL_OWN = ['empty', 'tooLong', 'emptyBraces', 'unclosedBrace', 'tooMany', 'dice'];
+
+  /** What was typed in a roll field and is not (yet) one that can be kept, by zone. */
+  let rollDrafts = $state<Record<string, { source: string; message: string }>>({});
+
+  function rollProblem(source: string): string {
+    const problem = checkZoneRoll(doc, source);
+    if (!problem) return '';
+    const own = ROLL_OWN.includes(problem.code);
+    return t(`sheets.editor.${own ? 'roll' : 'formula'}.error.${problem.code}` as MessageKey, {
+      at: (problem.at ?? 0) + 1,
+      name: problem.name ?? '',
+      reason: problem.dice
+        ? t(`dice.error.${problem.dice}` as MessageKey, { position: (problem.at ?? 0) + 1 })
+        : ''
+    });
+  }
+
+  /** Sets what a roll zone rolls if it is fit; if not, says what is wrong and keeps the text. */
+  function roll(id: string, event: Event & { currentTarget: HTMLInputElement }) {
+    const source = event.currentTarget.value.trim();
+    const message = rollProblem(source);
+    if (message) {
+      rollDrafts[id] = { source, message };
+      return;
+    }
+    delete rollDrafts[id];
+    editor.setRoll(id, source);
+    event.currentTarget.value = source;
+  }
 
   /** What was typed in a formula field and is not (yet) one that can be kept, by variable. */
   let drafts = $state<Record<string, { source: string; message: string }>>({});
@@ -326,23 +361,45 @@
           {/each}
         </select>
       </label>
-      <label>
-        <span>{t('sheets.editor.zone.variable')}</span>
-        <select
-          value={zone.variable ?? ''}
-          onchange={(event) => {
-            const value = event.currentTarget.value;
-            if (value === NEW_VARIABLE) editor.newVariable(zone.id);
-            else editor.link(zone.id, value || null);
-          }}
-        >
-          <option value="">{t('sheets.editor.zone.variable.none')}</option>
-          {#each compatible as variable (variable.id)}
-            <option value={variable.id}>{variable.label || variable.name}</option>
-          {/each}
-          <option value={NEW_VARIABLE}>{t('sheets.editor.zone.variable.new')}</option>
-        </select>
-      </label>
+      {#if zone.kind === 'roll'}
+        {@const draft = rollDrafts[zone.id]}
+        <label>
+          <span>{t('sheets.editor.zone.roll')}</span>
+          <input
+            type="text"
+            value={draft?.source ?? zone.roll ?? ''}
+            maxlength={ROLL_LIMITS.length}
+            placeholder={ROLL_EXAMPLE}
+            autocomplete="off"
+            spellcheck="false"
+            aria-invalid={draft !== undefined}
+            aria-describedby={draft ? `roll-${zone.id}` : undefined}
+            onchange={(event) => roll(zone.id, event)}
+          />
+        </label>
+        {#if draft}
+          <p id="roll-{zone.id}" class="problem" role="alert">{draft.message}</p>
+        {/if}
+        <p class="note">{t('sheets.editor.zone.rollHelp')}</p>
+      {:else}
+        <label>
+          <span>{t('sheets.editor.zone.variable')}</span>
+          <select
+            value={zone.variable ?? ''}
+            onchange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === NEW_VARIABLE) editor.newVariable(zone.id);
+              else editor.link(zone.id, value || null);
+            }}
+          >
+            <option value="">{t('sheets.editor.zone.variable.none')}</option>
+            {#each compatible as variable (variable.id)}
+              <option value={variable.id}>{variable.label || variable.name}</option>
+            {/each}
+            <option value={NEW_VARIABLE}>{t('sheets.editor.zone.variable.new')}</option>
+          </select>
+        </label>
+      {/if}
       <label>
         <span>{t('sheets.editor.zone.align')}</span>
         <select
@@ -429,7 +486,7 @@
     {:else}
       <ul>
         {#each doc.variables as variable (variable.id)}
-          {@const readers = readBy(doc, variable.id)}
+          {@const readers = [...readBy(doc, variable.id), ...rolledBy(doc, variable.id)]}
           <li>
             <label>
               <span>{t('sheets.editor.variable.name')}</span>
@@ -483,7 +540,11 @@
             {#if readers.length > 0}
               <span class="note">
                 {t('sheets.editor.variable.readBy', {
-                  names: readers.map((reader) => reader.name).join(', ')
+                  names: readers
+                    .map((reader) =>
+                      'name' in reader ? reader.name : reader.label || t('sheets.editor.kind.roll')
+                    )
+                    .join(', ')
                 })}
               </span>
             {/if}

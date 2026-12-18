@@ -4,6 +4,7 @@
  * the known fields.
  */
 import { compile } from '../formula/compile';
+import { ROLL_LIMITS, checkRoll } from '../roll/template';
 import { TemplateError } from './errors';
 import {
   ALIGNS,
@@ -172,6 +173,15 @@ function parseZone(data: unknown, index: number, pages: readonly PageSize[]): Zo
   if (max !== undefined && (kind !== 'gauge' || typeof max !== 'string' || !ID.test(max))) {
     throw new TemplateError('invalidField', { field: 'zones.max', index });
   }
+  // The notation of a roll belongs to a roll zone, which shows no variable: it has nothing typed.
+  const { roll } = fields;
+  if (
+    kind === 'roll'
+      ? typeof roll !== 'string' || roll.trim() === '' || roll.length > ROLL_LIMITS.length
+      : roll !== undefined
+  ) {
+    throw new TemplateError('invalidField', { field: 'zones.roll', index });
+  }
   return {
     id: identifier(fields.id, ID, 'zones.id', index),
     page: page as number,
@@ -183,7 +193,8 @@ function parseZone(data: unknown, index: number, pages: readonly PageSize[]): Zo
     fontSize,
     locked,
     ...(step === undefined ? {} : { step }),
-    ...(max === undefined ? {} : { max })
+    ...(max === undefined ? {} : { max }),
+    ...(roll === undefined ? {} : { roll: roll as string })
   };
 }
 
@@ -256,6 +267,12 @@ export function parseVersion(data: unknown): TemplateVersion {
       }
       if (largest.type !== 'number' || zone.max === zone.variable) {
         throw new TemplateError('mismatch', { field: 'zones.max', index });
+      }
+    }
+    if (zone.roll !== undefined) {
+      if (zone.variable !== null) throw new TemplateError('mismatch', { field: 'zones', index });
+      if (checkRoll(zone.roll, variables) !== undefined) {
+        throw new TemplateError('invalidRoll', { field: 'zones.roll', index });
       }
     }
     if (zone.variable === null) return;

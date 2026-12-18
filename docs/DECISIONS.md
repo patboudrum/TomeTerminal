@@ -750,3 +750,36 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : les valeurs calculées ne vont ni dans les jets (7.7) ni dans l'export (7.9) — `computeValues` est la source qu'ils liront ;
   pas de variables texte calculées ; pas de PV temporaires ; pas de minimum d'un compteur.
 - **Vérifié** : voir `docs/STATE.md` (smoke test : formules et jauge dans la vraie base, cycle refusé, calcul dans la vraie page).
+
+## ADR-050 — Jets de dés depuis une zone de la feuille (phase 7.7 ; applique ADR-041, ADR-045 et ADR-049)
+- **Une sorte de zone de plus : `roll`**, un bouton posé sur la feuille. `Zone.roll?` (obligatoire sur cette sorte, refusé sur les autres) est une
+  **notation de dés où `{formule}` vaut un nombre de la fiche** : `1d20 + {mod_force}`, `{niveau}d6`, `2d6 + {mod_force * 2}`. Le nom de la zone
+  (son étiquette) dit ce que l'on lance. Une zone `roll` ne montre **aucune variable** (`variable` reste `null`, sinon `mismatch` ; `VARIABLE_TYPE_OF.roll`
+  vaut `null`) : elle lit les variables dans sa notation. Aucune migration, `format` reste 1, les templates déjà enregistrés restent valides.
+  **Écarté** : un jet porté par n'importe quelle zone (bouton dans un coin d'une zone nombre) — plus de cas à l'écran et à l'éditeur pour un gain
+  faible : on dessine la zone de jet par-dessus le modificateur imprimé ; des noms de variables dans la notation sans accolades (ambigus avec les
+  modificateurs de dés : `d`, `k`, `r`, `!`).
+- **Les accolades contiennent les formules d'ADR-049**, rien de plus (`src/lib/sheets/roll/template.ts`, pur, **aucune dépendance**) : mêmes valeurs
+  (nombre non saisi = 0, case cochée = 1), même évaluation, donc **aucun accès à autre chose que les nombres de la fiche**, aucun `eval`. Bornes
+  (`ROLL_LIMITS`) : 200 caractères, 10 formules. Le résultat de chaque formule est **arrondi à l'entier** ; un nombre négatif est **plié dans le signe
+  qui le précède** (`+ -2` s'écrit `- 2`, `- -2` `+ 2`) pour que le parseur de dés le lise ; `{x}` négatif en tête s'écrit `-2`. **Pas de valeur** (division
+  par zéro…) → **pas de jet** : « ne peut pas être lancé », jamais un 0 silencieux.
+- **Validation** (`checkRoll`, appelée par `parseVersion` et par l'éditeur) : accolade non fermée ou vide, formule illisible (position dans la notation),
+  nom inconnu, variable texte, trop de formules, et **notation de dés invalide une fois les nombres remplacés par 1** (on ne peut pas connaître les vrais
+  nombres à l'édition ; une formule sans valeur pour 1, par exemple `1 / (x - 1)`, n'est pas contrôlée plus loin). Erreur de version : `TemplateError('invalidRoll')`.
+  Ce que les nombres de la fiche donneront (0 dé, trop de dés…) est dit **au moment du jet** (le message du moteur de dés).
+- **Éditeur** : sorte « Jet de dés » (zone dessinée avec `1d20` par défaut, centrée) ; champ « Jet » (le texte reste dans le champ avec le message
+  de l'erreur si la notation est fausse, comme les formules) ; pas de liste de variable pour cette sorte. **Renommer une variable réécrit les accolades**
+  des jets qui l'appellent (`renameInRoll`, au niveau des jetons) ; **supprimer une variable lue par un jet est refusé** (« Lue par : … » nomme les
+  formules **et** les zones de jet). Changer de sorte retire `roll` (et ajoute `1d20` quand on devient un jet).
+- **Jouer** : un clic (ou Entrée) sur la zone lance **avec le même moteur et le même historique que l'écran Dés** (`roller.svelte.ts` : le jet est dans
+  l'historique avec la campagne et la scène, et c'est le dernier jet de l'application). L'infobulle de la zone donne **la notation telle qu'elle serait
+  lancée** (`Attaque : 1d20 + 3`) ; la notation gardée dans l'historique est la notation **résolue**, donc relançable depuis l'historique. Les valeurs
+  calculées (ADR-049) servent enfin : `play.notationOf` lit `computeValues`. **Rien n'est écrit dans la fiche** (ni résultat, ni variable).
+- **Résultat et journal** : une carte dans la barre de la fiche (nom du jet, notation, total, détail des dés repliable avec `RollDetail`, annonce
+  `role="status"`), un échec dans une alerte. **« Ajouter au journal »** réutilise `SendToJournal` et `rollBlock` (ADR-041) : le bloc est le jet **précédé
+  du nom de la zone** dans la citation (`> **Attaque**`, une ligne vide, puis le jet et son détail), figé tel qu'il est dit à l'insertion. Pas d'ajout
+  automatique : le joueur choisit (un jet de dés n'est pas toujours un événement du récit).
+- **Pas fait ici** : le résultat du jet n'est pas gardé dans la fiche ; pas de jet avec avantage/désavantage choisi au clic (la notation peut les contenir :
+  `2d20kh1 + {mod}`) ; pas de dés avec une étiquette dans l'historique des jets (le nom reste dans la carte et le journal) ; les nombres décimaux sont arrondis.
+- **Vérifié** : voir `docs/STATE.md`.

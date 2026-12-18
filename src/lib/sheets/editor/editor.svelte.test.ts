@@ -525,4 +525,15 @@ describe('formulas and widgets', () => {
     expect('max' in editor.doc.zones[0]!).toBe(false);
     expect('step' in editor.doc.zones[0]!).toBe(false);
   });
+
+  it('sets what a roll zone rolls, and refuses a notation that is wrong', () => {
+    const roll = newZone('r', 0, { x: 10, y: 10, width: 60, height: 20 }, 'roll');
+    const { editor } = setup([roll]);
+    editor.setRoll('r', '2d6 + 1');
+    expect(editor.doc.zones[0]!.roll).toBe('2d6 + 1');
+    editor.setRoll('r', 'banana');
+    expect(editor.doc.zones[0]!.roll).toBe('2d6 + 1');
+    editor.newVariable('r');
+    expect(editor.doc.variables).toEqual([]);
+  });
 });

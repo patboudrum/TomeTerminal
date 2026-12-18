@@ -22,16 +22,18 @@ export const TEMPLATE_LIMITS = {
 
 /**
  * What a zone takes: one line, a paragraph, a number, a tick; or a number with buttons to raise
- * and lower it, a counter, and one held between 0 and a maximum, a gauge (hit points).
+ * and lower it, a counter, and one held between 0 and a maximum, a gauge (hit points); or
+ * nothing at all, a button that rolls dice (7.7).
  */
-export type ZoneKind = 'text' | 'multiline' | 'number' | 'checkbox' | 'counter' | 'gauge';
+export type ZoneKind = 'text' | 'multiline' | 'number' | 'checkbox' | 'counter' | 'gauge' | 'roll';
 export const ZONE_KINDS: readonly ZoneKind[] = [
   'text',
   'multiline',
   'number',
   'checkbox',
   'counter',
-  'gauge'
+  'gauge',
+  'roll'
 ];
 
 /** The kinds that are buttons around a number, typed by the player and never worked out. */
@@ -40,14 +42,15 @@ export const isWidget = (kind: ZoneKind): boolean => kind === 'counter' || kind 
 /** What a variable holds. */
 export type VariableType = 'text' | 'number' | 'boolean';
 
-/** The variable type a kind of zone fills. */
-export const VARIABLE_TYPE_OF: Readonly<Record<ZoneKind, VariableType>> = {
+/** The variable type a kind of zone fills; none for a button that rolls. */
+export const VARIABLE_TYPE_OF: Readonly<Record<ZoneKind, VariableType | null>> = {
   text: 'text',
   multiline: 'text',
   number: 'number',
   checkbox: 'boolean',
   counter: 'number',
-  gauge: 'number'
+  gauge: 'number',
+  roll: null
 };
 
 export type Align = 'left' | 'center' | 'right';
@@ -103,6 +106,11 @@ export interface Zone {
   readonly step?: number;
   /** Gauge only: the variable (a number) that is the most it holds; none when absent. */
   readonly max?: string;
+  /**
+   * Roll zone only: what it rolls, dice notation with `{formula}` for numbers of the sheet
+   * (ADR-050). The zone's label names the roll.
+   */
+  readonly roll?: string;
 }
 
 export interface Variable {

@@ -1,3 +1,4 @@
+import { DiceError } from '$lib/dice/errors';
 import { describe, expect, it, vi } from 'vitest';
 import { version, zone } from '../testing/template';
 import { createPlay } from './play.svelte';
@@ -6,7 +7,11 @@ const DELAY = { delay: 10, maxDelay: 50 };
 
 function setup(initial = {}, save: (values: unknown) => Promise<void> = async () => undefined) {
   const saved = vi.fn(save);
-  const play = createPlay(version(), initial, { save: saved, ...DELAY });
+  const play = createPlay(version(), initial, {
+    save: saved,
+    roll: () => new DiceError('empty', 0),
+    ...DELAY
+  });
   return { play, saved };
 }
 

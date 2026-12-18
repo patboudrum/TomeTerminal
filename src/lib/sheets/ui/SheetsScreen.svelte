@@ -15,6 +15,7 @@
   import type { CharacterSheet } from '../play/types';
   import PlayBar from '../play/ui/PlayBar.svelte';
   import PlayLayer from '../play/ui/PlayLayer.svelte';
+  import { rollOnSheet } from '../play/roll';
   import SheetList from '../play/ui/SheetList.svelte';
   import { SheetFileError } from '../template/library';
   import { getTemplates, readTemplatePdf, saveTemplateContent } from '../template/service.svelte';
@@ -60,7 +61,8 @@
       const fresh = (await readSheet(campaignId, sheet.id)) ?? sheet;
       await viewer.show({ name: version.pdf.name, bytes });
       const play = createPlay(version, fresh.values, {
-        save: (values) => saveSheetValues(campaignId, sheet.id, values)
+        save: (values) => saveSheetValues(campaignId, sheet.id, values),
+        roll: rollOnSheet
       });
       playing = {
         name: fresh.name,
