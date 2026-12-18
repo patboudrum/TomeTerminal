@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.1 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.1 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -34,8 +34,8 @@ _Dernière mise à jour : 2026-12-18 (phase 7.1 réalisée, en attente de valida
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
-- **Phase 7.1 (import et affichage d'une feuille PDF) réalisée** (2026-12-18), branche `feat/7-1-pdf-import`, **en attente
-  du « go »** pour la fusion. Ensuite : **7.2** (modèle de données des templates).
+- **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+  Ensuite : **7.2** (modèle de données des templates).
 
 ## Fait (étape 7)
 - 7.1 : feuille PDF (ADR-044), `src/lib/sheets/` (`picked`, `fingerprint`, `zoom`, `layout`, `pdf`, `viewer.svelte`,
