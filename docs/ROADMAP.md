@@ -114,7 +114,7 @@
 - [x] 7.7 Jets de dés depuis une zone → journal — **validée le 2026-12-18**
 - [x] 7.8 Mise à jour d'une fiche vers une nouvelle version de template (avec signalement des variables supprimées ou renommées) — **validée le 2026-12-18**
 - [x] 7.9 Export PDF aplati (imprimable), historique de versions des valeurs — **validée le 2026-12-18**
-- [~] 7.10 Packs de templates (JSON + référence PDF vérifiée par empreinte) — **réalisée le 2026-12-18, en attente de validation**
+- [x] 7.10 Packs de templates (JSON + référence PDF vérifiée par empreinte) — **validée le 2026-12-18**
 
 ## Étape 8 — IA
 

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.10 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -34,20 +34,19 @@ _Dernière mise à jour : 2026-12-18 (phase 7.10 réalisée, en attente de valid
 - **Phase 6.4 (insertion de résultats) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
-- **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.2 (modèle de données des templates) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.4 (import des champs AcroForm) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.5**
+- **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Phase 7.2 (modèle de données des templates) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Phase 7.4 (import des champs AcroForm) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **7.5**
   (mode jeu : saisie sur la feuille).
-- **Phase 7.5 (mode jeu : saisie sur la feuille) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.6**
+- **Phase 7.5 (mode jeu : saisie sur la feuille) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **7.6**
   (variables, formules, widgets rapides).
-- **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+- **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` et poussée.
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
-- **Phase 7.7 (jets de dés depuis une zone) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.10 (packs de templates) réalisée** (2026-12-18), branche `feat/7-10-template-packs`, **en attente du « go »** pour la fusion. C'est la **dernière phase de
-  l'étape 7** ; ensuite : **étape 8** (IA, 8.1).
+- **Phase 7.7 (jets de dés depuis une zone) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
+- **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 
 ## Fait (étape 7)
 - 7.10 : packs de templates (ADR-053), `src/lib/sheets/pack/` (`pack.ts` : `packOf`, `writePack`, `readPack`, `versionFromPack`, `PackError` ; `transfer.ts` : boîtes de
