@@ -107,7 +107,7 @@
 
 - [x] 7.1 Import et affichage du PDF (multi-pages, zoom, libération mémoire, empreinte et nombre de pages) — **validée le 2026-12-18**
 - [x] 7.2 Modèle de données : templates versionnés, zones, variables, bibliothèque de templates — **validée le 2026-12-18**
-- [~] 7.3 Éditeur de template : placement, redimensionnement, magnétisme, annuler/rétablir, verrouillage, copie entre pages — **réalisée le 2026-12-18, en attente de validation**
+- [x] 7.3 Éditeur de template : placement, redimensionnement, magnétisme, annuler/rétablir, verrouillage, copie entre pages — **validée le 2026-12-18**
 - [ ] 7.4 Import automatique des champs AcroForm comme zones de départ
 - [ ] 7.5 Mode jeu : saisie sur la feuille, valeurs séparées du PDF, fiche liée à une version de template
 - [ ] 7.6 Variables, formules déclaratives sûres, widgets rapides (PV, jauges, compteurs)
