@@ -13,6 +13,15 @@
     renameSheet,
     upgradeSheet
   } from '../service.svelte';
+  import { exportMessage, exportSheetPdf } from '../../export/run';
+  import {
+    deleteSnapshot,
+    listHistory,
+    restoreSnapshot,
+    takeSnapshot
+  } from '../../history/service.svelte';
+  import type { SheetSnapshot } from '../../history/types';
+  import HistoryPanel from '../../history/ui/HistoryPanel.svelte';
   import { losesValues, type UpgradePlan } from '../../upgrade/plan';
   import UpgradePanel from '../../upgrade/ui/UpgradePanel.svelte';
   import { cleanSheetName } from '../library';
@@ -41,6 +50,7 @@
   let message = $state<Message>();
   let renaming = $state<{ id: string; name: string }>();
   let upgrading = $state<{ id: string; plan: UpgradePlan }>();
+  let history = $state<{ id: string; snapshots: readonly SheetSnapshot[] | null }>();
   let busy = $state(false);
   let name = $state('');
   let chosen = $state('');
@@ -120,6 +130,7 @@
     void work(async () => {
       const plan = await planSheetUpgrade(id, sheet.id, template, latestVersion(template).number);
       if (!plan) return failure();
+      history = undefined;
       upgrading = { id: sheet.id, plan };
       return undefined;
     });
@@ -137,6 +148,60 @@
         done.dropped.length + done.removed.filter((item) => item.value !== undefined).length;
       const values = { name: sheet.name, number: done.to, count };
       return { key: losesValues(done) ? 'sheets.upgrade.doneLoss' : 'sheets.upgrade.done', values };
+    });
+  }
+
+  /** Writes the sheet on its PDF, to be printed. */
+  function exportPdf(sheet: CharacterSheet, template: StoredTemplate) {
+    const id = campaign?.id;
+    if (!id) return;
+    void work(async () => exportMessage(await exportSheetPdf(id, sheet.id, template), sheet.name));
+  }
+
+  async function readHistory(campaignId: string, sheetId: string) {
+    history = { id: sheetId, snapshots: (await listHistory(campaignId, sheetId)) ?? null };
+  }
+
+  function showHistory(sheet: CharacterSheet) {
+    const id = campaign?.id;
+    if (!id) return;
+    upgrading = undefined;
+    void work(async () => {
+      await readHistory(id, sheet.id);
+      return undefined;
+    });
+  }
+
+  function takePoint(sheet: CharacterSheet, label: string) {
+    const id = campaign?.id;
+    if (!id) return;
+    void work(async () => {
+      const made = await takeSnapshot(id, sheet.id, label);
+      await readHistory(id, sheet.id);
+      return { key: made ? 'sheets.history.taken' : 'sheets.history.failed' };
+    });
+  }
+
+  function restorePoint(sheet: CharacterSheet, template: StoredTemplate, point: SheetSnapshot) {
+    const id = campaign?.id;
+    if (!id) return;
+    void work(async () => {
+      const done = await restoreSnapshot(id, sheet.id, template, point.id);
+      await readHistory(id, sheet.id);
+      if (!done) return { key: 'sheets.history.failed' };
+      return done.lost > 0
+        ? { key: 'sheets.history.restoredLoss', values: { count: done.lost } }
+        : { key: 'sheets.history.restored' };
+    });
+  }
+
+  function deletePoint(sheet: CharacterSheet, point: SheetSnapshot) {
+    const id = campaign?.id;
+    if (!id) return;
+    void work(async () => {
+      const done = await deleteSnapshot(id, point.id);
+      await readHistory(id, sheet.id);
+      return { key: done ? 'sheets.history.deleted' : 'sheets.history.failed' };
     });
   }
 
@@ -258,6 +323,26 @@
                   {t('sheets.sheet.upgrade')}
                 </button>
               {/if}
+              {#if template && found}
+                <button
+                  type="button"
+                  class="button"
+                  disabled={busy || disabled}
+                  aria-label={t('sheets.export.named', { name: sheet.name })}
+                  onclick={() => exportPdf(sheet, template)}
+                >
+                  {t('sheets.export.button')}
+                </button>
+              {/if}
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                aria-label={t('sheets.history.open.named', { name: sheet.name })}
+                onclick={() => showHistory(sheet)}
+              >
+                {t('sheets.history.open')}
+              </button>
               <button
                 type="button"
                 class="button"
@@ -277,6 +362,17 @@
                 {t('sheets.sheet.delete')}
               </button>
             </div>
+            {#if template && history?.id === sheet.id}
+              <HistoryPanel
+                name={sheet.name}
+                snapshots={history.snapshots}
+                {busy}
+                ontake={(label) => takePoint(sheet, label)}
+                onrestore={(point) => restorePoint(sheet, template, point)}
+                ondelete={(point) => deletePoint(sheet, point)}
+                onclose={() => (history = undefined)}
+              />
+            {/if}
             {#if template && upgrading?.id === sheet.id}
               <UpgradePanel
                 name={sheet.name}

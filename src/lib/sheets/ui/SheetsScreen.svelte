@@ -11,6 +11,8 @@
   import EditorPanel from '../editor/ui/EditorPanel.svelte';
   import ZoneLayer from '../editor/ui/ZoneLayer.svelte';
   import { createPlay, type Play } from '../play/play.svelte';
+  import { exportMessage, exportSheetPdf } from '../export/run';
+  import { takeSnapshot } from '../history/service.svelte';
   import { readSheet, saveSheetValues } from '../play/service.svelte';
   import type { CharacterSheet } from '../play/types';
   import PlayBar from '../play/ui/PlayBar.svelte';
@@ -30,6 +32,9 @@
 
   // The sheet being played, on the PDF of the version it stands on.
   let playing = $state.raw<{
+    campaignId: string;
+    sheetId: string;
+    templateId: string;
     name: string;
     template: string;
     number: number;
@@ -65,6 +70,9 @@
         roll: rollOnSheet
       });
       playing = {
+        campaignId,
+        sheetId: sheet.id,
+        templateId: template.id,
         name: fresh.name,
         template: template.name,
         number: version.number,
@@ -81,6 +89,28 @@
       return { key: 'sheets.error.unreadable' };
     }
   }
+
+  /** The sheet being played, with what was typed saved first: the export reads the base. */
+  async function whilePlaying<T>(action: (now: NonNullable<typeof playing>) => Promise<T>) {
+    const now = playing;
+    if (!now) return undefined;
+    if (!(await now.play.flush())) return undefined;
+    return action(now);
+  }
+
+  const exportPlaying = async () =>
+    (await whilePlaying(async (now) => {
+      const template = getTemplates()?.find((item) => item.id === now.templateId);
+      if (!template) return { key: 'sheets.export.error.other' as const };
+      return exportMessage(await exportSheetPdf(now.campaignId, now.sheetId, template), now.name);
+    })) ?? { key: 'sheets.play.failed' as const };
+
+  const snapshotPlaying = async () =>
+    (await whilePlaying(async (now) =>
+      (await takeSnapshot(now.campaignId, now.sheetId, ''))
+        ? { key: 'sheets.play.snapshotDone' as const }
+        : { key: 'sheets.play.snapshotFailed' as const }
+    )) ?? { key: 'sheets.play.failed' as const };
 
   /** The PDF of the template's latest version is shown: its zones can be edited on it. */
   function startEditing(template: StoredTemplate) {
@@ -204,6 +234,8 @@
       name={playing.name}
       template={playing.template}
       version={playing.number}
+      onexport={exportPlaying}
+      onsnapshot={snapshotPlaying}
       onclose={stopPlaying}
     />
   {:else if !editing}

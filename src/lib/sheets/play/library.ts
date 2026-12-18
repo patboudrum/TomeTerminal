@@ -4,6 +4,7 @@
  * exists, so that a sheet never stands on a version that can still change. The ends are given.
  */
 import type { Database } from '$lib/storage/database';
+import { keepCopy } from '../history/library';
 import { findSheet, insertSheet, listSheets, moveSheet, renameSheet, updateValues } from './store';
 import { SHEET_LIMITS, type CharacterSheet, type SheetValues } from './types';
 
@@ -69,13 +70,16 @@ export function createSheetLibrary(deps: SheetLibraryDeps) {
       campaignId: string,
       id: string,
       from: number,
-      to: { readonly version: number; readonly values: SheetValues }
+      to: { readonly version: number; readonly values: SheetValues },
+      /** Keep a copy of the sheet as it is, in the same step: the application moves it by itself. */
+      keep?: 'upgrade'
     ): Promise<void> {
       const db = await database(campaignId);
       const sheet = await findSheet(db, id);
       if (!sheet) throw new Error('This sheet is gone');
       await lock(sheet.templateId, to.version);
-      await moveSheet(db, id, from, to, now());
+      const stamp = now();
+      await moveSheet(db, id, from, to, stamp, keep ? keepCopy(sheet, keep, newId(), stamp) : []);
     },
 
     async rename(campaignId: string, id: string, name: string): Promise<void> {

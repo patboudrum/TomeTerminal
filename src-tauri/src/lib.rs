@@ -58,6 +58,7 @@ pub fn run() {
             archive::import_campaign,
             files::import_file,
             files::export_file,
+            files::export_pdf,
             pdf::pick_pdf,
             sheet_files::keep_sheet,
             sheet_files::read_sheet,

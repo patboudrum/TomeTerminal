@@ -112,8 +112,8 @@
 - [x] 7.5 Mode jeu : saisie sur la feuille, valeurs séparées du PDF, fiche liée à une version de template — **validée le 2026-12-18**
 - [x] 7.6 Variables, formules déclaratives sûres, widgets rapides (PV, jauges, compteurs) — **validée le 2026-12-18**
 - [x] 7.7 Jets de dés depuis une zone → journal — **validée le 2026-12-18**
-- [~] 7.8 Mise à jour d'une fiche vers une nouvelle version de template (avec signalement des variables supprimées ou renommées) — **réalisée le 2026-12-18, en attente de validation**
-- [ ] 7.9 Export PDF aplati (imprimable), historique de versions des valeurs
+- [x] 7.8 Mise à jour d'une fiche vers une nouvelle version de template (avec signalement des variables supprimées ou renommées) — **validée le 2026-12-18**
+- [~] 7.9 Export PDF aplati (imprimable), historique de versions des valeurs — **réalisée le 2026-12-18, en attente de validation**
 - [ ] 7.10 Packs de templates (JSON + référence PDF vérifiée par empreinte)
 
 ## Étape 8 — IA

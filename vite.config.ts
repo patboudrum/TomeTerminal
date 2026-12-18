@@ -53,6 +53,8 @@ export default defineConfig({
         'src/lib/sheets/editor/*.ts',
         'src/lib/sheets/play/*.ts',
         'src/lib/sheets/upgrade/*.ts',
+        'src/lib/sheets/export/*.ts',
+        'src/lib/sheets/history/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',
@@ -62,7 +64,9 @@ export default defineConfig({
       exclude: [
         '**/*.test.ts',
         'src/lib/sheets/template/service.svelte.ts',
-        'src/lib/sheets/play/service.svelte.ts'
+        'src/lib/sheets/play/service.svelte.ts',
+        'src/lib/sheets/export/run.ts',
+        'src/lib/sheets/history/service.svelte.ts'
       ],
       thresholds: { 100: true }
     }
