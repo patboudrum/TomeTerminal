@@ -49,6 +49,7 @@
   } from '$lib/oracles/ui/oracle.svelte';
   import { reportReady } from '$lib/report-ready';
   import { mirrorPreferences } from '$lib/settings/preferences.svelte';
+  import { flushEditor } from '$lib/sheets/editor/pending';
   import DetachedBar from '$lib/shell/DetachedBar.svelte';
   import Icon from '$lib/shell/Icon.svelte';
   import { getModule, HOME, moduleFromPath, type ModuleId } from '$lib/shell/modules';
@@ -307,8 +308,9 @@
     await runDetachedSelfCheck();
   }
 
-  /** Closing the main window quits: a detached journal saves and closes first. */
+  /** Closing the main window quits: a template being edited, and a detached journal, save first. */
   async function saveEverything(): Promise<boolean> {
+    if (!(await flushEditor())) return false;
     if (getDetached().includes('play') && !(await attachModule('play'))) return false;
     return flushJournal();
   }

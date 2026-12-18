@@ -106,6 +106,24 @@ export function createTemplateStore(open: () => Promise<Database>) {
         { sql: 'UPDATE sheet_templates SET updated_at = ? WHERE id = ?', params: [updatedAt, id] }
       ]),
 
+    /** Replaces what a version holds (its zones and variables); false when there is no such version. */
+    async updateVersion(id: string, version: TemplateVersion, updatedAt: string): Promise<boolean> {
+      const db = await open();
+      const rows = await db.query(
+        'SELECT 1 FROM sheet_template_versions WHERE template_id = ? AND number = ?',
+        [id, version.number]
+      );
+      if (rows.length === 0) return false;
+      await db.batch([
+        {
+          sql: 'UPDATE sheet_template_versions SET definition = ? WHERE template_id = ? AND number = ?',
+          params: [JSON.stringify(version), id, version.number]
+        },
+        { sql: 'UPDATE sheet_templates SET updated_at = ? WHERE id = ?', params: [updatedAt, id] }
+      ]);
+      return true;
+    },
+
     rename: (id: string, name: string, updatedAt: string) =>
       run([
         {

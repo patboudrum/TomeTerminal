@@ -48,6 +48,7 @@ export default defineConfig({
       include: [
         'src/lib/sheets/*.ts',
         'src/lib/sheets/template/*.ts',
+        'src/lib/sheets/editor/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',

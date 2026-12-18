@@ -4,7 +4,16 @@
  * row cannot be written. The ends are given, so that this is testable without them.
  */
 import { firstVersion, newTemplate, nextVersion } from './make';
-import { TEMPLATE_LIMITS, type PageSize, type PdfRef, type StoredTemplate } from './types';
+import { parseVersion } from './parse';
+import {
+  TEMPLATE_LIMITS,
+  latestVersion,
+  type PageSize,
+  type PdfRef,
+  type StoredTemplate,
+  type Variable,
+  type Zone
+} from './types';
 import type { TemplateStore } from './store';
 
 /** A PDF the player has opened, as the viewer holds it. */
@@ -98,6 +107,32 @@ export function createTemplateLibrary(deps: LibraryDeps) {
       return {
         template: { ...template, updatedAt: stamp, versions: [...template.versions, version] },
         dropped
+      };
+    },
+
+    /**
+     * Writes the zones and variables of the latest version, which is the only one that can be
+     * edited: the earlier ones are what sheets may have been made from. Checked like any
+     * template before it is kept; rejects when it is not valid.
+     */
+    async saveContent(
+      id: string,
+      number: number,
+      content: { readonly zones: readonly Zone[]; readonly variables: readonly Variable[] }
+    ): Promise<StoredTemplate> {
+      const template = await store.find(id);
+      if (!template) throw new Error('The template no longer exists');
+      const latest = latestVersion(template);
+      if (latest.number !== number) throw new Error('Only the latest version can be edited');
+      const version = parseVersion({ ...latest, ...content });
+      const stamp = now();
+      if (!(await store.updateVersion(id, version, stamp))) {
+        throw new Error('The version no longer exists');
+      }
+      return {
+        ...template,
+        updatedAt: stamp,
+        versions: [...template.versions.slice(0, -1), version]
       };
     },
 

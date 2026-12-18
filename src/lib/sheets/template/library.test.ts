@@ -178,4 +178,74 @@ describe('cleanName', () => {
     expect(cleanName('  x ')).toBe('x');
     expect(cleanName('y'.repeat(300))).toHaveLength(100);
   });
+
+  describe('saving the content of a version', () => {
+    it('writes the zones and variables of the latest version', async () => {
+      const { library, store } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      const zone = {
+        id: 'z1',
+        page: 0,
+        rect: { x: 10, y: 10, width: 50, height: 20 },
+        kind: 'text' as const,
+        variable: 'v1',
+        label: 'Nom',
+        align: 'left' as const,
+        fontSize: null,
+        locked: true
+      };
+      const variable = { id: 'v1', name: 'nom', label: 'Nom', type: 'text' as const };
+      const saved = await library.saveContent(made.id, 1, { zones: [zone], variables: [variable] });
+      expect(latestVersion(saved)).toMatchObject({ zones: [zone], variables: [variable] });
+      expect(saved.updatedAt).not.toBe(made.updatedAt);
+      expect(await store.find(made.id)).toEqual(saved);
+    });
+
+    it('leaves the earlier versions alone', async () => {
+      const { library, store } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      await library.addVersion(made.id, await source('b'));
+      await expect(library.saveContent(made.id, 1, { zones: [], variables: [] })).rejects.toThrow(
+        /latest/
+      );
+      const saved = await library.saveContent(made.id, 2, {
+        zones: [],
+        variables: [{ id: 'v1', name: 'pv', label: '', type: 'number' }]
+      });
+      expect(saved.versions).toHaveLength(2);
+      expect((await store.find(made.id))?.versions[0]?.variables).toEqual([]);
+    });
+
+    it('refuses what is not a valid version, and a template that is gone', async () => {
+      const { library, store } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      const outside = {
+        id: 'z1',
+        page: 0,
+        rect: { x: 900, y: 10, width: 50, height: 20 },
+        kind: 'text' as const,
+        variable: null,
+        label: '',
+        align: 'left' as const,
+        fontSize: null,
+        locked: false
+      };
+      await expect(
+        library.saveContent(made.id, 1, { zones: [outside], variables: [] })
+      ).rejects.toThrow();
+      expect(latestVersion((await store.find(made.id))!).zones).toEqual([]);
+      await expect(library.saveContent('nobody', 1, { zones: [], variables: [] })).rejects.toThrow(
+        /no longer exists/
+      );
+    });
+
+    it('says when the version vanished between the read and the write', async () => {
+      const { library, store } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      vi.spyOn(store, 'updateVersion').mockResolvedValueOnce(false);
+      await expect(library.saveContent(made.id, 1, { zones: [], variables: [] })).rejects.toThrow(
+        /version no longer exists/
+      );
+    });
+  });
 });

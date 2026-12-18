@@ -12,7 +12,7 @@ import { fingerprint } from '../fingerprint';
 import { decodePicked } from '../picked';
 import { createTemplateLibrary, type PdfSource } from './library';
 import { createTemplateStore, TEMPLATE_KIND } from './store';
-import type { PdfRef, StoredTemplate } from './types';
+import type { PdfRef, StoredTemplate, Variable, Zone } from './types';
 
 const store = createTemplateStore(openLibrary);
 
@@ -82,6 +82,15 @@ export function addTemplateVersion(
   note?: string
 ): Promise<number | undefined> {
   return attempt(async () => (await library.addVersion(id, source, note)).dropped);
+}
+
+/** Saves the zones and variables of a template's latest version; says whether it went through. */
+export async function saveTemplateContent(
+  id: string,
+  number: number,
+  content: { readonly zones: readonly Zone[]; readonly variables: readonly Variable[] }
+): Promise<boolean> {
+  return (await attempt(() => library.saveContent(id, number, content))) !== undefined;
 }
 
 export async function renameTemplate(id: string, name: string): Promise<boolean> {
