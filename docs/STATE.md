@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.6 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.6 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -41,7 +41,7 @@ _Dernière mise à jour : 2026-12-18 (phase 7.6 réalisée, en attente de valida
   (mode jeu : saisie sur la feuille).
 - **Phase 7.5 (mode jeu : saisie sur la feuille) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.6**
   (variables, formules, widgets rapides).
-- **Phase 7.6 (formules et widgets rapides) réalisée** (2026-12-18), branche `feat/7-6-formulas`, **en attente du « go »** pour la fusion.
+- **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
 
 ## Fait (étape 7)
