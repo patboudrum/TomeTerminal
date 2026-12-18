@@ -17,6 +17,8 @@ import { compile, computeValues } from '../formula/compile';
 import { parseRoll, resolveRoll } from '../roll/template';
 import { parseVersion } from '../template/parse';
 import { planUpgrade, undoValues } from '../upgrade/plan';
+import { flattenSheet } from '../export/flatten';
+import { createHistoryLibrary } from '../history/library';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
 import { pdfEngine } from './engine';
@@ -439,5 +441,60 @@ async function runSheetSelfCheck(
   const sorted = (v: object | undefined) => JSON.stringify(Object.entries(v ?? {}).sort());
   if (undone?.templateVersion !== 1 || sorted(undone.values) !== sorted(values)) {
     fail('the move was not undone');
+  }
+
+  // The history: a copy is taken in the real database, the move above kept one of its own
+  // when asked to, a restore keeps what the sheet held, and the trash carries the history.
+  const history = createHistoryLibrary({ database: openCampaignDatabase });
+  const point = await history.take(campaign, sheet.id, 'Avant le donjon é');
+  if (point.label !== 'Avant le donjon é') fail('the point lost its name');
+  await sheets.move(campaign, sheet.id, 1, { version: 2, values: plan.values }, 'upgrade');
+  const kept = await history.list(campaign, sheet.id);
+  if (kept.map((item) => item.origin).join() !== 'upgrade,manual') fail('the copies are wrong');
+  await sheets.move(campaign, sheet.id, 2, { version: 1, values: back });
+  await history.restore(campaign, sheet.id, 1, point.values);
+  const restored = await history.list(campaign, sheet.id);
+  if (restored[0]?.origin !== 'restore') fail('a restore kept no copy of what the sheet held');
+  const entryWithHistory = await createTrash(() => openCampaignDatabase(campaign), KINDS).move({
+    kind: SHEET_KIND,
+    label: 'x',
+    payload: { ...(await sheets.find(campaign, sheet.id)), history: restored }
+  });
+  if ((await history.list(campaign, sheet.id)).length !== 0) fail('the history stayed behind');
+  await createTrash(() => openCampaignDatabase(campaign), KINDS).restore(entryWithHistory);
+  if ((await history.list(campaign, sheet.id)).length !== restored.length) {
+    fail('the history did not come back with the sheet');
+  }
+
+  // The flat export, in the real engine: the font is served by the application, the values are
+  // written, the form fields of the PDF are gone, and the file the sheet stands on is not touched.
+  const response = await fetch('/fonts/NotoSans-Regular.ttf');
+  if (!response.ok) fail(`the font is not served (${response.status})`);
+  const font = new Uint8Array(await response.arrayBuffer());
+  const copy = made.slice();
+  const flatVersion = {
+    ...first!,
+    pdf: {
+      ...first!.pdf,
+      pages: [
+        { width: 612, height: 792 },
+        { width: 400, height: 300 },
+        { width: 612, height: 792 }
+      ]
+    },
+    zones: first!.zones.slice(0, 1),
+    variables: first!.variables
+  };
+  const flat = await flattenSheet(made, flatVersion, { [variableId]: 'Élodie, é ✓ œ' }, font);
+  if (!same(made, copy)) fail('the source PDF was changed by the export');
+  if (flat.bytes.length < made.length || flat.bytes.length > 400_000) {
+    fail(`the exported PDF is ${flat.bytes.length} bytes`);
+  }
+  const opened = await pdfEngine.open(flat.bytes);
+  try {
+    if (opened.pageCount !== 3) fail('the exported PDF lost pages');
+    if ((await opened.fields()).length !== 0) fail('form fields stayed in the exported PDF');
+  } finally {
+    await opened.destroy();
   }
 }

@@ -155,7 +155,13 @@ export function upgradeSheet(
       throw new Error('The sheet cannot be moved to that version');
     }
     const plan = planUpgrade(sheet.values, from, next);
-    await library.move(campaignId, sheet.id, from.number, { version: to, values: plan.values });
+    await library.move(
+      campaignId,
+      sheet.id,
+      from.number,
+      { version: to, values: plan.values },
+      'upgrade'
+    );
     const before = sheet.values;
     record({
       description: { key: 'history.sheetUpgrade', values: { name: sheet.name, number: to } },
@@ -171,10 +177,13 @@ export function upgradeSheet(
       redo: async () => {
         const current = await library.find(campaignId, sheet.id);
         if (current?.templateVersion !== from.number) return;
-        await library.move(campaignId, sheet.id, from.number, {
-          version: to,
-          values: planUpgrade(current.values, from, next).values
-        });
+        await library.move(
+          campaignId,
+          sheet.id,
+          from.number,
+          { version: to, values: planUpgrade(current.values, from, next).values },
+          'upgrade'
+        );
         await refreshSheets(campaignId);
       }
     });

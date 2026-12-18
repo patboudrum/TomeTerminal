@@ -1,6 +1,8 @@
 /** The character sheets of a campaign database: their rows and their trash. */
 import type { Database, Row, Statement } from '$lib/storage/database';
 import type { TrashKind } from '$lib/trash/trash';
+import { insertSnapshot, removeSnapshotsOf, snapshotsFromPayload } from '../history/store';
+import type { SheetSnapshot } from '../history/types';
 import { parseValues } from './values';
 import type { CharacterSheet } from './types';
 
@@ -79,12 +81,15 @@ export async function moveSheet(
   id: string,
   from: number,
   to: { readonly version: number; readonly values: CharacterSheet['values'] },
-  updatedAt: string
+  updatedAt: string,
+  /** Written in the same step, before the move: a copy of the sheet as it was, for instance. */
+  before: readonly Statement[] = []
 ): Promise<void> {
   const sheet = await findSheet(db, id);
   if (!sheet) throw new Error('This sheet is gone');
   if (sheet.templateVersion !== from) throw new Error('This sheet is no longer on that version');
   await db.batch([
+    ...before,
     {
       sql: 'UPDATE sheets SET template_version = ?, data = ?, updated_at = ? WHERE id = ?',
       params: [to.version, JSON.stringify(to.values), updatedAt, id]
@@ -107,7 +112,12 @@ export async function renameSheet(
   ]);
 }
 
-function fromPayload(payload: unknown): CharacterSheet {
+/** What goes to the trash with a sheet: the sheet and its history. */
+export type SheetWithHistory = CharacterSheet & { readonly history?: readonly SheetSnapshot[] };
+
+function fromPayload(
+  payload: unknown
+): CharacterSheet & { readonly history: readonly SheetSnapshot[] } {
   const sheet = payload as Partial<Record<keyof CharacterSheet, unknown>> | null;
   const strings = ['id', 'name', 'templateId', 'createdAt', 'updatedAt'] as const;
   if (
@@ -116,11 +126,21 @@ function fromPayload(payload: unknown): CharacterSheet {
   ) {
     throw new Error('Invalid sheet payload');
   }
-  return { ...(sheet as unknown as CharacterSheet), values: parseValues(sheet?.values) };
+  return {
+    ...(sheet as unknown as CharacterSheet),
+    values: parseValues(sheet?.values),
+    history: snapshotsFromPayload((sheet as { history?: unknown }).history)
+  };
 }
 
 /** In the database of the campaign. */
 export const sheetTrashKind: TrashKind = {
-  remove: (payload) => [removeSheet(fromPayload(payload).id)],
-  restore: (payload) => [insertSheet(fromPayload(payload))]
+  remove: (payload) => {
+    const { id } = fromPayload(payload);
+    return [removeSheet(id), removeSnapshotsOf(id)];
+  },
+  restore: (payload) => {
+    const { history, ...sheet } = fromPayload(payload);
+    return [insertSheet(sheet), ...history.map(insertSnapshot)];
+  }
 };

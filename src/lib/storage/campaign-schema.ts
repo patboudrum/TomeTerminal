@@ -132,6 +132,23 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
         updated_at TEXT NOT NULL
       ) STRICT`
     ]
+  },
+  {
+    version: 12,
+    // The earlier values of a sheet (ADR-052): a copy of what it held on a version of its template.
+    // No foreign key, like `sheets`: a sheet in the trash takes its history with it.
+    statements: [
+      `CREATE TABLE sheet_snapshots (
+        id TEXT PRIMARY KEY,
+        sheet_id TEXT NOT NULL,
+        template_version INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        label TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        taken_at TEXT NOT NULL
+      ) STRICT`,
+      'CREATE INDEX sheet_snapshots_sheet ON sheet_snapshots (sheet_id, taken_at)'
+    ]
   }
 ];
 

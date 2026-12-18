@@ -810,3 +810,42 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   nouvelle, sans autre mal) ; pas de mise à jour de plusieurs fiches à la fois ; pas de conversion de type ; pas de lien de renommage entre variables
   d'ids différents (une variable supprimée puis recréée a un autre id : ses valeurs sont perdues, et dites).
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-052 — Export PDF aplati et historique des valeurs d'une fiche (phase 7.9 ; applique ADR-003, ADR-045, ADR-048 et ADR-051)
+- **Nouvelles dépendances directes** (déjà décidées par ADR-003, validées par le spike 0.3) : `@cantoo/pdf-lib` **2.11.1** (MIT) et `fontkit` **3.0.0** (MIT ;
+  la version liée à pdf-lib plante au sous-ensemble de police). Elles ne sont **chargées qu'à l'export** (`import()` dans `export/flatten.ts`) : elles ne pèsent
+  pas sur le démarrage. **Police** : *Noto Sans Regular* (SIL OFL 1.1, 620 Ko) dans `static/fonts/` avec son texte de licence, servie par l'application (aucun
+  accès réseau), **embarquée en sous-ensemble** dans le PDF (quelques Ko par export). Listée dans `docs/CONTENT_LICENSES.md`.
+- **Aplati** : les valeurs sont **dessinées** sur les pages (texte, trait pour une case cochée), les **widgets AcroForm sont retirés** de chaque page et
+  `AcroForm` du catalogue aussi (ADR-003 : `form.flatten()` échoue sur les champs texte enrichi) ; les liens restent. **Le PDF d'origine n'est jamais modifié** :
+  on charge ses octets, on écrit un autre fichier. Le JavaScript du PDF n'est jamais exécuté. Un PDF dont les pages ne sont **plus celles de la version**
+  (nombre ou taille à 1,5 pt près) est refusé (`ExportError('mismatch')`), un PDF protégé ou illisible aussi.
+- **Ce qui s'écrit** (`export/content.ts`, `marksOf`) : les zones **qui ont une valeur**, dans l'ordre des zones — texte, nombre, compteur, jauge (le nombre), case
+  cochée (un trait en « v », jamais un glyphe : il ne dépend pas de la police), et **les variables calculées** (`computeValues`, ADR-049 le disait). Une zone sans
+  variable, sans valeur, une case non cochée et **un bouton de jet** n'écrivent rien. Mêmes valeurs que l'écran : `String(nombre)`, sans mise en forme de langue.
+- **Où** (`export/geometry.ts`, pur) : les zones sont en points **sur la page telle qu'affichée** (ADR-045) ; le calcul les ramène à l'espace de l'utilisateur du PDF
+  avec la **boîte de rognage** (bornée par la boîte de média, comme pdf.js) et la **rotation** de la page (0, 90, 180, 270 ; un multiple négatif ou > 360 est
+  ramené), et écrit le texte **à l'angle de la page** pour qu'il se lise à l'endroit. Vérifié contre pdf.js lui-même : le texte relu retombe au bon endroit
+  sur les quatre rotations et avec une boîte de rognage.
+- **Mise en page** (`export/layout.ts`, pur, reçoit la mesure d'un texte) : une ligne est centrée sur la hauteur de la zone, **réduite pour tenir** (jusqu'à 5 pt) puis
+  **coupée** ; un paragraphe est **coupé aux mots** (un mot plus large que la zone est cassé), garde les retours à la ligne saisis, s'arrête au bas de la zone.
+  Ce qui est coupé est **compté et dit** (« n textes trop longs ont été coupés »). Un caractère que la police n'a pas (hors latin, grec, cyrillique) s'écrit `?` et est
+  **compté et dit** : jamais un carré vide en silence. Encre `#1b1b1b` (comme l'écran : ADR-048), jamais une couleur de skin.
+- **Enregistrer un PDF** : commande `export_pdf` (Rust, `files.rs`), les octets en **corps brut** (comme `keep_sheet`), le titre de la boîte et le nom proposé en
+  en-têtes **encodés en pour-cent** (un en-tête est en ASCII ; décodé à la main, testé). Elle **vérifie que c'est un PDF** et n'écrit que là où le joueur a
+  choisi : la page ne nomme jamais un chemin. Boutons « Exporter en PDF » dans la liste des fiches et dans la barre d'une fiche ouverte (ce qui a été saisi est
+  enregistré d'abord : l'export lit la base).
+- **Historique** (`src/lib/sheets/history/`, migration 12 des campagnes, table `sheet_snapshots`) : un **point** est une copie des valeurs de la fiche et de sa version
+  de template, avec une étiquette facultative et son **origine** : `manual` (le joueur : « Enregistrer un point », dans la liste ou la barre de la fiche),
+  `upgrade` (l'application, **dans la même écriture** que la mise à jour de version d'ADR-051) ou `restore` (avant de remettre un point). Les points du joueur sont
+  **au plus 100 par fiche** (le 101ᵉ est refusé, jamais un ancien supprimé à sa place) ; ceux de l'application **20** : les plus anciens partent (`pruneAutomatic`).
+  **Restaurer** remet les valeurs d'un point **après avoir gardé ce que la fiche contenait** : on ne perd rien en revenant, et on peut revenir sur le retour. Un point
+  fait sur une **autre version** du template est porté sur celle de la fiche **comme une mise à jour** (`planUpgrade`, dans un sens ou dans l'autre) et le nombre de valeurs
+  qui n'ont pas suivi est dit. Annuler la mise à jour (ADR-051) ne garde pas de point : c'est un retour exact. **Corbeille** : une fiche supprimée emporte son
+  historique (la charge utile de la corbeille le contient) et le rend à la restauration ; aucun point ne reste orphelin.
+- **Écarté** : un point pris à chaque frappe ou à intervalle (du bruit, et des données sans que le joueur l'ait voulu) ; comparer deux points valeur par valeur
+  (reste à faire si le besoin vient) ; exporter plusieurs fiches à la fois ; une police au choix ou plusieurs graisses ; les modes de fusion des PDF d'origine.
+- **Pas fait ici** : les images de zone (pas de sorte `image`) ; l'écriture droite-gauche et les scripts complexes (la police est un latin / grec / cyrillique) ; un
+  choix de la mise en page d'un texte coupé (taille minimale, ellipse) ; le PDF exporté ne garde ni signet ni étiquettes d'accessibilité que le PDF d'origine
+  n'aurait pas.
+- **Vérifié** : voir `docs/STATE.md`.

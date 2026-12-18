@@ -6,8 +6,11 @@ use std::io::Read;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use tauri::ipc::{InvokeBody, Request};
 use tauri::WebviewWindow;
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
+
+use crate::pdf::check_pdf;
 
 /// Far above any table file, and low enough to be read at once.
 const MAX_IMPORT_BYTES: u64 = 5 * 1024 * 1024;
@@ -111,6 +114,62 @@ pub fn export_file(
     Ok(true)
 }
 
+/// Header values travel as ASCII: the page sends them percent-encoded (UTF-8), this reads them.
+fn unescape(text: &str) -> Result<String, String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let digits = text
+                .get(index + 1..index + 3)
+                .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+                .ok_or("bad escape in a header")?;
+            out.push(digits);
+            index += 3;
+        } else {
+            out.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| "a header is not text".to_string())
+}
+
+fn header(request: &Request<'_>, name: &str) -> Result<String, String> {
+    let value = request
+        .headers()
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| format!("no {name} header"))?;
+    unescape(value)
+}
+
+/// Saves a PDF the page made (a sheet written flat to be printed): the bytes are the raw body of
+/// the call, the title of the dialog and the suggested name are headers. False when the player
+/// gives up. The page never names a path.
+#[tauri::command(async)]
+pub fn export_pdf(window: WebviewWindow, request: Request<'_>) -> Result<bool, String> {
+    let title = header(&request, "title")?;
+    let file_name = header(&request, "file-name")?;
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("the PDF must be sent as raw bytes".into());
+    };
+    check_pdf(bytes).map_err(String::from)?;
+    let filters = [Filter {
+        name: "PDF".into(),
+        extensions: vec!["pdf".into()],
+    }];
+    let picked = dialog(&window, title, &filters)
+        .set_file_name(file_name)
+        .blocking_save_file();
+    let Some(picked) = picked else {
+        return Ok(false);
+    };
+    let path = picked.into_path().map_err(|error| error.to_string())?;
+    fs::write(path, bytes).map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,6 +179,18 @@ mod tests {
         let path = folder.path().join("file.csv");
         fs::write(&path, bytes).unwrap();
         read_text(&path)
+    }
+
+    #[test]
+    fn reads_percent_encoded_headers() {
+        assert_eq!(unescape("plain.pdf").unwrap(), "plain.pdf");
+        assert_eq!(
+            unescape("%C3%89lodie%20%E2%80%94%20fiche.pdf").unwrap(),
+            "Élodie — fiche.pdf"
+        );
+        assert!(unescape("%zz").is_err());
+        assert!(unescape("abc%4").is_err());
+        assert!(unescape("%FF").is_err());
     }
 
     #[test]

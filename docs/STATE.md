@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.8 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.9 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -44,10 +44,16 @@ _Dernière mise à jour : 2026-12-18 (phase 7.8 réalisée, en attente de valida
 - **Phase 7.6 (formules et widgets rapides) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
   Ensuite : **7.7** (jets de dés depuis une zone → journal).
 - **Phase 7.7 (jets de dés depuis une zone) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-- **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) réalisée** (2026-12-18), branche `feat/7-8-sheet-upgrade`, **en attente du « go »**
-  pour la fusion. Ensuite : **7.9** (export PDF aplati, historique des versions des valeurs).
+- **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
+- **Phase 7.9 (export PDF aplati, historique des valeurs) réalisée** (2026-12-18), branche `feat/7-9-flat-export`, **en attente du « go »** pour la fusion.
+  Ensuite : **7.10** (packs de templates).
 
 ## Fait (étape 7)
+- 7.9 : export aplati et historique (ADR-052), `src/lib/sheets/export/` (`geometry`, `layout`, `content`, `errors`, `flatten`, `run`), `src/lib/sheets/history/` (`types`,
+  `store`, `library`, `service.svelte`, `ui/HistoryPanel.svelte`), migration 12 des campagnes (`sheet_snapshots`), commande Rust `export_pdf` (`files.rs`),
+  `tauriFiles.savePdf`, boutons dans `SheetList` et `PlayBar`, point automatique avant une mise à jour de version (`library.move(..., 'upgrade')`), l'historique
+  suit la fiche à la corbeille. **Nouvelles dépendances** : `@cantoo/pdf-lib` 2.11.1 et `fontkit` 3.0.0 (chargées à l'export seulement) ; police Noto Sans
+  (OFL) dans `static/fonts/`. Couverture 100 % étendue à `export/*.ts` et `history/*.ts`.
 - 7.8 : mise à jour d'une fiche (ADR-051), `src/lib/sheets/upgrade/plan.ts` (`planUpgrade`, `undoValues`, `losesValues`, `isUnchanged`, `shortValue`),
   `upgrade/ui/UpgradePanel.svelte`, `moveSheet` (store) et `move` (bibliothèque des fiches), `planSheetUpgrade` et `upgradeSheet` (service, annulable),
   « Mettre à jour… » dans `SheetList`, clés `sheets.upgrade.*`. Aucune dépendance, aucune migration. Couverture 100 % étendue à `upgrade/*.ts`.
@@ -100,6 +106,22 @@ _Dernière mise à jour : 2026-12-18 (phase 7.8 réalisée, en attente de valida
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.9, 2026-12-18)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 508 ms`. Le smoke test exerce :
+  la migration 12 sur la vraie base, un point pris, la mise à jour qui garde son propre point dans la même écriture, une restauration qui garde ce que la fiche
+  contenait, la fiche emportée à la corbeille **avec** son historique et rendue avec lui, la police **servie par l'application** (`fetch`), **pdf-lib et fontkit
+  dans WebKitGTK** (export d'un PDF de trois pages dont une tournée, des accents, `✓` et `œ`), le PDF source **inchangé octet pour octet**, le PDF exporté rouvert par
+  pdf.js (3 pages, **0 champ de formulaire**).
+- **Rendu regardé** (PDF exporté par le test, rendu par `pdftoppm`) : accents, « — », « œ », case cochée en trait, paragraphe coupé aux mots, texte trop long réduit
+  pour tenir. Position du texte **comparée à pdf.js** sur les quatre rotations et avec une boîte de rognage (tests).
+- `pnpm verify` vert (1 522 tests TS, 50 tests Rust), couverture 100 % maintenue (`export/*.ts` et `history/*.ts` comprises).
+- **Un bogue trouvé par les tests** : `lookup(..., PDFArray)` de pdf-lib **lève** quand `Annots` manque (page sans annotations) ; c'est `lookupMaybe`.
+- **NON vérifié** : la boîte « Enregistrer sous » de `export_pdf` (elle demande un clic : le PDF n'a donc **pas été écrit sur le disque par l'application**, seule la
+  partie qui le fabrique l'a été), le panneau d'historique et les boutons à l'écran (clavier, lecteur d'écran, thèmes, FR et EN), l'export depuis la barre d'une fiche
+  ouverte, WebView2 (Windows) et l'impression réelle sur papier.
+- **Pas essayé** : un PDF très lourd (la mémoire de pdf-lib n'a pas été mesurée au-delà des PDF de test), une police absente de `static/fonts` (message « la police n'a pas
+  pu être lue » écrit, non vu), un historique de 100 points à l'écran.
 
 ## Vérifié (Fedora, 7.8, 2026-12-18)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP sheets: 343 ms`. Le smoke test

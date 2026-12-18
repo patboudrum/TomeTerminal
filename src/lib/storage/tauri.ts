@@ -50,7 +50,12 @@ export const tauriFiles = {
     invoke<PickedFile | null>('import_file', { title, filters }),
   /** False when the player gives up. */
   save: (title: string, fileName: string, filters: readonly FileFilter[], contents: string) =>
-    invoke<boolean>('export_file', { title, fileName, filters, contents })
+    invoke<boolean>('export_file', { title, fileName, filters, contents }),
+  /** A PDF the page made; false when the player gives up. Names travel percent-encoded. */
+  savePdf: (title: string, fileName: string, bytes: Uint8Array) =>
+    invoke<boolean>('export_pdf', bytes, {
+      headers: { title: encodeURIComponent(title), 'file-name': encodeURIComponent(fileName) }
+    })
 };
 
 /** The pictures and maps in the folder of each campaign. */

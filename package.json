@@ -25,6 +25,7 @@
     "verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test && pnpm rust:fmt && pnpm rust:clippy && pnpm rust:test"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "~2.11.1",
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.3",
@@ -33,6 +34,7 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2.13.0",
+    "fontkit": "3.0.0",
     "intl-messageformat": "^12.2.1",
     "markdown-it": "^15.1.0",
     "pdfjs-dist": "6.5.438"
