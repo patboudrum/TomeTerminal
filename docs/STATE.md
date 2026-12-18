@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.5 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-18 (phase 7.5 validée et fusionnée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -39,8 +39,8 @@ _Dernière mise à jour : 2026-12-18 (phase 7.5 réalisée, en attente de valida
 - **Phase 7.3 (éditeur de template) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
 - **Phase 7.4 (import des champs AcroForm) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.5**
   (mode jeu : saisie sur la feuille).
-- **Phase 7.5 (mode jeu : saisie sur la feuille) réalisée** (2026-12-18), branche `feat/7-5-play-mode`, **en attente du « go »** pour la
-  fusion. Ensuite : **7.6** (variables, formules, widgets rapides).
+- **Phase 7.5 (mode jeu : saisie sur la feuille) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée). Ensuite : **7.6**
+  (variables, formules, widgets rapides).
 
 ## Fait (étape 7)
 - 7.5 : fiches de personnage (ADR-048), `src/lib/sheets/play/` (`types`, `values`, `font`, `store`, `library`, `play.svelte`,
