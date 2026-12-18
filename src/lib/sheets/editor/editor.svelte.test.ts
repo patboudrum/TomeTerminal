@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { FormField } from '../acroform/read';
 import { newZone, type EditorDoc } from './doc';
 import { createEditor } from './editor.svelte';
 
@@ -9,12 +10,17 @@ const pages = [
 const OPTIONS = { magnet: false, threshold: 4 };
 const MAGNET = { magnet: true, threshold: 4 };
 
-function setup(zones: EditorDoc['zones'] = [], save = async () => true) {
+function setup(
+  zones: EditorDoc['zones'] = [],
+  save = async () => true,
+  fields: () => Promise<readonly FormField[]> = async () => []
+) {
   let count = 0;
   const saved = vi.fn(save);
   const editor = createEditor({ zones, variables: [] }, pages, {
     newId: () => `id${++count}`,
-    save: saved
+    save: saved,
+    fields
   });
   return { editor, saved };
 }
@@ -392,5 +398,100 @@ describe('saving', () => {
     expect(editor.magnet).toBe(true);
     editor.magnet = false;
     expect(editor.magnet).toBe(false);
+  });
+});
+
+describe('importing form fields', () => {
+  const field = (over: Partial<FormField> = {}): FormField => ({
+    name: 'Name',
+    page: 0,
+    rect: { x: 20, y: 20, width: 60, height: 12 },
+    type: 'text',
+    label: '',
+    align: 'left',
+    fontSize: null,
+    hidden: false,
+    ...over
+  });
+
+  it('adds the zones and their variables as one step, and selects them', async () => {
+    const { editor } = setup(
+      [a],
+      async () => true,
+      async () => [field(), field({ name: 'Class', rect: { x: 20, y: 40, width: 60, height: 12 } })]
+    );
+    const before = editor.doc;
+    const run = editor.importFields();
+    expect(editor.importing).toBe(true);
+    expect(editor.outcome).toBeUndefined();
+    await run;
+    expect(editor.importing).toBe(false);
+    expect(editor.doc.zones).toHaveLength(3);
+    expect(editor.doc.variables.map((variable) => variable.name)).toEqual(['name', 'class']);
+    expect([...editor.selection]).toHaveLength(2);
+    expect(editor.dirty).toBe(true);
+    const outcome = editor.outcome;
+    expect(outcome?.status === 'done' && outcome.report.imported).toBe(2);
+    editor.undo();
+    expect(editor.doc).toBe(before);
+  });
+
+  it('says so when the PDF has no form, and changes nothing', async () => {
+    const { editor } = setup([a]);
+    await editor.importFields();
+    expect(editor.outcome).toEqual({ status: 'none' });
+    expect(editor.dirty).toBe(false);
+  });
+
+  it('reports what it left out, and adds no step when nothing was added', async () => {
+    const covered = field({ rect: a.rect });
+    const { editor } = setup(
+      [a],
+      async () => true,
+      async () => [covered]
+    );
+    await editor.importFields();
+    expect(editor.dirty).toBe(false);
+    expect(editor.canUndo).toBe(false);
+    const outcome = editor.outcome;
+    expect(outcome?.status === 'done' && outcome.report.existing).toBe(1);
+  });
+
+  it('survives a PDF that cannot be read', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { editor } = setup(
+      [],
+      async () => true,
+      async () => {
+        throw new Error('broken');
+      }
+    );
+    await editor.importFields();
+    expect(editor.outcome).toEqual({ status: 'failed' });
+    expect(editor.importing).toBe(false);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('does not read twice at once, and forgets the last outcome when it starts again', async () => {
+    let release!: () => void;
+    const read = vi.fn(
+      () => new Promise<readonly FormField[]>((resolve) => (release = () => resolve([field()])))
+    );
+    const { editor } = setup([], async () => true, read);
+    const first = editor.importFields();
+    await editor.importFields();
+    expect(read).toHaveBeenCalledTimes(1);
+    release();
+    await first;
+    expect(editor.outcome?.status).toBe('done');
+    const again = editor.importFields();
+    expect(editor.outcome).toBeUndefined();
+    release();
+    await again;
+    // The field is a zone now: the second import adds nothing.
+    const outcome = editor.outcome;
+    expect(outcome?.status === 'done' && outcome.report.existing).toBe(1);
+    expect(editor.doc.zones).toHaveLength(1);
   });
 });

@@ -4,6 +4,8 @@
  * progress and the steps that can be undone. The geometry is in `geometry`, `snap` and `drag`,
  * the changes to the document in `doc`: this holds the state the screen reads and wires them.
  */
+import { importFields, type ImportReport } from '../acroform/import';
+import type { FormField } from '../acroform/read';
 import type { PageSize, Rect, Zone, ZoneKind } from '../template/types';
 import {
   addZone,
@@ -34,6 +36,8 @@ export interface EditorDeps {
   newId(): string;
   /** Writes the document in the library; says whether it went through. */
   save(doc: EditorDoc): Promise<boolean>;
+  /** The form fields of the PDF being edited. */
+  fields(): Promise<readonly FormField[]>;
 }
 
 export interface DragOptions {
@@ -44,6 +48,12 @@ export interface DragOptions {
 }
 
 export type SaveStatus = 'idle' | 'saving' | 'failed';
+
+/** How the last import of form fields went: `none` when the PDF has no form. */
+export type ImportOutcome =
+  | { readonly status: 'none' }
+  | { readonly status: 'failed' }
+  | { readonly status: 'done'; readonly report: ImportReport };
 
 export function createEditor(initial: EditorDoc, pages: readonly PageSize[], deps: EditorDeps) {
   const history = createSnapshots(initial);
@@ -57,6 +67,8 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
   let clipboard = $state.raw<readonly Zone[]>([]);
   let status = $state<SaveStatus>('idle');
   let saving: Promise<boolean> | undefined;
+  let importing = $state(false);
+  let outcome = $state.raw<ImportOutcome | undefined>();
 
   /** Rereads the history after a change; the selection keeps only what still exists. */
   function sync(): void {
@@ -124,6 +136,12 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
     },
     get status() {
       return status;
+    },
+    get importing() {
+      return importing;
+    },
+    get outcome() {
+      return outcome;
     },
     pages,
 
@@ -272,6 +290,37 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
       const made = pasteZones(doc, clipboard, page, size, deps.newId);
       change(made.doc);
       selection = new Set(made.ids);
+    },
+
+    // -- Form fields -----------------------------------------------------------------------
+
+    /**
+     * Adds the form fields of the PDF as zones, with their variables, in one step of the history.
+     * What the player did while the fields were being read is kept: the zones are added to the
+     * document as it is when they arrive.
+     */
+    async importFields(): Promise<void> {
+      if (importing) return;
+      importing = true;
+      outcome = undefined;
+      try {
+        const fields = await deps.fields();
+        if (fields.length === 0) {
+          outcome = { status: 'none' };
+          return;
+        }
+        const made = importFields(doc, fields, pages, deps.newId);
+        if (made.doc !== doc) {
+          change(made.doc);
+          selection = new Set(made.ids);
+        }
+        outcome = { status: 'done', report: made.report };
+      } catch (error) {
+        console.error(error);
+        outcome = { status: 'failed' };
+      } finally {
+        importing = false;
+      }
     },
 
     // -- History and saving ----------------------------------------------------------------

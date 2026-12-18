@@ -8,6 +8,7 @@ function document(): PdfDocument & { destroy: ReturnType<typeof vi.fn> } {
     pageCount: 2,
     sizes: [],
     render: vi.fn(),
+    fields: vi.fn(async () => []),
     release: vi.fn(),
     destroy: vi.fn(async () => undefined)
   };

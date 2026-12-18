@@ -639,3 +639,35 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   l'éditeur. Pas de nouvelle version créée par l'éditeur (la bibliothèque le fait déjà avec « Nouvelle version »).
 - **Aucune dépendance, aucune migration.** Couverture 100 % étendue à `editor/*.ts` (dont `editor.svelte.ts`) ; les composants sont
   vérifiés dans l'application et dans Chromium.
+
+## ADR-047 — Import des champs AcroForm comme zones de départ (phase 7.4 ; applique ADR-003 et ADR-046)
+- **Où** : `src/lib/sheets/acroform/` (TypeScript pur : `read` traduit une annotation pdf.js en `FormField`, `import` fait les zones
+  et les variables), `PdfDocument.fields()` (`pdf.ts`, seul endroit qui touche pdf.js), `editor.importFields()` et un bouton
+  « Importer les champs du PDF » dans le panneau de l'éditeur. Aucune dépendance, aucune migration.
+- **Lecture** : `getAnnotations()` de chaque page (ADR-003 : les champs sont lus, **le JavaScript du PDF n'est
+  jamais exécuté**). Le rectangle PDF (origine en bas à gauche) passe par `convertToViewportPoint` du viewport à l'échelle 1,
+  **rotation de la page comprise**, pour tomber dans le repère des zones (ADR-045) ; arrondi au centième. Au plus 10 000 widgets
+  lus par PDF (`MAX_FIELDS`) : au-delà ce n'est pas une feuille, et le modèle n'en garde que 2 000.
+- **Correspondance** : texte → `text`, texte multiligne → `multiline`, case à cocher → `checkbox`, liste ou menu déroulant →
+  `text` (la valeur choisie est du texte ; la liste des choix n'est pas gardée). Alignement (`Q`) et corps (`DA`, 0 = ajusté →
+  `null`) repris ; une case à cocher est toujours centrée. Étiquette de la zone et de la variable = l'infobulle (`TU`) du champ,
+  sinon la dernière partie de son nom sans indice (`Page1[0].Name[0]` → `Name`). Nom de la variable = cette étiquette passée
+  par `slug` (`name`, `name_2`… si pris, même contre des variables déjà là).
+- **Un champ, une variable** : des widgets de même nom complet sont **un seul champ** pour AcroForm (même valeur partout) : ils
+  partagent la variable, quelle que soit leur page ; une zone par widget. Deux champs de même nom mais de types différents
+  (texte et case) ont chacun la leur. Un champ sans nom reçoit une zone sans variable.
+- **Ce qui est laissé de côté, et compté** (`ImportReport`, affiché sous le bouton) : boutons radio, boutons-poussoirs et
+  signatures (une zone n'en tient pas : un groupe radio demanderait une valeur à choix), champs cachés (drapeaux Hidden/NoView),
+  champs hors page (aucune partie sur la page ; un champ qui déborde est ramené dans la page, un champ minuscule est porté à
+  6 pt), champs de trop pour les limites du template, champs déjà couverts. Les champs en lecture seule **sont importés** : ce sont
+  souvent des valeurs calculées, que 7.6 saura calculer ; on les supprime à la main sinon.
+- **Ajout seul, jamais un remplacement** : une zone déjà à cet endroit de cette page (dessinée à la main, ou importée) fait
+  laisser le champ, donc importer deux fois n'ajoute rien et ne touche pas à ce qui a été retouché. Les zones sont ajoutées dans
+  l'ordre de lecture (page, haut en bas, gauche à droite). L'import est **une seule étape** de l'historique (Ctrl+Z l'annule
+  d'un coup) et **sélectionne** les zones ajoutées ; il s'applique au document tel qu'il est quand la lecture finit (ce que
+  le joueur a fait pendant ce temps est gardé).
+- **Écarté** : deviner le type « nombre » d'après le nom ou l'action de format du champ (trop de faux positifs : une zone
+  « nombre » refuserait ensuite du texte) ; remplacer les zones existantes ; importer en créant une nouvelle version.
+- **Vérifié** : pdf.js réel sur un PDF de notre fabrication (`makePdf` sait faire des champs, des liens, des pages tournées) ;
+  smoke test (lecture par le vrai worker, import, version acceptée par `parseVersion`) ; trois feuilles réelles dans
+  Chromium : 5e 2014 → 332 zones et 4 boutons radio laissés (336 widgets, comme au spike), CPR → 486 zones et 412 variables, 2024 → aucun champ.

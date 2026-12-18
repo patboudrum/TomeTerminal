@@ -7,6 +7,8 @@ import { fingerprint } from '../fingerprint';
 import { decodePicked } from '../picked';
 import { createTemplateLibrary } from '../template/library';
 import { createTemplateStore, TEMPLATE_KIND } from '../template/store';
+import { importFields } from '../acroform/import';
+import { parseVersion } from '../template/parse';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
 import { pdfEngine } from './engine';
@@ -79,7 +81,73 @@ export async function runSheetsSelfCheck(): Promise<void> {
     throw new Error('sheets self-check: a broken PDF was not refused');
   }
 
+  await runFormSelfCheck();
   await runTemplateSelfCheck(made);
+}
+
+/** The form fields of a PDF read by the real pdf.js worker, and made zones of. */
+async function runFormSelfCheck(): Promise<void> {
+  const fail = (what: string): never => {
+    throw new Error(`sheets self-check (form): ${what}`);
+  };
+  const made = makePdf([
+    {
+      fields: [
+        { type: 'Tx', name: 'Name', rect: [50, 700, 250, 720], tooltip: 'Nom du personnage' },
+        { type: 'Btn', name: 'Inspired', rect: [300, 700, 312, 712] },
+        { type: 'Btn', name: 'Pick', rect: [300, 650, 312, 662], flags: 32768 }
+      ]
+    },
+    {
+      width: 300,
+      height: 400,
+      rotate: 90,
+      fields: [{ type: 'Tx', name: 'Turned', rect: [10, 20, 60, 40] }]
+    }
+  ]);
+  const doc = await pdfEngine.open(made);
+  try {
+    const fields = await doc.fields();
+    if (fields.map((field) => field.type).join() !== 'text,checkbox,radio,text') {
+      fail(`fields read: ${JSON.stringify(fields)}`);
+    }
+    const pages = doc.sizes.map((size) => ({
+      width: size.width * 0.75,
+      height: size.height * 0.75
+    }));
+    let count = 0;
+    const imported = importFields(
+      { zones: [], variables: [] },
+      fields,
+      pages,
+      () => `smoke-${++count}`
+    );
+    if (imported.report.imported !== 3 || imported.report.unsupported !== 1) {
+      fail(`import: ${JSON.stringify(imported.report)}`);
+    }
+    if (
+      imported.doc.variables.map((variable) => variable.name).join() !==
+      'nom_du_personnage,inspired,turned'
+    ) {
+      fail(`variables: ${JSON.stringify(imported.doc.variables)}`);
+    }
+    const [name] = imported.doc.zones;
+    if (name?.rect.x !== 50 || name.rect.y !== 72 || name.rect.width !== 200) {
+      fail(`rectangle: ${JSON.stringify(name?.rect)}`);
+    }
+    // What was made is a template version the library would keep.
+    parseVersion({
+      format: 1,
+      number: 1,
+      createdAt: '2026-12-18T12:00:00.000Z',
+      note: '',
+      pdf: { file: 'smoke', hash: 'a'.repeat(64), size: made.byteLength, name: 'form.pdf', pages },
+      zones: imported.doc.zones,
+      variables: imported.doc.variables
+    });
+  } finally {
+    await doc.destroy();
+  }
 }
 
 const same = (a: Uint8Array, b: Uint8Array) =>

@@ -29,12 +29,14 @@
     const version = latestVersion(template);
     const now = viewer.state;
     if (now.status !== 'ready' || now.hash !== version.pdf.hash) return;
+    const { doc: pdf } = now;
     const editor = createEditor(
       { zones: version.zones, variables: version.variables },
       version.pdf.pages,
       {
         newId: () => crypto.randomUUID(),
-        save: (doc) => saveTemplateContent(template.id, version.number, doc)
+        save: (doc) => saveTemplateContent(template.id, version.number, doc),
+        fields: () => pdf.fields()
       }
     );
     editing = { name: template.name, number: version.number, editor };
