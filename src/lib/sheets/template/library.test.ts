@@ -1,0 +1,181 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LIBRARY_MIGRATIONS } from '$lib/storage/library-schema';
+import { migrate } from '$lib/storage/migrations';
+import { nodeDatabase } from '$lib/storage/testing/node-database';
+import { fingerprint } from '../fingerprint';
+import { cleanName, createTemplateLibrary, SheetFileError, type PdfSource } from './library';
+import { createTemplateStore } from './store';
+import { latestVersion } from './types';
+
+const bytesOf = (text: string) => new TextEncoder().encode(`%PDF-1.7 ${text}`);
+
+async function source(text: string, name = `${text}.pdf`): Promise<PdfSource> {
+  const bytes = bytesOf(text);
+  return {
+    name,
+    bytes,
+    hash: await fingerprint(bytes),
+    size: bytes.byteLength,
+    pages: [{ width: 595, height: 842 }]
+  };
+}
+
+async function setup() {
+  const db = nodeDatabase();
+  await migrate(db, LIBRARY_MIGRATIONS);
+  const store = createTemplateStore(async () => db);
+  const disk = new Map<string, Uint8Array>();
+  const files = {
+    keep: vi.fn(async (file: string, bytes: Uint8Array) => {
+      if (disk.has(file)) throw new Error('exists');
+      disk.set(file, bytes);
+    }),
+    read: vi.fn(async (file: string) => {
+      const bytes = disk.get(file);
+      if (!bytes) throw 'missing';
+      return bytes;
+    }),
+    erase: vi.fn(async (names: readonly string[]) => names.forEach((name) => disk.delete(name)))
+  };
+  let count = 0;
+  let minute = 0;
+  const library = createTemplateLibrary({
+    store,
+    files,
+    fingerprint,
+    now: () => new Date(Date.UTC(2026, 11, 19, 8, minute++)),
+    newId: () => `id-${++count}`
+  });
+  return { db, store, disk, files, library };
+}
+
+describe('template library', () => {
+  it('makes a template of one version and keeps the PDF under its own name', async () => {
+    const { library, store, disk } = await setup();
+    const made = await library.create('  Ma feuille ', await source('a'));
+    expect(made.name).toBe('Ma feuille');
+    expect(made.versions).toHaveLength(1);
+    expect(latestVersion(made).pdf).toMatchObject({ name: 'a.pdf', file: 'id-1' });
+    expect(await store.find(made.id)).toEqual(made);
+    expect([...disk.keys()]).toEqual(['id-1']);
+    expect(await library.read(latestVersion(made).pdf)).toEqual(bytesOf('a'));
+  });
+
+  it('refuses a blank name before touching anything', async () => {
+    const { library, files } = await setup();
+    await expect(library.create('   ', await source('a'))).rejects.toThrow();
+    expect(files.keep).not.toHaveBeenCalled();
+  });
+
+  it('keeps no copy when the row cannot be written', async () => {
+    const { library, store, disk } = await setup();
+    vi.spyOn(store, 'insert').mockRejectedValue(new Error('disk full'));
+    await expect(library.create('A', await source('a'))).rejects.toThrow('disk full');
+    expect(disk.size).toBe(0);
+  });
+
+  it('writes no row when the copy cannot be made', async () => {
+    const { library, store, files } = await setup();
+    files.keep.mockRejectedValueOnce(new Error('no space'));
+    await expect(library.create('A', await source('a'))).rejects.toThrow('no space');
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('adds a version on another PDF with its own copy', async () => {
+    const { library, store, disk } = await setup();
+    const made = await library.create('A', await source('a'));
+    const { template, dropped } = await library.addVersion(
+      made.id,
+      await source('b'),
+      ' Mise à jour '
+    );
+    expect(dropped).toBe(0);
+    expect(template.versions.map((v) => v.number)).toEqual([1, 2]);
+    expect(latestVersion(template)).toMatchObject({ note: 'Mise à jour' });
+    expect(latestVersion(template).pdf.file).not.toBe(made.versions[0]!.pdf.file);
+    expect(disk.size).toBe(2);
+    expect(await store.find(made.id)).toEqual(template);
+  });
+
+  it('adds a version on the same PDF without a second copy', async () => {
+    const { library, disk, files } = await setup();
+    const made = await library.create('A', await source('a'));
+    const { template } = await library.addVersion(made.id, await source('a', 'copie.pdf'));
+    expect(files.keep).toHaveBeenCalledTimes(1);
+    expect(disk.size).toBe(1);
+    expect(template.versions[1]!.pdf.file).toBe(template.versions[0]!.pdf.file);
+  });
+
+  it('erases the new copy when the version cannot be written', async () => {
+    const { library, store, disk } = await setup();
+    const made = await library.create('A', await source('a'));
+    vi.spyOn(store, 'addVersion').mockRejectedValue(new Error('locked'));
+    await expect(library.addVersion(made.id, await source('b'))).rejects.toThrow('locked');
+    expect([...disk.keys()]).toEqual(['id-1']);
+  });
+
+  it('still reports the failed write when the new copy cannot be erased either', async () => {
+    const { library, store, files } = await setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(store, 'insert').mockRejectedValue(new Error('locked'));
+    files.erase.mockRejectedValueOnce(new Error('busy'));
+    await expect(library.create('A', await source('a'))).rejects.toThrow('locked');
+    expect(console.error).toHaveBeenCalledWith(new Error('busy'));
+  });
+
+  it('refuses a version for a template that is gone', async () => {
+    const { library, files } = await setup();
+    await expect(library.addVersion('nope', await source('a'))).rejects.toThrow();
+    expect(files.keep).not.toHaveBeenCalled();
+  });
+
+  it('renames, trimmed, and refuses a blank name', async () => {
+    const { library, store } = await setup();
+    const made = await library.create('A', await source('a'));
+    await library.rename(made.id, '  B  ');
+    expect((await store.find(made.id))?.name).toBe('B');
+    await expect(library.rename(made.id, ' ')).rejects.toThrow();
+  });
+
+  it('says a PDF is missing when its file is gone', async () => {
+    const { library, disk } = await setup();
+    const made = await library.create('A', await source('a'));
+    disk.clear();
+    await expect(library.read(latestVersion(made).pdf)).rejects.toMatchObject({
+      reason: 'missing'
+    });
+  });
+
+  it('says a PDF is corrupted when it is no longer what was kept', async () => {
+    const { library, disk } = await setup();
+    const made = await library.create('A', await source('a'));
+    disk.set('id-1', bytesOf('tampered'));
+    const failure = await library.read(latestVersion(made).pdf).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(SheetFileError);
+    expect(failure).toMatchObject({ reason: 'corrupted' });
+  });
+
+  it('passes on any other failure to read', async () => {
+    const { library, files } = await setup();
+    const made = await library.create('A', await source('a'));
+    files.read.mockRejectedValueOnce(new Error('permission denied'));
+    await expect(library.read(latestVersion(made).pdf)).rejects.toThrow('permission denied');
+  });
+});
+
+describe('template library defaults', () => {
+  it('uses the clock and random identifiers that parse as valid', async () => {
+    const { store, files } = await setup();
+    const library = createTemplateLibrary({ store, files, fingerprint });
+    const made = await library.create('A', await source('a'));
+    expect(made.createdAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(await store.find(made.id)).toEqual(made);
+  });
+});
+
+describe('cleanName', () => {
+  it('trims and cuts at the limit', () => {
+    expect(cleanName('  x ')).toBe('x');
+    expect(cleanName('y'.repeat(300))).toHaveLength(100);
+  });
+});

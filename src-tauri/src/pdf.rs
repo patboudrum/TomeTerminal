@@ -17,6 +17,18 @@ pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// PDF 1.7 (ISO 32000-1, 7.5.2) accepts junk before the header, within the first kilobyte.
 const HEADER_WINDOW: usize = 1024;
 
+/// `tooLarge` or `notPdf` for what cannot be a PDF: the name of a file proves nothing.
+pub fn check_pdf(bytes: &[u8]) -> Result<(), &'static str> {
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err("tooLarge");
+    }
+    let head = &bytes[..bytes.len().min(HEADER_WINDOW + 5)];
+    if !head.windows(5).any(|window| window == b"%PDF-") {
+        return Err("notPdf");
+    }
+    Ok(())
+}
+
 /// Read what a file holds if it is a PDF: `tooLarge`, `notPdf` or `unreadable` otherwise.
 fn read_pdf(path: &Path) -> Result<Vec<u8>, &'static str> {
     let file = File::open(path).map_err(|_| "unreadable")?;
@@ -25,19 +37,13 @@ fn read_pdf(path: &Path) -> Result<Vec<u8>, &'static str> {
     file.take(MAX_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| "unreadable")?;
-    if bytes.len() as u64 > MAX_BYTES {
-        return Err("tooLarge");
-    }
-    let head = &bytes[..bytes.len().min(HEADER_WINDOW + 5)];
-    if !head.windows(5).any(|window| window == b"%PDF-") {
-        return Err("notPdf");
-    }
+    check_pdf(&bytes)?;
     Ok(bytes)
 }
 
 /// What crosses to the page: the length of the name (4 bytes, big-endian), the name, then the
 /// file. One binary message, where JSON would turn each byte into a number.
-fn frame(name: &str, bytes: &[u8]) -> Vec<u8> {
+pub fn frame(name: &str, bytes: &[u8]) -> Vec<u8> {
     let name = name.as_bytes();
     let mut framed = Vec::with_capacity(4 + name.len() + bytes.len());
     framed.extend_from_slice(&(name.len() as u32).to_be_bytes());

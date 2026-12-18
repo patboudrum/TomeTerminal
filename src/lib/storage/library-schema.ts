@@ -94,5 +94,24 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
     version: 9,
     // The campaign and scene a roll was made in, as JSON; NULL outside a campaign.
     statements: ['ALTER TABLE rolls ADD COLUMN context TEXT']
+  },
+  {
+    version: 10,
+    // Sheet templates (ADR-045): the template, then each of its versions as JSON.
+    statements: [
+      `CREATE TABLE sheet_templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT`,
+      `CREATE TABLE sheet_template_versions (
+        template_id TEXT NOT NULL REFERENCES sheet_templates (id),
+        number INTEGER NOT NULL,
+        definition TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (template_id, number)
+      ) STRICT`
+    ]
   }
 ];

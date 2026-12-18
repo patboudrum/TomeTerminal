@@ -1,6 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
+import { openLibrary } from '$lib/storage/library';
+import { tauriSheets } from '$lib/storage/tauri';
+import { KINDS } from '$lib/trash/kinds';
+import { createTrash } from '$lib/trash/trash';
 import { fingerprint } from '../fingerprint';
 import { decodePicked } from '../picked';
+import { createTemplateLibrary } from '../template/library';
+import { createTemplateStore, TEMPLATE_KIND } from '../template/store';
 import { makePdf } from '../testing/make-pdf';
 import { createViewer } from '../viewer.svelte';
 import { pdfEngine } from './engine';
@@ -72,4 +78,74 @@ export async function runSheetsSelfCheck(): Promise<void> {
   if (refused.state.status !== 'failed' || refused.state.reason !== 'invalid') {
     throw new Error('sheets self-check: a broken PDF was not refused');
   }
+
+  await runTemplateSelfCheck(made);
+}
+
+const same = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * The template library on the real native side: the copy of the PDF in the data folder, the
+ * rows in the real library database, and the trash that erases the copy for good.
+ */
+async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
+  const fail = (what: string): never => {
+    throw new Error(`sheets self-check (templates): ${what}`);
+  };
+  const store = createTemplateStore(openLibrary);
+  const library = createTemplateLibrary({
+    store,
+    fingerprint,
+    files: {
+      keep: tauriSheets.keep,
+      read: async (file) => {
+        const picked = decodePicked(await tauriSheets.read(file));
+        if (!picked) throw new Error('empty message');
+        return picked.bytes;
+      },
+      erase: tauriSheets.erase
+    }
+  });
+
+  const template = await library.create('Smoke – feuille', {
+    name: 'smoke.pdf',
+    bytes: made,
+    hash: await fingerprint(made),
+    size: made.byteLength,
+    pages: [{ width: 612, height: 792 }]
+  });
+  const pdf = template.versions[0]!.pdf;
+  const stored = await store.find(template.id);
+  if (JSON.stringify(stored) !== JSON.stringify(template)) fail('the row is not what was saved');
+  if (!same(await library.read(pdf), made)) fail('the copy is not the file');
+
+  // Never over a copy that exists, and never what is not a PDF.
+  const refusals = await Promise.all([
+    tauriSheets.keep(pdf.file, made).then(() => 'kept', String),
+    tauriSheets.keep('not-a-pdf', new TextEncoder().encode('hello')).then(() => 'kept', String),
+    tauriSheets.read('../escape').then(
+      () => 'read',
+      () => 'refused'
+    )
+  ]);
+  if (refusals[0] === 'kept') fail('a copy was overwritten');
+  if (refusals[1] !== 'notPdf') fail(`a text file was not refused (${refusals[1]})`);
+  if (refusals[2] !== 'refused') fail('a name outside the folder was read');
+
+  // To the trash: the row goes, the copy stays; made permanent, the copy goes too.
+  const trash = createTrash(openLibrary, KINDS);
+  const entry = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: template });
+  if (await store.find(template.id)) fail('the template stayed in the library');
+  if (!same(await library.read(pdf), made)) fail('the copy went before the deletion was final');
+  await trash.restore(entry);
+  if (!(await store.find(template.id))) fail('the template did not come back');
+  const second = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: template });
+  await trash.purge(second);
+  const gone = await library.read(pdf).then(
+    () => 'read',
+    (error: unknown) => String(error)
+  );
+  if (!gone.includes('missing')) fail(`the copy was not erased (${gone})`);
+  if ((await trash.list()).some((item) => item.id === second)) fail('the trash kept the entry');
 }

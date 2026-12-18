@@ -12,6 +12,7 @@ mod media;
 mod paths;
 mod pdf;
 mod settings;
+mod sheet_files;
 mod smoke;
 #[cfg(test)]
 mod test_support;
@@ -58,6 +59,9 @@ pub fn run() {
             files::import_file,
             files::export_file,
             pdf::pick_pdf,
+            sheet_files::keep_sheet,
+            sheet_files::read_sheet,
+            sheet_files::erase_sheets,
             media::pick_media,
             media::delete_media,
             data_folder::data_folder,

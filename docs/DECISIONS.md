@@ -560,3 +560,42 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Smoke test** : une feuille de notre fabrication (`sheets/testing/make-pdf.ts`, jamais de vraie feuille) passe par le vrai
   message binaire, pdf.js et son worker sous la vraie CSP, un canvas dont on lit les pixels, puis la libération. Chaque étape du
   test rapporte sa durée (`SMOKE_STEP`) et le délai passe de 60 à 120 s (dette notée à la fin de l'étape 6).
+
+## ADR-045 — Templates de feuille : modèle, versions et bibliothèque (phase 7.2 ; précise ADR-007)
+- **Modèle** (`src/lib/sheets/template/`, TypeScript pur, `format: 1`) : un **template** (id, nom) a des **versions** numérotées
+  1, 2, 3… sans trou. Une version est un instantané : PDF (`file`, empreinte SHA-256, taille, nom d'origine, taille de chaque page),
+  **zones** et **variables**, plus une note. `parseVersion` / `parseTemplate` ne font confiance à rien (base, packs de 7.10,
+  autres versions de l'app) : objet neuf, champs connus, bornes (`TEMPLATE_LIMITS`), erreurs nommées (`TemplateError`).
+- **Zone** : page (dès 0), rectangle **en points (1/72 po) sur la page telle qu'affichée** (rotation appliquée, origine en haut
+  à gauche, y vers le bas : indépendant du zoom et des coordonnées internes du PDF ; la taille des pages est dans la version, donc
+  l'export de 7.9 n'a pas besoin du PDF pour convertir), sorte (`text`, `multiline`, `number`, `checkbox`), variable liée ou
+  aucune, étiquette, alignement, corps (`null` = ajusté), verrou. Doit tenir dans sa page à 1 pt près (les champs AcroForm
+  débordent souvent) et le type de la variable doit être celui de la sorte (`checkbox` → booléen, etc.).
+- **Variable** : `id` **stable** (les valeurs d'une fiche seront rangées sous lui, ADR-007) et `name` (minuscules, chiffres, `_` :
+  ce que les formules de 7.6 appelleront) uniques dans la version. Même `id` avec un autre `name` = renommée ; `id` absent d'une
+  version plus récente = supprimée : c'est ce que 7.8 signalera. Pas de champ `formula` encore : 7.6 l'ajoutera, facultatif.
+- **Une version n'est pas modifiée une fois une fiche liée** (7.5) : éditer fera une nouvelle version. Rien ne l'impose en 7.2
+  (aucune fiche n'existe ; l'éditeur de 7.3 écrira dans la dernière version tant qu'elle est libre). `nextVersion` copie les
+  variables et les zones qui **tiennent encore** sur le nouveau PDF et en compte les abandonnées.
+- **Stockage** : migration 10 de la bibliothèque, tables `sheet_templates` et `sheet_template_versions` (une ligne JSON par
+  version, clé `(template_id, number)`). Le PDF est copié dans `<données>/sheets/<file>.pdf` : **une copie par PDF nouveau,
+  jamais partagée entre templates** (identifiant fait par la page, sans majuscule ni point ; Rust n'accepte rien
+  d'autre), donc supprimer un template n'a jamais à compter qui d'autre utilise un fichier. Deux versions sur le même PDF
+  (même empreinte) partagent la copie. **Écarté** : un fichier nommé par son empreinte, partagé (pas de doublon, mais
+  comptage de références entre corbeille, bibliothèque et packs).
+- **Native** (`sheet_files.rs`, aucune dépendance) : `keep_sheet` (octets en corps brut de l'appel, nom dans l'en-tête `file` ;
+  PDF reconnu à son contenu, 64 Mo, **jamais par-dessus une copie**, rien ne reste d'une écriture ratée), `read_sheet` (même
+  message binaire que `pick_pdf`, `missing` si absent), `erase_sheets` (absent = pas une erreur). La page ne nomme jamais un
+  chemin. Rust ne calcule pas l'empreinte : **la page la revérifie à chaque lecture** (`SheetFileError` `corrupted` si le
+  fichier a changé, `missing` s'il a disparu) et refuse alors d'ouvrir.
+- **Ordre des écritures** (`library.ts`) : la copie avant la ligne qui la nomme, et la copie repart si la ligne échoue ; un crash
+  entre les deux laisse au pire un fichier orphelin (inoffensif, voir « Dette »). Le viewer garde désormais les octets du PDF
+  affiché (`bytes`, libérés avec le document) pour pouvoir le copier sans le relire.
+- **Corbeille** : le type `sheetTemplate` (payload = le template entier). Supprimer ne touche pas aux fichiers ; la suppression
+  définitive les efface (`purge`) et l'historique du template est oublié. Renommer est annulable ; créer et ajouter une version ne
+  le sont pas (supprimer le template est annulable, mais pas une version : pas de suppression de version en 7.2).
+- **Écran** : sous le titre de « Feuilles de personnage », un volet « Bibliothèque de templates » : enregistrer le PDF affiché
+  (nom proposé = nom du fichier), lister, ouvrir une version, nouvelle version avec le PDF affiché, renommer, supprimer. Rien
+  n'édite encore les zones (7.3). Fenêtre principale seulement : le module n'est pas détachable.
+- **Smoke test** : la vraie base et les vrais fichiers : créer, relire, refuser d'écraser, refuser un non-PDF et un nom hors
+  dossier, corbeille, restauration, suppression définitive qui efface la copie.

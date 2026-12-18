@@ -54,6 +54,8 @@ describe('sheet viewer', () => {
       name: 'Élodie.pdf',
       hash: 'hash-5',
       size: 5,
+      // What a template keeps a copy of.
+      bytes: new Uint8Array(5),
       doc: opened[0]
     });
   });

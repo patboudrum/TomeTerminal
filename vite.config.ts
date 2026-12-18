@@ -47,12 +47,14 @@ export default defineConfig({
       // not measured.
       include: [
         'src/lib/sheets/*.ts',
+        'src/lib/sheets/template/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',
         'src/lib/oracles/*.ts'
       ],
-      exclude: ['**/*.test.ts'],
+      // The service only wires the library to Tauri and the screen: the smoke test runs it for real.
+      exclude: ['**/*.test.ts', 'src/lib/sheets/template/service.svelte.ts'],
       thresholds: { 100: true }
     }
   }

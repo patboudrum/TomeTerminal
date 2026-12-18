@@ -1,0 +1,118 @@
+/** The template library as the screen uses it. Only the main window reads and writes. */
+import { isTauri } from '$lib/app-info';
+import { record } from '$lib/history/undo.svelte';
+import { openLibrary } from '$lib/storage/library';
+import { tauriSheets } from '$lib/storage/tauri';
+import {
+  afterTrashRefresh,
+  deleteToTrash,
+  hasFailed as trashFailed
+} from '$lib/trash/service.svelte';
+import { fingerprint } from '../fingerprint';
+import { decodePicked } from '../picked';
+import { createTemplateLibrary, type PdfSource } from './library';
+import { createTemplateStore, TEMPLATE_KIND } from './store';
+import type { PdfRef, StoredTemplate } from './types';
+
+const store = createTemplateStore(openLibrary);
+
+const library = createTemplateLibrary({
+  store,
+  fingerprint,
+  files: {
+    keep: tauriSheets.keep,
+    read: async (file) => {
+      const picked = decodePicked(await tauriSheets.read(file));
+      if (!picked) throw new Error('empty PDF message');
+      return picked.bytes;
+    },
+    erase: tauriSheets.erase
+  }
+});
+
+/** `null` until loaded, or when the library cannot be opened. */
+let templates = $state.raw<readonly StoredTemplate[] | null>(null);
+let failed = $state(false);
+
+export function getTemplates(): readonly StoredTemplate[] | null {
+  return templates;
+}
+
+/** True when the last change did not go through. */
+export function templatesFailed(): boolean {
+  return failed;
+}
+
+export async function refreshTemplates(): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    templates = await store.list();
+  } catch (error) {
+    console.error(error);
+    templates = null;
+  }
+}
+
+/** Runs a change and rereads the library; says whether it went through. */
+async function attempt<T>(operation: () => Promise<T>): Promise<T | undefined> {
+  let result: T | undefined;
+  try {
+    result = await operation();
+    failed = false;
+  } catch (error) {
+    console.error(error);
+    failed = true;
+  }
+  await refreshTemplates();
+  return failed ? undefined : result;
+}
+
+/** `undefined` when it was not saved. Not undoable: the template goes to the trash instead. */
+export function createTemplate(
+  name: string,
+  source: PdfSource
+): Promise<StoredTemplate | undefined> {
+  return attempt(() => library.create(name, source));
+}
+
+/** How many zones were left behind, or `undefined` when nothing was saved. */
+export function addTemplateVersion(
+  id: string,
+  source: PdfSource,
+  note?: string
+): Promise<number | undefined> {
+  return attempt(async () => (await library.addVersion(id, source, note)).dropped);
+}
+
+export async function renameTemplate(id: string, name: string): Promise<boolean> {
+  const done = await attempt(async () => {
+    const before = await store.find(id);
+    if (!before) throw new Error('The template no longer exists');
+    await library.rename(id, name);
+    const after = (await store.find(id))?.name ?? name;
+    record({
+      description: { key: 'history.templateRename', values: { name: after } },
+      subject: id,
+      undo: () => library.rename(id, before.name).then(refreshTemplates),
+      redo: () => library.rename(id, after).then(refreshTemplates)
+    });
+    return true;
+  });
+  return done === true;
+}
+
+/** To the trash, hence undoable; the PDFs are erased when the deletion is made permanent. */
+export function deleteTemplate(id: string): Promise<void> {
+  return attempt(async () => {
+    const stored = await store.find(id);
+    if (!stored) return;
+    await deleteToTrash({ kind: TEMPLATE_KIND, label: stored.name, payload: stored });
+    if (trashFailed()) throw new Error('The template was not deleted');
+  }).then(() => undefined);
+}
+
+/** The bytes of a kept PDF; rejects with a `SheetFileError` when it is gone or no longer itself. */
+export const readTemplatePdf = (pdf: PdfRef): Promise<Uint8Array> => library.read(pdf);
+
+// Deleting, undoing and restoring all go through the trash; so does a change of data folder.
+afterTrashRefresh(refreshTemplates);

@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (phase 7.1 validée et fusionnée)_
+_Dernière mise à jour : 2026-12-18 (phase 7.2 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -35,9 +35,15 @@ _Dernière mise à jour : 2026-12-18 (phase 7.1 validée et fusionnée)_
 - **Phase 6.5 (recherche plein texte et modèles d'entrée) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Étape 6 terminée** : **phase 6.6 (export Markdown / HTML / PDF) validée** (2026-12-17), fusionnée dans `main` et poussée.
 - **Phase 7.1 (import et affichage d'une feuille PDF) validée** (2026-12-18), fusionnée dans `main` (pas encore poussée).
-  Ensuite : **7.2** (modèle de données des templates).
+- **Phase 7.2 (modèle de données des templates) réalisée** (2026-12-18), branche `feat/7-2-templates`, **en attente du
+  « go »** pour la fusion. Ensuite : **7.3** (éditeur de template).
 
 ## Fait (étape 7)
+- 7.2 : templates versionnés (ADR-045), `src/lib/sheets/template/` (`types`, `errors`, `parse`, `make`, `store`, `library`,
+  `service.svelte`, `ui/TemplateLibrary.svelte`), `src-tauri/src/sheet_files.rs` (`keep_sheet`, `read_sheet`,
+  `erase_sheets`), migration 10 de la bibliothèque, type de corbeille `sheetTemplate`, `sheets/<copie>.pdf` dans le dossier
+  de données. Aucune dépendance. Le viewer garde les octets du PDF affiché. Couverture 100 % étendue à `template/*.ts`
+  (sauf `service.svelte.ts`, que le smoke test exécute).
 - 7.1 : feuille PDF (ADR-044), `src/lib/sheets/` (`picked`, `fingerprint`, `zoom`, `layout`, `pdf`, `viewer.svelte`,
   `testing/make-pdf`, `ui/`), `src/routes/sheets/`, `src-tauri/src/pdf.rs` (`pick_pdf`). Aucune migration. Nouvelle dépendance :
   `pdfjs-dist` 6.5 (Apache-2.0) ; ses ressources sont copiées dans `static/pdfjs/` par `vite.config.ts` (non versionné).
@@ -58,6 +64,18 @@ _Dernière mise à jour : 2026-12-18 (phase 7.1 validée et fusionnée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 7.2, 2026-12-18)
+- **Vraie application** (WebKitGTK) : le smoke test crée un template dans le vrai SQLite et copie le PDF dans le vrai dossier
+  de données, le relit (octets et empreinte), refuse d'écraser une copie, un fichier texte et un nom hors dossier, passe par
+  la corbeille, restaure, puis efface la copie à la suppression définitive. Il échoue bien avec une attente fausse (essai
+  temporaire). Durée de l'étape « sheets » : ~0,2 s.
+- **Chromium** (Playwright, serveur Vite, faux pont Tauri avec SQLite de Node et fichiers réels ; **pas** WebKitGTK ni
+  WebView2) avec une feuille réelle de `spikes/fixtures/` : enregistrer, renommer, nouvelle version sur le même PDF (**une seule
+  copie**), rouvrir une version, copie **modifiée** (refusée, message) puis **disparue** (message), suppression (ligne à la
+  corbeille, copie encore là). 2 skins (Fantasy en FR, Parchemin en EN). **Pas essayé** : 420×560 à 150 %, la suppression
+  définitive par l'écran de la corbeille (couverte par le smoke test), le thème sombre de Windows.
+- `pnpm verify` vert (1 096 tests TS, 49 tests Rust), couverture 100 % maintenue.
 
 ## Vérifié (Fedora, 7.1, 2026-12-18)
 - **Vraie application** (WebKitGTK) : le smoke test fait passer une feuille de notre fabrication par le vrai message binaire
@@ -567,6 +585,10 @@ _Dernière mise à jour : 2026-12-18 (phase 7.1 validée et fusionnée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- Templates : un crash entre la copie du PDF et l'écriture de la ligne laisse un fichier orphelin dans `sheets/` (aucun
+  balayage) ; une version ajoutée ne peut pas être retirée ; ni l'export ni la copie du dossier de données ne parlent de
+  `sheets/` (à voir en 7.10 et avec le changement de dossier).
+- Templates : la liste charge toutes les versions (JSON) à chaque rafraîchissement ; à alléger si les templates grossissent.
 - Liens : créer l'élément depuis un nom inconnu ; « cité dans » sur un élément (à placer dans la roadmap si voulu).
 - Journal : voir les entrées d'une scène depuis les campagnes, filtrer par place (à placer dans la roadmap si voulu).
 - **Smoke test** : le délai est passé à 120 s et chaque étape rapporte sa durée (`SMOKE_STEP`) ; lire ces durées dans le

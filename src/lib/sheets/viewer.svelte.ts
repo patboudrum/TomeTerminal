@@ -14,6 +14,8 @@ export type ViewerState =
       readonly hash: string;
       /** Size of the file, in bytes. */
       readonly size: number;
+      /** The file as it was read: a template keeps a copy of it. Freed with the document. */
+      readonly bytes: Uint8Array;
       readonly doc: PdfDocument;
     }
   | { readonly status: 'failed'; readonly reason: ViewerFailure; readonly name?: string };
@@ -60,7 +62,14 @@ export function createViewer(deps: ViewerDeps) {
         await dispose(doc);
         return;
       }
-      state = { status: 'ready', name: file.name, hash, size: file.bytes.byteLength, doc };
+      state = {
+        status: 'ready',
+        name: file.name,
+        hash,
+        size: file.bytes.byteLength,
+        bytes: file.bytes,
+        doc
+      };
     } catch (error) {
       if (mine !== turn) return;
       const reason = error instanceof PdfOpenError ? error.reason : 'invalid';

@@ -67,6 +67,17 @@ export const tauriMedia = {
   url: (campaign: string, file: string) => convertFileSrc(`${campaign}/${file}`, 'media')
 };
 
+/** The PDFs of the template library, kept in the data folder (ADR-045). */
+export const tauriSheets = {
+  /** Copies the bytes as `sheets/<file>.pdf`; rejects when that file exists or these are not a PDF. */
+  keep: (file: string, bytes: Uint8Array) =>
+    invoke<void>('keep_sheet', bytes, { headers: { file } }),
+  /** The framed answer of `read_sheet`: rejects with `missing` for a file that is gone. */
+  read: (file: string) => invoke<ArrayBuffer>('read_sheet', { file }),
+  /** Erases for good; a file already gone is not an error. */
+  erase: (files: readonly string[]) => invoke<void>('erase_sheets', { files })
+};
+
 /** What an export writes beside the campaign, and what its dialog offers. */
 export interface ExportRequest {
   readonly name: string;

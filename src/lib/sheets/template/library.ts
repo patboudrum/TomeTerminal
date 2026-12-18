@@ -1,0 +1,125 @@
+/**
+ * What the template library does with the database and the copies of the PDFs, in the order
+ * that keeps them agreeing: a copy is made before the row that names it, and goes again if the
+ * row cannot be written. The ends are given, so that this is testable without them.
+ */
+import { firstVersion, newTemplate, nextVersion } from './make';
+import { TEMPLATE_LIMITS, type PageSize, type PdfRef, type StoredTemplate } from './types';
+import type { TemplateStore } from './store';
+
+/** A PDF the player has opened, as the viewer holds it. */
+export interface PdfSource {
+  readonly name: string;
+  readonly hash: string;
+  readonly size: number;
+  readonly bytes: Uint8Array;
+  /** In points. */
+  readonly pages: readonly PageSize[];
+}
+
+export interface SheetFiles {
+  keep(file: string, bytes: Uint8Array): Promise<void>;
+  /** The bytes of a copy; rejects with `missing` when it is gone. */
+  read(file: string): Promise<Uint8Array>;
+  erase(files: readonly string[]): Promise<void>;
+}
+
+/** Why a kept PDF cannot be shown: its file is gone, or no longer what it was. */
+export class SheetFileError extends Error {
+  constructor(readonly reason: 'missing' | 'corrupted') {
+    super(`The PDF of the template is ${reason}`);
+    this.name = 'SheetFileError';
+  }
+}
+
+export interface LibraryDeps {
+  readonly store: TemplateStore;
+  readonly files: SheetFiles;
+  fingerprint(bytes: Uint8Array): Promise<string>;
+  readonly now?: () => Date;
+  readonly newId?: () => string;
+}
+
+export const cleanName = (name: string): string => name.trim().slice(0, TEMPLATE_LIMITS.name);
+
+export function createTemplateLibrary(deps: LibraryDeps) {
+  const { store, files, fingerprint } = deps;
+  const now = () => (deps.now ?? (() => new Date()))().toISOString();
+  const newId = deps.newId ?? (() => crypto.randomUUID());
+
+  const refOf = (source: PdfSource, file: string): PdfRef => ({
+    file,
+    hash: source.hash,
+    size: source.size,
+    name: source.name,
+    pages: source.pages
+  });
+
+  /** Keeps the copy, then runs the write; the copy goes again when the write fails. */
+  async function keeping<T>(file: string, bytes: Uint8Array, write: () => Promise<T>): Promise<T> {
+    await files.keep(file, bytes);
+    try {
+      return await write();
+    } catch (error) {
+      await files.erase([file]).catch((cause: unknown) => console.error(cause));
+      throw error;
+    }
+  }
+
+  return {
+    /** A template of one version, holding nothing on its pages yet. */
+    async create(name: string, source: PdfSource): Promise<StoredTemplate> {
+      const clean = cleanName(name);
+      if (!clean) throw new Error('A template needs a name');
+      const stamp = now();
+      const file = newId();
+      const made = newTemplate(newId(), clean, firstVersion(refOf(source, file), stamp), stamp);
+      await keeping(file, source.bytes, () => store.insert(made));
+      return made;
+    },
+
+    /**
+     * The version after the latest, on this PDF. `dropped`: zones that no longer fit it.
+     * Nothing is kept when the PDF is the very file of the latest version.
+     */
+    async addVersion(
+      id: string,
+      source: PdfSource,
+      note = ''
+    ): Promise<{ template: StoredTemplate; dropped: number }> {
+      const template = await store.find(id);
+      if (!template) throw new Error('The template no longer exists');
+      const stamp = now();
+      const file = newId();
+      const { version, dropped } = nextVersion(template, refOf(source, file), stamp, note.trim());
+      const write = () => store.addVersion(id, version, stamp);
+      if (version.pdf.file === file) await keeping(file, source.bytes, write);
+      else await write();
+      return {
+        template: { ...template, updatedAt: stamp, versions: [...template.versions, version] },
+        dropped
+      };
+    },
+
+    async rename(id: string, name: string): Promise<void> {
+      const clean = cleanName(name);
+      if (!clean) throw new Error('A template needs a name');
+      await store.rename(id, clean, now());
+    },
+
+    /** The bytes of a kept PDF, checked against the fingerprint taken when it was kept. */
+    async read(pdf: PdfRef): Promise<Uint8Array> {
+      let bytes: Uint8Array;
+      try {
+        bytes = await files.read(pdf.file);
+      } catch (error) {
+        if (String(error) === 'missing') throw new SheetFileError('missing');
+        throw error;
+      }
+      if ((await fingerprint(bytes)) !== pdf.hash) throw new SheetFileError('corrupted');
+      return bytes;
+    }
+  };
+}
+
+export type TemplateLibrary = ReturnType<typeof createTemplateLibrary>;

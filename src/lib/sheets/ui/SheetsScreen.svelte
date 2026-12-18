@@ -6,6 +6,7 @@
   import { createViewer } from '../viewer.svelte';
   import { MAX_ZOOM, MIN_ZOOM, nextZoom, scaleFor, type ZoomMode } from '../zoom';
   import { pdfEngine, pickPdf } from './engine';
+  import TemplateLibrary from '../template/ui/TemplateLibrary.svelte';
   import PageCanvas from './PageCanvas.svelte';
 
   const viewer = createViewer({ engine: pdfEngine, pick: pickPdf, fingerprint });
@@ -100,6 +101,8 @@
       {t(ready ? 'sheets.openAnother' : 'sheets.open')}
     </button>
   </header>
+
+  <TemplateLibrary {ready} show={viewer.show} />
 
   {#if shown.status === 'loading'}
     <p role="status" class="note">{t('sheets.loading', { name: shown.name })}</p>

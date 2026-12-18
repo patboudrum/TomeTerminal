@@ -101,6 +101,15 @@ impl Paths {
         Ok(database.with_file_name("media").join(file))
     }
 
+    /// A PDF of the template library (ADR-045): `sheets/<file>.pdf` in the data folder, which
+    /// belongs to the player and not to a campaign. `file` is an identifier made by the page.
+    pub fn sheet_file(&self, file: &str) -> Result<PathBuf, String> {
+        if !is_identifier(file) || file.starts_with('-') || file.len() > 64 {
+            return Err(format!("invalid sheet file name: {file:?}"));
+        }
+        Ok(self.data_dir()?.join("sheets").join(format!("{file}.pdf")))
+    }
+
     /// The folder of a campaign, whether it exists or not.
     pub fn campaign_folder(&self, id: &str) -> Result<PathBuf, String> {
         let database = self.campaign_database(id)?;

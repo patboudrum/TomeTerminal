@@ -8,7 +8,8 @@ import { JOURNAL_KIND, journalTrashKind } from '$lib/journal/store';
 import { ORACLE_HISTORY_KIND, oracleHistoryTrashKind } from '$lib/oracles/history/store';
 import { PACK_KIND, packTrashKind } from '$lib/oracles/packs/store';
 import { SCENE_KIND, sceneTrashKind } from '$lib/oracles/scene/store';
-import { tauriCampaignFolders, tauriMedia } from '$lib/storage/tauri';
+import { TEMPLATE_KIND, templateTrashKind } from '$lib/sheets/template/store';
+import { tauriCampaignFolders, tauriMedia, tauriSheets } from '$lib/storage/tauri';
 import { TABLE_KIND, tableTrashKind } from '$lib/tables/library/store';
 import type { TrashKinds } from './trash';
 
@@ -22,6 +23,7 @@ export const KINDS: TrashKinds = {
   [ORACLE_HISTORY_KIND]: oracleHistoryTrashKind,
   [SCENE_KIND]: sceneTrashKind,
   [PACK_KIND]: packTrashKind,
+  [TEMPLATE_KIND]: templateTrashKind(tauriSheets.erase),
   // In the database of a campaign.
   [JOURNAL_KIND]: journalTrashKind,
   [CAMPAIGN_KIND]: campaignTrashKind(tauriCampaignFolders.remove),
@@ -58,6 +60,7 @@ export const KIND_LABELS: Readonly<Record<string, MessageKey>> = {
   [ORACLE_HISTORY_KIND]: 'trash.kind.oracleHistory',
   [SCENE_KIND]: 'trash.kind.sceneItem',
   [PACK_KIND]: 'trash.kind.oraclePack',
+  [TEMPLATE_KIND]: 'trash.kind.sheetTemplate',
   [JOURNAL_KIND]: 'trash.kind.journal',
   [CAMPAIGN_KIND]: 'trash.kind.campaign',
   scenario: 'trash.kind.scenario',
