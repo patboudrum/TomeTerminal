@@ -1,10 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
+import { openCampaignDatabase } from '$lib/storage/campaign';
 import { openLibrary } from '$lib/storage/library';
 import { tauriSheets } from '$lib/storage/tauri';
 import { KINDS } from '$lib/trash/kinds';
 import { createTrash } from '$lib/trash/trash';
 import { fingerprint } from '../fingerprint';
 import { decodePicked } from '../picked';
+import { createSheetLibrary } from '../play/library';
+import { SHEET_KIND } from '../play/store';
+import { VersionLockedError } from '../template/errors';
 import { createTemplateLibrary } from '../template/library';
 import { createTemplateStore, TEMPLATE_KIND } from '../template/store';
 import { importFields } from '../acroform/import';
@@ -235,14 +239,17 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
   if (refusals[1] !== 'notPdf') fail(`a text file was not refused (${refusals[1]})`);
   if (refusals[2] !== 'refused') fail('a name outside the folder was read');
 
+  await runSheetSelfCheck(library, store, template.id, variable.id, made);
+
   // To the trash: the row goes, the copy stays; made permanent, the copy goes too.
+  const current = (await store.find(template.id))!;
   const trash = createTrash(openLibrary, KINDS);
-  const entry = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: template });
+  const entry = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: current });
   if (await store.find(template.id)) fail('the template stayed in the library');
   if (!same(await library.read(pdf), made)) fail('the copy went before the deletion was final');
   await trash.restore(entry);
   if (!(await store.find(template.id))) fail('the template did not come back');
-  const second = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: template });
+  const second = await trash.move({ kind: TEMPLATE_KIND, label: template.name, payload: current });
   await trash.purge(second);
   const gone = await library.read(pdf).then(
     () => 'read',
@@ -250,4 +257,58 @@ async function runTemplateSelfCheck(made: Uint8Array): Promise<void> {
   );
   if (!gone.includes('missing')) fail(`the copy was not erased (${gone})`);
   if ((await trash.list()).some((item) => item.id === second)) fail('the trash kept the entry');
+}
+
+/**
+ * A sheet on a template, in the real database of a campaign: the values typed come back as they
+ * were, the version they stand on is no longer edited (a new one is made on the same PDF), and
+ * the sheet goes to the trash of the campaign and comes back.
+ */
+async function runSheetSelfCheck(
+  library: ReturnType<typeof createTemplateLibrary>,
+  store: ReturnType<typeof createTemplateStore>,
+  templateId: string,
+  variableId: string,
+  made: Uint8Array
+): Promise<void> {
+  const fail = (what: string): never => {
+    throw new Error(`sheets self-check (sheets): ${what}`);
+  };
+  const campaign = 'smoke-test';
+  const sheets = createSheetLibrary({
+    database: openCampaignDatabase,
+    lock: (id, number) => store.lockVersion(id, number)
+  });
+  const sheet = await sheets.create(campaign, 'Élodie – fiche', { templateId, version: 1 });
+  const values = { [variableId]: 'Élodie, é ✓', 'smoke-hp': 12.5, 'smoke-box': true };
+  await sheets.saveValues(campaign, sheet.id, values);
+  const reread = await sheets.find(campaign, sheet.id);
+  if (!reread) return fail('the sheet was not kept');
+  if (JSON.stringify(reread.values) !== JSON.stringify(values))
+    fail('the values did not come back');
+  if (reread.templateId !== templateId || reread.templateVersion !== 1) {
+    fail('the sheet lost the version it stands on');
+  }
+
+  const refused = await library.saveContent(templateId, 1, { zones: [], variables: [] }).then(
+    () => undefined,
+    (error: unknown) => error
+  );
+  if (!(refused instanceof VersionLockedError)) fail('a version a sheet stands on was changed');
+  const { template, added } = await library.editable(templateId);
+  const [first, second] = template.versions;
+  if (!added || template.versions.length !== 2 || second?.pdf.file !== first?.pdf.file) {
+    fail('no new version on the same PDF was made');
+  }
+  if (!same(await library.read(second!.pdf), made))
+    fail('the PDF of the new version is not the file');
+  if ((await library.editable(templateId)).added) fail('a second new version was made');
+
+  const trash = createTrash(() => openCampaignDatabase(campaign), KINDS);
+  const entry = await trash.move({ kind: SHEET_KIND, label: reread.name, payload: reread });
+  if (await sheets.find(campaign, sheet.id)) fail('the sheet stayed in the campaign');
+  await trash.restore(entry);
+  if (JSON.stringify((await sheets.find(campaign, sheet.id))?.values) !== JSON.stringify(values)) {
+    fail('the sheet did not come back with its values');
+  }
 }

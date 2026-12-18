@@ -3,6 +3,7 @@ import { LIBRARY_MIGRATIONS } from '$lib/storage/library-schema';
 import { migrate } from '$lib/storage/migrations';
 import { nodeDatabase } from '$lib/storage/testing/node-database';
 import { fingerprint } from '../fingerprint';
+import { VersionLockedError } from './errors';
 import { cleanName, createTemplateLibrary, SheetFileError, type PdfSource } from './library';
 import { createTemplateStore } from './store';
 import { latestVersion } from './types';
@@ -246,6 +247,74 @@ describe('cleanName', () => {
       await expect(library.saveContent(made.id, 1, { zones: [], variables: [] })).rejects.toThrow(
         /version no longer exists/
       );
+    });
+  });
+
+  describe('versions a sheet was made on', () => {
+    it('refuses to change a version once it is marked, and changes nothing', async () => {
+      const { library, store } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      await library.lockVersion(made.id, 1);
+      await expect(
+        library.saveContent(made.id, 1, {
+          zones: [],
+          variables: [{ id: 'v1', name: 'pv', label: '', type: 'number' }]
+        })
+      ).rejects.toBeInstanceOf(VersionLockedError);
+      expect(latestVersion((await store.find(made.id))!).variables).toEqual([]);
+    });
+
+    it('edits the template as it is while no sheet stands on its latest version', async () => {
+      const { library, files } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      await library.lockVersion('other', 1);
+      files.read.mockClear();
+      const { template, added } = await library.editable(made.id);
+      expect(added).toBe(false);
+      expect(template).toEqual(made);
+      expect(files.read).not.toHaveBeenCalled();
+    });
+
+    it('makes a new version on the same PDF, with its zones, when a sheet stands on the latest', async () => {
+      const { library, store, disk } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      const zone = {
+        id: 'z1',
+        page: 0,
+        rect: { x: 10, y: 10, width: 50, height: 20 },
+        kind: 'text' as const,
+        variable: 'v1',
+        label: 'Nom',
+        align: 'left' as const,
+        fontSize: null,
+        locked: false
+      };
+      const variable = { id: 'v1', name: 'nom', label: 'Nom', type: 'text' as const };
+      await library.saveContent(made.id, 1, { zones: [zone], variables: [variable] });
+      await library.lockVersion(made.id, 1);
+
+      const { template, added } = await library.editable(made.id);
+      expect(added).toBe(true);
+      expect(template.versions.map((version) => version.number)).toEqual([1, 2]);
+      expect(latestVersion(template)).toMatchObject({ zones: [zone], variables: [variable] });
+      // The same PDF, the same copy.
+      expect(latestVersion(template).pdf.file).toBe(made.versions[0]!.pdf.file);
+      expect([...disk.keys()]).toHaveLength(1);
+      expect(await store.find(made.id)).toEqual(template);
+      // The new one is free to be edited, the old one is not.
+      await library.saveContent(made.id, 2, { zones: [], variables: [] });
+      await expect(library.saveContent(made.id, 1, { zones: [], variables: [] })).rejects.toThrow();
+      // And asking again does not make another.
+      expect((await library.editable(made.id)).added).toBe(false);
+    });
+
+    it('does not make a version of a PDF it cannot read, or of a template that is gone', async () => {
+      const { library, disk } = await setup();
+      const made = await library.create('Feuille', await source('a'));
+      await library.lockVersion(made.id, 1);
+      disk.clear();
+      await expect(library.editable(made.id)).rejects.toBeInstanceOf(SheetFileError);
+      await expect(library.editable('nobody')).rejects.toThrow(/no longer exists/);
     });
   });
 });

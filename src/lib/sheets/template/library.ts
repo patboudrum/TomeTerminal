@@ -3,6 +3,7 @@
  * that keeps them agreeing: a copy is made before the row that names it, and goes again if the
  * row cannot be written. The ends are given, so that this is testable without them.
  */
+import { VersionLockedError } from './errors';
 import { firstVersion, newTemplate, nextVersion } from './make';
 import { parseVersion } from './parse';
 import {
@@ -75,6 +76,42 @@ export function createTemplateLibrary(deps: LibraryDeps) {
     }
   }
 
+  /** The bytes of a kept PDF, checked against the fingerprint taken when it was kept. */
+  async function read(pdf: PdfRef): Promise<Uint8Array> {
+    let bytes: Uint8Array;
+    try {
+      bytes = await files.read(pdf.file);
+    } catch (error) {
+      if (String(error) === 'missing') throw new SheetFileError('missing');
+      throw error;
+    }
+    if ((await fingerprint(bytes)) !== pdf.hash) throw new SheetFileError('corrupted');
+    return bytes;
+  }
+
+  /**
+   * The version after the latest, on this PDF. `dropped`: zones that no longer fit it.
+   * Nothing is kept when the PDF is the very file of the latest version.
+   */
+  async function addVersion(
+    id: string,
+    source: PdfSource,
+    note = ''
+  ): Promise<{ template: StoredTemplate; dropped: number }> {
+    const template = await store.find(id);
+    if (!template) throw new Error('The template no longer exists');
+    const stamp = now();
+    const file = newId();
+    const { version, dropped } = nextVersion(template, refOf(source, file), stamp, note.trim());
+    const write = () => store.addVersion(id, version, stamp);
+    if (version.pdf.file === file) await keeping(file, source.bytes, write);
+    else await write();
+    return {
+      template: { ...template, updatedAt: stamp, versions: [...template.versions, version] },
+      dropped
+    };
+  }
+
   return {
     /** A template of one version, holding nothing on its pages yet. */
     async create(name: string, source: PdfSource): Promise<StoredTemplate> {
@@ -87,28 +124,7 @@ export function createTemplateLibrary(deps: LibraryDeps) {
       return made;
     },
 
-    /**
-     * The version after the latest, on this PDF. `dropped`: zones that no longer fit it.
-     * Nothing is kept when the PDF is the very file of the latest version.
-     */
-    async addVersion(
-      id: string,
-      source: PdfSource,
-      note = ''
-    ): Promise<{ template: StoredTemplate; dropped: number }> {
-      const template = await store.find(id);
-      if (!template) throw new Error('The template no longer exists');
-      const stamp = now();
-      const file = newId();
-      const { version, dropped } = nextVersion(template, refOf(source, file), stamp, note.trim());
-      const write = () => store.addVersion(id, version, stamp);
-      if (version.pdf.file === file) await keeping(file, source.bytes, write);
-      else await write();
-      return {
-        template: { ...template, updatedAt: stamp, versions: [...template.versions, version] },
-        dropped
-      };
-    },
+    addVersion,
 
     /**
      * Writes the zones and variables of the latest version, which is the only one that can be
@@ -124,6 +140,7 @@ export function createTemplateLibrary(deps: LibraryDeps) {
       if (!template) throw new Error('The template no longer exists');
       const latest = latestVersion(template);
       if (latest.number !== number) throw new Error('Only the latest version can be edited');
+      if (await store.isLocked(id, number)) throw new VersionLockedError();
       const version = parseVersion({ ...latest, ...content });
       const stamp = now();
       if (!(await store.updateVersion(id, version, stamp))) {
@@ -142,17 +159,28 @@ export function createTemplateLibrary(deps: LibraryDeps) {
       await store.rename(id, clean, now());
     },
 
-    /** The bytes of a kept PDF, checked against the fingerprint taken when it was kept. */
-    async read(pdf: PdfRef): Promise<Uint8Array> {
-      let bytes: Uint8Array;
-      try {
-        bytes = await files.read(pdf.file);
-      } catch (error) {
-        if (String(error) === 'missing') throw new SheetFileError('missing');
-        throw error;
-      }
-      if ((await fingerprint(bytes)) !== pdf.hash) throw new SheetFileError('corrupted');
-      return bytes;
+    read,
+
+    /** Marks the version a sheet is made on: it is not edited any more. */
+    lockVersion: (id: string, number: number) => store.lockVersion(id, number),
+
+    /**
+     * The template with a latest version that can be edited: itself, or, when a sheet was made on
+     * it, a new version on the same PDF (the zones and variables are carried over).
+     */
+    async editable(id: string): Promise<{ template: StoredTemplate; added: boolean }> {
+      const template = await store.find(id);
+      if (!template) throw new Error('The template no longer exists');
+      const latest = latestVersion(template);
+      if (!(await store.isLocked(id, latest.number))) return { template, added: false };
+      const { pdf } = latest;
+      const bytes = await read(pdf);
+      const added = await addVersion(
+        id,
+        { name: pdf.name, hash: pdf.hash, size: pdf.size, bytes, pages: pdf.pages },
+        ''
+      );
+      return { template: added.template, added: true };
     }
   };
 }

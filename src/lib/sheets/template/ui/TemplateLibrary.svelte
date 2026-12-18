@@ -10,6 +10,7 @@
     addTemplateVersion,
     createTemplate,
     deleteTemplate,
+    editableTemplate,
     getTemplates,
     readTemplatePdf,
     refreshTemplates,
@@ -107,13 +108,33 @@
     });
   }
 
+  /**
+   * Shows the PDF of a version, and to edit its zones, of the latest: a version a sheet was made
+   * on is not changed (ADR-048), so a new one, on the same PDF, is made to be edited instead.
+   */
   function open(template: StoredTemplate, version: TemplateVersion, edit = false) {
     void work(async () => {
       try {
-        const bytes = await readTemplatePdf(version.pdf);
-        await show({ name: version.pdf.name, bytes });
-        if (edit) onedit(template);
-        return undefined;
+        let target = { template, version, note: undefined as typeof message };
+        if (edit) {
+          const made = await editableTemplate(template.id);
+          if (!made) return failure();
+          const latest = latestVersion(made.template);
+          target = {
+            template: made.template,
+            version: latest,
+            note: made.added
+              ? {
+                  key: 'sheets.library.editNew',
+                  values: { name: template.name, number: latest.number - 1, next: latest.number }
+                }
+              : undefined
+          };
+        }
+        const bytes = await readTemplatePdf(target.version.pdf);
+        await show({ name: target.version.pdf.name, bytes });
+        if (edit) onedit(target.template);
+        return target.note;
       } catch (error) {
         console.error(error);
         if (error instanceof SheetFileError) {

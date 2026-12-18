@@ -120,6 +120,20 @@ export function deleteTemplate(id: string): Promise<void> {
   }).then(() => undefined);
 }
 
+/** Marks the version a sheet is made on: the editor makes a new one instead of changing it. */
+export const lockTemplateVersion = (id: string, number: number): Promise<void> =>
+  library.lockVersion(id, number);
+
+/**
+ * The template with a latest version that can be edited; `added` when a sheet was made on the
+ * last one and a new version was made for the edit.
+ */
+export async function editableTemplate(
+  id: string
+): Promise<{ template: StoredTemplate; added: boolean } | undefined> {
+  return attempt(() => library.editable(id));
+}
+
 /** The bytes of a kept PDF; rejects with a `SheetFileError` when it is gone or no longer itself. */
 export const readTemplatePdf = (pdf: PdfRef): Promise<Uint8Array> => library.read(pdf);
 

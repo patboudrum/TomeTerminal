@@ -81,6 +81,17 @@ describe('template store', () => {
     ]);
   });
 
+  it('marks the versions a sheet was made on, once each', async () => {
+    const { store, db } = await setup();
+    expect(await store.isLocked('t1', 1)).toBe(false);
+    await store.lockVersion('t1', 1);
+    await store.lockVersion('t1', 1);
+    expect(await store.isLocked('t1', 1)).toBe(true);
+    expect(await store.isLocked('t1', 2)).toBe(false);
+    expect(await store.isLocked('t2', 1)).toBe(false);
+    expect(await db.query('SELECT * FROM sheet_version_locks')).toHaveLength(1);
+  });
+
   it('finds nothing for an unknown template', async () => {
     const { store } = await setup();
     expect(await store.find('none')).toBeUndefined();
@@ -133,6 +144,22 @@ describe('template trash', () => {
     // Two versions on the same PDF: one copy.
     expect(erase).toHaveBeenCalledExactlyOnceWith(['file-1']);
     expect(await trash.list()).toEqual([]);
+  });
+
+  it('keeps the marks through the trash, and drops them with the template for good', async () => {
+    const { store, trash } = await setup();
+    const made = template();
+    await store.insert(made);
+    await store.lockVersion('t1', 1);
+    await store.lockVersion('other', 1);
+    const id = await trash.move({ kind: TEMPLATE_KIND, label: made.name, payload: made });
+    await trash.restore(id);
+    expect(await store.isLocked('t1', 1)).toBe(true);
+    const again = await trash.move({ kind: TEMPLATE_KIND, label: made.name, payload: made });
+    expect(await store.isLocked('t1', 1)).toBe(true);
+    await trash.purge(again);
+    expect(await store.isLocked('t1', 1)).toBe(false);
+    expect(await store.isLocked('other', 1)).toBe(true);
   });
 
   it('keeps the entry when the files cannot be erased', async () => {

@@ -33,3 +33,11 @@ export class TemplateError extends Error {
     this.index = detail.index;
   }
 }
+
+/** The version a sheet was made on is not edited: a newer one is made instead (ADR-048). */
+export class VersionLockedError extends Error {
+  constructor() {
+    super('A sheet uses this version of the template');
+    this.name = 'VersionLockedError';
+  }
+}

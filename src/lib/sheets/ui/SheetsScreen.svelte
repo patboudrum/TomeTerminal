@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { t } from '$lib/i18n';
+  import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
+  import { t, type MessageKey } from '$lib/i18n';
   import { fingerprint, shortFingerprint } from '../fingerprint';
   import { currentPage, layoutPages, pagesInView, scrollTopOf } from '../layout';
   import { createViewer } from '../viewer.svelte';
@@ -9,9 +10,16 @@
   import { setPendingSave } from '../editor/pending';
   import EditorPanel from '../editor/ui/EditorPanel.svelte';
   import ZoneLayer from '../editor/ui/ZoneLayer.svelte';
-  import { saveTemplateContent } from '../template/service.svelte';
+  import { createPlay, type Play } from '../play/play.svelte';
+  import { readSheet, saveSheetValues } from '../play/service.svelte';
+  import type { CharacterSheet } from '../play/types';
+  import PlayBar from '../play/ui/PlayBar.svelte';
+  import PlayLayer from '../play/ui/PlayLayer.svelte';
+  import SheetList from '../play/ui/SheetList.svelte';
+  import { SheetFileError } from '../template/library';
+  import { getTemplates, readTemplatePdf, saveTemplateContent } from '../template/service.svelte';
   import TemplateLibrary from '../template/ui/TemplateLibrary.svelte';
-  import { latestVersion, type StoredTemplate } from '../template/types';
+  import { latestVersion, type StoredTemplate, type TemplateVersion } from '../template/types';
   import { pdfEngine, pickPdf } from './engine';
   import PageCanvas from './PageCanvas.svelte';
 
@@ -19,9 +27,57 @@
   // The zones of a template being edited, on the PDF of its latest version.
   let editing = $state.raw<{ name: string; number: number; editor: Editor }>();
 
+  // The sheet being played, on the PDF of the version it stands on.
+  let playing = $state.raw<{
+    name: string;
+    template: string;
+    number: number;
+    version: TemplateVersion;
+    play: Play;
+  }>();
+
   function stopEditing() {
     editing = undefined;
     setPendingSave(null);
+  }
+
+  function stopPlaying() {
+    playing = undefined;
+    setPendingSave(null);
+  }
+
+  /** Shows the PDF of a sheet and starts playing it; says why it could not, if so. */
+  async function openSheet(
+    sheet: CharacterSheet,
+    campaignId: string
+  ): Promise<{ key: MessageKey; values?: Record<string, string | number> } | undefined> {
+    const template = getTemplates()?.find((item) => item.id === sheet.templateId);
+    const version = template?.versions.find((item) => item.number === sheet.templateVersion);
+    if (!template || !version) return { key: 'sheets.sheet.noTemplate' };
+    try {
+      const bytes = await readTemplatePdf(version.pdf);
+      // Read again: what was typed since the list was made is in the base, not in the list.
+      const fresh = (await readSheet(campaignId, sheet.id)) ?? sheet;
+      await viewer.show({ name: version.pdf.name, bytes });
+      const play = createPlay(version, fresh.values, {
+        save: (values) => saveSheetValues(campaignId, sheet.id, values)
+      });
+      playing = {
+        name: fresh.name,
+        template: template.name,
+        number: version.number,
+        version,
+        play
+      };
+      setPendingSave(() => play.flush());
+      return undefined;
+    } catch (error) {
+      console.error(error);
+      if (error instanceof SheetFileError) {
+        return { key: `sheets.library.error.${error.reason}`, values: { name: template.name } };
+      }
+      return { key: 'sheets.error.unreadable' };
+    }
   }
 
   /** The PDF of the template's latest version is shown: its zones can be edited on it. */
@@ -46,6 +102,7 @@
   // Leaving the screen saves what is being edited, then frees the document, its worker and every canvas.
   onDestroy(() => {
     if (editing?.editor.dirty) void editing.editor.save();
+    if (playing?.play.dirty()) void playing.play.flush();
     setPendingSave(null);
     void viewer.close();
   });
@@ -132,14 +189,26 @@
     <button
       type="button"
       class="button"
-      disabled={shown.status === 'loading' || editing !== undefined}
+      disabled={shown.status === 'loading' || editing !== undefined || playing !== undefined}
       onclick={() => void viewer.choose()}
     >
       {t(ready ? 'sheets.openAnother' : 'sheets.open')}
     </button>
   </header>
 
-  {#if !editing}
+  {#if playing}
+    <PlayBar
+      play={playing.play}
+      name={playing.name}
+      template={playing.template}
+      version={playing.number}
+      onclose={stopPlaying}
+    />
+  {:else if !editing}
+    <SheetList
+      disabled={shown.status === 'loading'}
+      onopen={(sheet) => openSheet(sheet, getCurrentCampaign()?.id ?? '')}
+    />
     <TemplateLibrary {ready} show={viewer.show} onedit={startEditing} />
   {/if}
 
@@ -275,6 +344,13 @@
               />
               {#if editing}
                 <ZoneLayer editor={editing.editor} page={index} {size} />
+              {:else if playing}
+                <PlayLayer
+                  play={playing.play}
+                  pages={playing.version.pdf.pages}
+                  page={index}
+                  {size}
+                />
               {/if}
             </div>
           {/each}

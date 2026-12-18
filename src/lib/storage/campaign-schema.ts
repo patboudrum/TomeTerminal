@@ -116,6 +116,22 @@ export const CAMPAIGN_MIGRATIONS: readonly Migration[] = [
     version: 10,
     // The full-text index of the journal (ADR-042).
     statements: SEARCH_STATEMENTS
+  },
+  {
+    version: 11,
+    // Character sheets (ADR-048): the values typed on a version of a template of the library,
+    // as JSON under the id of each variable. No foreign key: the template is in another database.
+    statements: [
+      `CREATE TABLE sheets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        template_id TEXT NOT NULL,
+        template_version INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT`
+    ]
   }
 ];
 

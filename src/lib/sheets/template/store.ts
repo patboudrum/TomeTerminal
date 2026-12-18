@@ -67,8 +67,12 @@ export function templateTrashKind(erase: (files: readonly string[]) => Promise<v
     remove: (payload) => remove(checkStored(payload).id),
     restore: (payload) => insert(checkStored(payload)),
     async purge(payload) {
-      await erase(filesOf(checkStored(payload)));
-      return [];
+      const template = checkStored(payload);
+      await erase(filesOf(template));
+      // No sheet can be made on it any more.
+      return [
+        { sql: 'DELETE FROM sheet_version_locks WHERE template_id = ?', params: [template.id] }
+      ];
     },
     // Once the files are erased, nothing may bring the template back.
     scopeOf: (payload) => checkStored(payload).id
@@ -122,6 +126,25 @@ export function createTemplateStore(open: () => Promise<Database>) {
         { sql: 'UPDATE sheet_templates SET updated_at = ? WHERE id = ?', params: [updatedAt, id] }
       ]);
       return true;
+    },
+
+    /** Marks a version as the one a sheet was made on; marking it twice changes nothing. */
+    lockVersion: (id: string, number: number) =>
+      run([
+        {
+          sql: 'INSERT OR IGNORE INTO sheet_version_locks (template_id, number) VALUES (?, ?)',
+          params: [id, number]
+        }
+      ]),
+
+    async isLocked(id: string, number: number): Promise<boolean> {
+      const rows = await (
+        await open()
+      ).query('SELECT 1 FROM sheet_version_locks WHERE template_id = ? AND number = ?', [
+        id,
+        number
+      ]);
+      return rows.length > 0;
     },
 
     rename: (id: string, name: string, updatedAt: string) =>

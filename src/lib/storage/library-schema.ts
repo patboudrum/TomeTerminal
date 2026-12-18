@@ -113,5 +113,17 @@ export const LIBRARY_MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (template_id, number)
       ) STRICT`
     ]
+  },
+  {
+    version: 11,
+    // The versions a sheet was made from (ADR-048): they are not edited any more. No foreign key:
+    // the sheets are in other databases, and the mark outlives the sheet.
+    statements: [
+      `CREATE TABLE sheet_version_locks (
+        template_id TEXT NOT NULL,
+        number INTEGER NOT NULL,
+        PRIMARY KEY (template_id, number)
+      ) STRICT`
+    ]
   }
 ];
