@@ -712,3 +712,41 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Aucune dépendance.** Couverture 100 % étendue à `play/*.ts` (sauf `service.svelte.ts`, que le smoke test exécute par ses éléments).
 - **Vérifié** : smoke test (vraies bases SQLite : fiche créée, valeurs relues à l'identique, version marquée, `saveContent` refusé, nouvelle
   version sur la même copie, fiche à la corbeille de la campagne et rétablie) ; Chromium sur la feuille réelle 5e 2014 (332 zones importées).
+
+## ADR-049 — Variables calculées, formules déclaratives et widgets rapides (phase 7.6 ; applique ADR-003, ADR-045 et ADR-048)
+- **Un langage de formules écrit à la main, jamais exécuté comme du code** (`src/lib/sheets/formula/`, TypeScript pur, **aucune dépendance**).
+  `parse` (lexeur + descente récursive → arbre), `evaluate` (arbre + `lookup` → nombre), `compile` (vérification d'une version, ordre de calcul,
+  `computeValues`). Ni `eval`, ni `Function`, ni accès à autre chose que les nombres fournis. **Écarté** : une bibliothèque d'expressions
+  (surface d'attaque et poids pour un besoin de dix lignes de grammaire), le JavaScript des PDF (ADR-003 : jamais exécuté).
+- **Grammaire** : nombres (`12`, `2.5`, `.5`), noms de variables (`VARIABLE_NAME` : minuscules, chiffres, `_`), `+ - * / %`, signe unaire,
+  comparaisons `< <= > >= == !=` (donnent 1 ou 0), parenthèses, et les fonctions `abs ceil floor trunc round(x[, décimales]) min max clamp(x, bas, haut)
+  if(cond, a, b)` (`if` n'évalue que la branche prise : `if(d, 10 / d, 0)` ne divise pas par zéro). Un nom suivi de `(` est une fonction, jamais
+  une variable. Bornes (`FORMULA_LIMITS`) : 500 caractères, imbrication 32, 200 nœuds, |nombre| ≤ 10¹² ; les dépassements sont des erreurs
+  nommées (`FormulaErrorCode`) avec la **position**, pas des exceptions. `round` arrondit au plus proche, les moitiés vers le haut.
+- **Valeurs** : un nombre non saisi vaut **0**, une case cochée **1**, décochée 0 ; un texte ne peut pas être lu (`notNumber`). Un résultat
+  arrondi à 9 décimales (`0.1 + 0.2` = `0.3`). **Pas de valeur** (`undefined`, zone vide, jamais une erreur affichée) pour une division ou un modulo
+  par zéro, un résultat hors bornes, et tout ce qui en dépend.
+- **Variable calculée** : `Variable.formula?` (facultatif : les templates déjà enregistrés restent valides ; `format` reste 1), **nombre seulement**.
+  Sa valeur **n'est jamais rangée dans la fiche** (ADR-048) : elle est refaite à chaque lecture (`play.valueOf`), donc une valeur restée sous
+  son `id` d'avant la formule est ignorée, et changer la formule change toutes les fiches de la version suivante sans migration.
+  `parseVersion` fait `compile` : formule illisible, nom inconnu, variable texte lue, **cycle** (directement ou par d'autres formules) →
+  `TemplateError('invalidFormula')`. Les noms sont la clef des formules : **renommer une variable réécrit** les formules qui l'appellent
+  (au niveau des jetons, le reste du texte est conservé) ; une renomination que les formules ne pourraient pas suivre est refusée ;
+  **supprimer une variable lue par une formule est refusé** (le bouton dit par qui elle est lue).
+- **Widgets** : deux sortes de zone de plus, `counter` et `gauge`, **nombre saisi** (une zone de ces sortes ne peut pas montrer une variable
+  calculée, `mismatch`). `Zone.step?` (> 0, ≤ 10⁶, 1 si absent) pour les deux ; `Zone.max?` (id d'une variable nombre, **pas la sienne**,
+  calculée ou saisie) pour la jauge seule. Champs absents quand ils valent leur défaut (relecture identique, `parseZone` les refuse sur une autre sorte).
+  Compteur : boutons − et +, flèches haut et bas dans le champ, aucune borne. Jauge : tenue entre **0 et son maximum** par les boutons **et** par la
+  saisie (`play.set`) ; sans maximum (aucune variable, ou valeur absente, nulle ou négative) elle n'a pas de plafond et ne se remplit pas. Le remplissage
+  suit le maximum du moment (une valeur gardée au-dessus d'un maximum redescendu montre une jauge pleine, sans être modifiée). Les PV temporaires
+  ne sont pas modélisés : un compteur à côté. Un pas décimal reste juste (`tidy`, 9 décimales).
+- **Écran de jeu** : une zone nombre liée à une variable calculée est en **lecture seule** (`readonly`, `aria-readonly`, infobulle), sans fond de champ.
+  Compteur et jauge : un groupe nommé par la zone (`role="group"`), boutons `tabindex="-1"` (le clavier a les flèches : pas trois arrêts de Tab par
+  compteur), remplissage derrière le nombre en `color-mix` du jeton d'accent, encre sombre comme le reste de la feuille.
+- **Éditeur** : les sortes « Compteur » et « Jauge » ; pas et maximum de la zone choisie ; **champ « Formule » sur chaque variable nombre** (vide = saisie
+  sur la feuille). Une formule fausse **n'est pas appliquée** : le texte reste dans le champ avec le message de l'erreur (position comprise), le document
+  reste enregistrable. « Nouvelle variable calculée » crée une variable sans zone (`formule` = `0`), pour les valeurs intermédiaires. Changer de sorte
+  retire pas et maximum de l'ancienne ; donner une formule à une variable qu'un compteur ou une jauge montrait délie ces zones.
+- **Pas fait ici** : les valeurs calculées ne vont ni dans les jets (7.7) ni dans l'export (7.9) — `computeValues` est la source qu'ils liront ;
+  pas de variables texte calculées ; pas de PV temporaires ; pas de minimum d'un compteur.
+- **Vérifié** : voir `docs/STATE.md` (smoke test : formules et jauge dans la vraie base, cycle refusé, calcul dans la vraie page).

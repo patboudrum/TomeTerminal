@@ -15,12 +15,27 @@ export const TEMPLATE_LIMITS = {
   variables: 500,
   versions: 100,
   /** Largest font size of a zone, in points. */
-  fontSize: 200
+  fontSize: 200,
+  /** Largest step of a counter or a gauge. */
+  step: 1_000_000
 } as const;
 
-/** What a zone takes: one line, a paragraph, a number, a tick. */
-export type ZoneKind = 'text' | 'multiline' | 'number' | 'checkbox';
-export const ZONE_KINDS: readonly ZoneKind[] = ['text', 'multiline', 'number', 'checkbox'];
+/**
+ * What a zone takes: one line, a paragraph, a number, a tick; or a number with buttons to raise
+ * and lower it, a counter, and one held between 0 and a maximum, a gauge (hit points).
+ */
+export type ZoneKind = 'text' | 'multiline' | 'number' | 'checkbox' | 'counter' | 'gauge';
+export const ZONE_KINDS: readonly ZoneKind[] = [
+  'text',
+  'multiline',
+  'number',
+  'checkbox',
+  'counter',
+  'gauge'
+];
+
+/** The kinds that are buttons around a number, typed by the player and never worked out. */
+export const isWidget = (kind: ZoneKind): boolean => kind === 'counter' || kind === 'gauge';
 
 /** What a variable holds. */
 export type VariableType = 'text' | 'number' | 'boolean';
@@ -30,7 +45,9 @@ export const VARIABLE_TYPE_OF: Readonly<Record<ZoneKind, VariableType>> = {
   text: 'text',
   multiline: 'text',
   number: 'number',
-  checkbox: 'boolean'
+  checkbox: 'boolean',
+  counter: 'number',
+  gauge: 'number'
 };
 
 export type Align = 'left' | 'center' | 'right';
@@ -82,6 +99,10 @@ export interface Zone {
   readonly fontSize: number | null;
   /** Kept from being moved or resized by mistake in the editor. */
   readonly locked: boolean;
+  /** What a button of a counter or a gauge adds or takes; 1 when absent. */
+  readonly step?: number;
+  /** Gauge only: the variable (a number) that is the most it holds; none when absent. */
+  readonly max?: string;
 }
 
 export interface Variable {
@@ -95,6 +116,11 @@ export interface Variable {
   /** What the player reads. */
   readonly label: string;
   readonly type: VariableType;
+  /**
+   * Only on a number: what it is worked out as (ADR-049), from the other variables, instead of
+   * being typed. Absent on a variable the player fills.
+   */
+  readonly formula?: string;
 }
 
 export interface TemplateVersion {

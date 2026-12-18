@@ -47,6 +47,7 @@ export default defineConfig({
       // not measured.
       include: [
         'src/lib/sheets/*.ts',
+        'src/lib/sheets/formula/*.ts',
         'src/lib/sheets/template/*.ts',
         'src/lib/sheets/editor/*.ts',
         'src/lib/sheets/play/*.ts',

@@ -8,7 +8,9 @@ import { importFields, type ImportReport } from '../acroform/import';
 import type { FormField } from '../acroform/read';
 import type { PageSize, Rect, Zone, ZoneKind } from '../template/types';
 import {
+  addVariable,
   addZone,
+  calculatedVariable,
   isFree,
   linkNewVariable,
   linkVariable,
@@ -19,8 +21,11 @@ import {
   pasteZones,
   removeVariable,
   removeZones,
+  setFormula,
   setKind,
+  setMax,
   setRects,
+  setStep,
   toggleLock,
   variableFor,
   type EditorDoc,
@@ -275,6 +280,20 @@ export function createEditor(initial: EditorDoc, pages: readonly PageSize[], dep
     },
     removeVariable(id: string): void {
       change(removeVariable(doc, id));
+    },
+    /** A variable worked out by a formula; the label is what the player reads. */
+    newCalculation(label: string): void {
+      change(addVariable(doc, calculatedVariable(doc, deps.newId(), label, 'calcul')));
+    },
+    /** `null` types the variable again. Whether the formula is fit is `checkFormula`'s to say. */
+    setFormula(id: string, formula: string | null): void {
+      change(setFormula(doc, id, formula));
+    },
+    setStep(id: string, step: number | null): void {
+      change(setStep(doc, id, step));
+    },
+    setMax(id: string, max: string | null): void {
+      change(setMax(doc, id, max));
     },
 
     // -- Copies ----------------------------------------------------------------------------

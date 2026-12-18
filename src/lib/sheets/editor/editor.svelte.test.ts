@@ -495,3 +495,34 @@ describe('importing form fields', () => {
     expect(editor.doc.zones).toHaveLength(1);
   });
 });
+
+describe('formulas and widgets', () => {
+  it('makes a calculated variable, gives it a formula, and undoes each step', () => {
+    const { editor } = setup([a]);
+    editor.newCalculation('Calcul');
+    expect(editor.doc.variables).toEqual([
+      { id: 'id1', name: 'calcul', label: 'Calcul', type: 'number', formula: '0' }
+    ]);
+    editor.setFormula('id1', '2 * 3');
+    expect(editor.doc.variables[0]!.formula).toBe('2 * 3');
+    editor.setFormula('id1', 'unknown_name');
+    expect(editor.doc.variables[0]!.formula).toBe('2 * 3');
+    editor.setFormula('id1', null);
+    expect('formula' in editor.doc.variables[0]!).toBe(false);
+    editor.undo();
+    expect(editor.doc.variables[0]!.formula).toBe('2 * 3');
+  });
+
+  it('sets the step and the maximum of a gauge', () => {
+    const gauge = newZone('g', 0, { x: 10, y: 10, width: 60, height: 20 }, 'gauge');
+    const { editor } = setup([gauge]);
+    editor.newCalculation('Maximum');
+    editor.setMax('g', 'id1');
+    editor.setStep('g', 5);
+    expect(editor.doc.zones[0]).toMatchObject({ max: 'id1', step: 5 });
+    editor.setMax('g', null);
+    editor.setStep('g', null);
+    expect('max' in editor.doc.zones[0]!).toBe(false);
+    expect('step' in editor.doc.zones[0]!).toBe(false);
+  });
+});
