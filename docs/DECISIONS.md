@@ -975,3 +975,27 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   sauvegarde des clés (elles **ne sortent pas**, c'est voulu), une clé pour Ollama derrière un proxy inverse, la vérification de la clé à l'enregistrement (la vérification suit : « Vérifier »
   et le changement d'état relancent la détection).
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-057 — Chat contextuel : le contexte est une liste de pièces que le joueur coche (phase 8.4 ; applique ADR-054 à ADR-056)
+- **Principe** : rien ne part vers un modèle que le joueur n'ait **vu et coché**. Le contexte est une liste de **pièces** (`src/lib/ai/context/pieces.ts`), chacune avec son titre, son texte tel qu'il
+  partira et son poids estimé en jetons : consignes de la campagne (`aiPrompt`), la campagne (nom, genre, système, langue), scénario / session / scène en cours, éléments **actifs** (par type, horloges et
+  jauges avec leur niveau), derniers jets (10, **de cette campagne**), dernières consultations de l'oracle (10), et jusqu'à 4 entrées du journal (celles de la scène en cours d'abord, puis les plus récentes).
+  **Cochées au départ** : les consignes, la campagne et la scène (ce que le joueur a lui-même écrit pour le modèle ou ce qui décrit l'histoire en cours) ; **décochées** : éléments, jets, oracle, journal
+  (ce qui peut être privé ou long). Les coches sont gardées **par identifiant** (une pièce qui part et revient garde sa coche) et **réinitialisées quand la campagne change**.
+- **Aperçu exact** : un volet « Voir exactement ce qui est envoyé » montre **les messages réels** (`buildMessages`, la même fonction que l'envoi) : message système, conversation, question en cours de
+  frappe. Le **destinataire** (fournisseur et hôte) est écrit au-dessus de la liste. Le **message système** est refait à chaque envoi à partir des coches **du moment** : changer une coche
+  vaut pour la question suivante, pas pour les précédentes (l'historique ne garde que les questions et les réponses).
+- **Fenêtre du modèle** : poids estimé (`estimateTokens`, ≈ 3,5 caractères par jeton, arrondi **vers le haut** : aucun tokenizer n'est livré, chaque modèle a le sien ; l'écran dit « environ ») contre
+  `ModelInfo.contextLength` quand le fournisseur le dit (**OpenRouter oui ; Ollama non encore** : « fenêtre inconnue »). Trois états : confortable, **qui se remplit** (> 60 %), **trop** (> 75 %, un
+  quart est gardé pour la réponse). **Avertit, ne bloque pas** : l'estimation peut se tromper, et le joueur peut vouloir essayer.
+- **Conversation** (`chat/conversation.ts`, TypeScript pur, sans Svelte) : tours, flux, **arrêt** (les mots arrivés restent), erreur claire (`errorText`, les mots du serveur), « Redemander » (reprend
+  la dernière question dans la zone de saisie : le joueur peut la changer et choisir d'autres pièces), « Nouvelle conversation », coût estimé quand le modèle a un prix. Une question **sans aucun mot de
+  réponse** n'est pas renvoyée au tour suivant. **Un arrêt ou un effacement qui précède la fin du flux ne laisse rien de la réponse tardive** (un fournisseur qui n'entend pas l'arrêt est testé).
+  L'état vit dans `chat/service.svelte.ts` : **aller au journal et revenir ne perd pas la conversation** ; elle ne survit pas à la fermeture de l'application (voir « Pas fait »).
+- **Module « Assistant »** (rail, onglet, fenêtre détachable ; Ctrl+1 à 9 suivent le rail, **Ctrl+9 = Réglages** depuis ce module). Éteint, il dit que l'IA est désactivée et mène aux réglages ;
+  même chose sans modèle choisi ; une erreur du fournisseur est dite avec les mots de 8.2 / 8.3. **Aucune nouvelle dépendance.** Les textes **envoyés** au modèle (la règle de base : répondre dans la
+  langue du joueur, ne pas inventer de règles, proposer sans décider) sont traduits comme le reste (`ai.chat.rules`) et **visibles dans l'aperçu**.
+- **Le texte d'aide du champ « Consignes pour l'IA »** d'une campagne disait « rien n'est envoyé » : il dit maintenant qu'il sert de consigne à l'assistant, avec le contexte coché.
+- **Pas fait ici** : conserver la conversation (disque, par campagne), l'envoyer au journal (**8.6** : le contenu généré doit y être marqué), les actions (« interpréter », « développer » : **8.5**), lire la
+  fenêtre de contexte d'Ollama (`/api/show`), couper l'historique quand la fenêtre est pleine, température et longueur réglables, une pièce de contexte pour les fiches de personnage et les tables.
+- **Vérifié** : voir `docs/STATE.md`.

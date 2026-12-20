@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.3 validée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.4 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -48,9 +48,13 @@ _Dernière mise à jour : 2026-12-20 (phase 8.3 validée)_
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
-- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.4** (chat contextuel).
+- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.4 (chat contextuel) réalisée, en attente de validation** (branche `feat/8-4-chat`, non fusionnée). Ensuite : **8.5** (actions contextuelles).
 
 ## Fait (étape 8)
+- 8.4 : module « Assistant » (ADR-057), `src/lib/ai/context/` (`tokens` : estimation et jauge de la fenêtre ; `pieces` : le contexte en pièces cochables ; `selection` ; `prompt` : les messages exacts ; `journal` : quelles entrées),
+  `src/lib/ai/chat/` (`conversation` : tours, flux, arrêt, « redemander » ; `service.svelte.ts` : l'état survit à la navigation ; `ui/{ChatScreen,ContextPanel,Transcript}`), route `/assistant`, icône, clés
+  `module.assistant` / `ai.chat.*` / `ai.context.*`. **Rien n'est envoyé qui ne soit coché et visible** (aperçu des messages réels, destinataire, poids). **Aucune dépendance, aucune migration, aucune commande
+  Rust.** Ctrl+1 à 9 suivent maintenant le rail (Réglages = Ctrl+9). Couverture 100 % maintenue (`ai/context/*.ts`, `ai/chat/*.ts`).
 - 8.3 : clés d'API dans le trousseau du système (ADR-056), `src-tauri/src/keys.rs` (`Keys`, `KeyStore`, magasin système et en mémoire, `is_private`, `authorization`, commandes `ai_key_status` /
   `ai_key_save` / `ai_key_clear`), `ai.rs` (paramètre `provider` de `ai_get` / `ai_stream`, en-tête `Authorization` **sensible**), `src/lib/ai/keys.ts`, `ui/KeySetting.svelte`, `tauriKeys` dans
   `storage/tauri.ts`, erreurs `keyOrigin` / `insecureKey` / `invalidKey`, clés `ai.key.*`. **La clé ne revient jamais à la page** ; elle est liée à l'origine saisie ; **jamais en `http` hors du réseau
@@ -127,6 +131,17 @@ _Dernière mise à jour : 2026-12-20 (phase 8.3 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.4, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (`ai` ≈ 540 ms). Le smoke test ne passe **pas** par l'écran de l'assistant.
+- **Écran (Chromium + faux pont Tauri : `node:sqlite` pour les bases, faux Ollama qui répond mot à mot ; pas WebKitGTK)** : campagne créée par le formulaire, scénario / session / scène, quatre éléments
+  (dont un inactif), deux entrées de journal, un jet `2d6+3` et une question à l'oracle faits par l'interface. **Le message système reçu par le faux serveur** contient les consignes, la scène, les éléments
+  **actifs** (le « Vieux mort » inactif absent), le jet, l'oracle et l'entrée de la scène, **et pas** « La campagne » que j'avais décochée ni l'entrée non cochée. Sans campagne : seule la règle de base part.
+  Le flux arrive mot à mot, « Arrêter » garde « Le pont est », 120 jetons envoyés / 9 reçus affichés après la fin. FR (Fantasy) et EN (Parchemin), **420 px de large sans débordement**, captures regardées.
+- `pnpm verify` vert (1 769 tests TS, 90 Rust), couverture 100 %.
+- **NON vérifié** : un vrai modèle (Ollama réel, OpenRouter, LM Studio) dans cet écran ; **la jauge de fenêtre** hors tests unitaires (Ollama ne donne pas sa fenêtre ; OpenRouter non essayé) ; l'état « IA éteinte »,
+  « pas de modèle » et « erreur du fournisseur » à l'œil (le code est simple, mais je ne les ai pas regardés) ; WebKitGTK et WebView2 pour l'écran ; **fenêtre détachée** ; clavier (Entrée / Maj+Entrée avec
+  une touche morte) et lecteur d'écran ; Windows ; une conversation de plusieurs dizaines de tours ; le défilement automatique quand on a remonté lire.
 
 ## Vérifié (Fedora, 8.3, 2026-12-20)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (deux passages, `ai` ≈ 500 ms). Le faux serveur répond 401 tant que la requête n'est pas signée : sans clé
@@ -827,6 +842,9 @@ _Dernière mise à jour : 2026-12-20 (phase 8.3 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.4) : la conversation est en mémoire (perdue à la fermeture) et il n'y a pas de « envoyer au journal » (8.6) ; la fenêtre d'Ollama n'est pas lue (`/api/show`) donc pas de jauge avec lui ; l'historique n'est
+  pas coupé quand la fenêtre est pleine (le joueur est averti) ; le panneau de contexte est **sous** la zone de saisie (à envisager à droite sur grand écran) ; les rails de 9 modules : Ctrl+9 = Réglages ;
+  les pièces n'incluent ni fiches de personnage, ni tables, ni médias ; l'historique de jets est global, pas filtré par scène.
 - IA (8.3) : une seule clé par fournisseur (la changer d'adresse demande de la ressaisir) ; pas de clé pour Ollama derrière un proxy inverse ; un nom `.local` n'est pas « privé » (écrire l'IP ou `https`) ;
   les clés ne sont ni exportées ni sauvegardées (voulu) ; le champ n'est pas vidé quand l'enregistrement échoue ; la fenêtre de déverrouillage du trousseau n'a pas été essayée.
 - IA (8.2) : un seul modèle gardé pour tous les fournisseurs (changer en efface le choix) ; « Essayer » envoie une question fixe, sans température ni longueur réglables ; les mots reçus juste avant une
