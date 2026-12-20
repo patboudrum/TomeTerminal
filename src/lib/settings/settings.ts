@@ -23,6 +23,12 @@ export interface Preferences {
   readonly tension?: number | undefined;
   /** The campaign being played; absent when none is. */
   readonly campaignId?: string | undefined;
+  /** The AI assistant is on: nothing leaves the application, nothing is asked, while it is off. */
+  readonly aiEnabled?: boolean | undefined;
+  /** Where Ollama listens; absent for the usual `http://localhost:11434`. */
+  readonly aiUrl?: string | undefined;
+  /** The model asked for, as the provider names it. */
+  readonly aiModel?: string | undefined;
 }
 
 const is = (type: 'string' | 'number' | 'boolean') => (value: unknown) => typeof value === type;
@@ -38,7 +44,10 @@ const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> 
   journalTags: (value) => Array.isArray(value) && value.every(is('string')),
   journalTimeline: is('boolean'),
   tension: is('number'),
-  campaignId: is('string')
+  campaignId: is('string'),
+  aiEnabled: is('boolean'),
+  aiUrl: is('string'),
+  aiModel: is('string')
 };
 
 export function parseSettings(text: string | null): {

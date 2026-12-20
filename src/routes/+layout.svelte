@@ -1,13 +1,14 @@
 <script lang="ts">
   import '$lib/styles/tokens.css';
   import '$lib/styles/base.css';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { invoke } from '@tauri-apps/api/core';
   import { emitTo } from '@tauri-apps/api/event';
   import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+  import { refreshAi } from '$lib/ai/service.svelte';
   import { APP_NAME, isTauri } from '$lib/app-info';
   import type { ElementKind, MediaKind } from '$lib/campaigns/types';
   import { showInCampaigns } from '$lib/campaigns/ui/navigate';
@@ -48,7 +49,7 @@
     showEntry
   } from '$lib/oracles/ui/oracle.svelte';
   import { reportReady } from '$lib/report-ready';
-  import { mirrorPreferences } from '$lib/settings/preferences.svelte';
+  import { getChoices, mirrorPreferences } from '$lib/settings/preferences.svelte';
   import { flushEditor } from '$lib/sheets/editor/pending';
   import DetachedBar from '$lib/shell/DetachedBar.svelte';
   import Icon from '$lib/shell/Icon.svelte';
@@ -78,6 +79,15 @@
   import { runDetachedSelfCheck } from '$lib/windows/self-check';
 
   let { children } = $props();
+
+  // The assistant is looked at again when it is turned on or its address changes, in every window
+  // (a detached settings screen included), and at start. Nothing is asked while it is off (the
+  // default). A string, so that another setting changing does not wake this up.
+  const assistant = $derived(`${getChoices().aiEnabled === true}|${getChoices().aiUrl ?? ''}`);
+  $effect(() => {
+    void assistant;
+    untrack(() => void refreshAi());
+  });
 
   let tabs = $state.raw(INITIAL_TABS);
   let shell: HTMLElement;

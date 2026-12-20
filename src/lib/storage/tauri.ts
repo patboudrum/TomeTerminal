@@ -1,6 +1,7 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { CopyPlan } from '$lib/campaigns/archive';
 import type { Imported } from '$lib/campaigns/media';
+import type { HttpGet } from '$lib/ai/types';
 import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
 import type { Database, Row } from './database';
@@ -104,3 +105,6 @@ export const tauriArchive = {
   import: (title: string, filters: readonly FileFilter[], target: string) =>
     invoke<boolean>('import_campaign', { title, filters, target })
 };
+
+/** The only way out to a provider of AI: the native side makes the request (ADR-054). */
+export const tauriAiGet: HttpGet = (url, timeoutMs) => invoke('ai_get', { url, timeoutMs });

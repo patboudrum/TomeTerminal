@@ -3,6 +3,7 @@
 //! Business logic lives in the TypeScript frontend; this crate only hosts the window and the
 //! native services (storage, keychain, file system) that are added phase by phase.
 
+mod ai;
 mod archive;
 mod commands;
 mod data_folder;
@@ -53,6 +54,7 @@ pub fn run() {
             commands::db_backup,
             commands::list_campaigns,
             commands::delete_campaign,
+            ai::ai_get,
             archive::copy_campaign,
             archive::export_campaign,
             archive::import_campaign,
@@ -78,7 +80,8 @@ pub fn run() {
             smoke::smoke_step,
             smoke::smoke_pick_pdf,
             smoke::smoke_add_media,
-            smoke::smoke_archive
+            smoke::smoke_archive,
+            smoke::smoke_ollama
         ])
         .setup(move |app| {
             let chosen = std::env::var_os(HOME_VARIABLE).map(PathBuf::from);

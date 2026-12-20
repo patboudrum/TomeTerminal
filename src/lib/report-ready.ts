@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { runAiSelfCheck } from '$lib/ai/self-check';
 import { runSheetsSelfCheck } from '$lib/sheets/ui/self-check';
 import { runStorageSelfCheck } from '$lib/storage/self-check';
 import { runWindowSelfCheck } from '$lib/windows/self-check';
@@ -20,6 +21,7 @@ export async function reportReady(): Promise<void> {
       await timed('storage', runStorageSelfCheck);
       await timed('windows', runWindowSelfCheck);
       await timed('sheets', runSheetsSelfCheck);
+      await timed('ai', runAiSelfCheck);
     }
     await invoke('app_ready');
   } catch (error) {
