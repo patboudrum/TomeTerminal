@@ -83,6 +83,9 @@ describe('conversation', () => {
       ['assistant', 'Bonjour', 'done']
     ]);
     expect(end.turns[1]!.usage).toEqual({ promptTokens: 3, completionTokens: 4 });
+    // The answer remembers who wrote it, even if the model is changed afterwards.
+    expect(end.turns[1]!.model).toBe('m');
+    expect(end.turns[0]!.model).toBeUndefined();
   });
 
   it('sends the talk so far with the next question, and the context of that moment', async () => {

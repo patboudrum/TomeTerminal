@@ -1155,5 +1155,6 @@
   "ai.action.table": "A table",
   "ai.action.table.prompt": "Create a random table of 10 entries (d10), numbered 1 to 10, one per line, short, on the following theme: ",
   "ai.action.summarize": "Summarize",
-  "ai.action.summarize.prompt": "Summarize in a few sentences what has happened, from the journal entries provided, then list the threads left open."
+  "ai.action.summarize.prompt": "Summarize in a few sentences what has happened, from the journal entries provided, then list the threads left open.",
+  "ai.mark": "AI-generated"
 }

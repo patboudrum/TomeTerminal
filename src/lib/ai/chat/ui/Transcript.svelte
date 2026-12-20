@@ -1,5 +1,7 @@
 <script lang="ts">
   import { formatNumber, t } from '$lib/i18n';
+  import { aiBlock } from '$lib/journal/ai-block';
+  import SendToJournal from '$lib/journal/ui/SendToJournal.svelte';
   import { dollars, errorText } from '../../ui/messages';
   import type { ModelInfo, ProviderKind } from '../../types';
   import { estimateCost } from '../../usage';
@@ -23,7 +25,11 @@
   <ol aria-live="off">
     {#each turns as turn (turn.id)}
       <li class={turn.role}>
-        <p class="who">{t(`ai.chat.role.${turn.role}`)}</p>
+        <p class="who">
+          {turn.model
+            ? `${t(`ai.chat.role.${turn.role}`)} · ${turn.model}`
+            : t(`ai.chat.role.${turn.role}`)}
+        </p>
         <div class="text">{turn.text}</div>
         {#if turn.role === 'assistant'}
           <p class="note">
@@ -43,6 +49,10 @@
               <span aria-hidden="true">○</span> {errorText(turn.error, kind)}
             {/if}
           </p>
+          <!-- What the model wrote enters the journal as a block that says so (ADR-059). -->
+          {#if turn.end !== undefined && turn.text.trim() !== ''}
+            <SendToJournal id={turn.id} block={(say) => aiBlock(turn.text, turn.model, say)} />
+          {/if}
         {/if}
       </li>
     {/each}

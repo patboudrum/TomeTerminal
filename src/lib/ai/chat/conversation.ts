@@ -10,6 +10,8 @@ export interface Turn {
   readonly id: string;
   readonly role: 'user' | 'assistant';
   readonly text: string;
+  /** For an answer: the model that wrote it, as it was when it was asked. */
+  readonly model?: string;
   /** For an answer: how it ended; absent while it is being written. */
   readonly end?: 'done' | 'cancelled' | 'error';
   readonly error?: AiError;
@@ -73,7 +75,7 @@ export function createConversation(onChange: (state: ConversationState) => void)
     const turns = [
       ...state.turns,
       { id: crypto.randomUUID(), role: 'user' as const, text },
-      { id: crypto.randomUUID(), role: 'assistant' as const, text: '' }
+      { id: crypto.randomUUID(), role: 'assistant' as const, text: '', model }
     ].slice(-TURN_LIMIT);
     set({ turns, running: true });
     const outcome = await collectChat(

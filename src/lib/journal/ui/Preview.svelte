@@ -76,6 +76,13 @@
     color: var(--muted);
   }
 
+  /* Written by a model: set apart from what the player wrote, by more than a colour. */
+  .preview :global(blockquote.ai-generated) {
+    border-left: 3px dashed var(--accent);
+    background: var(--panel);
+    color: inherit;
+  }
+
   .preview :global(:is(pre, code)) {
     background: var(--raised);
     border-radius: var(--radius);

@@ -40,6 +40,10 @@
   border-left: 3px solid;
 }
 
+.journal-export blockquote.ai-generated {
+  border-left-style: dashed;
+}
+
 .journal-export pre {
   white-space: pre-wrap;
 }
