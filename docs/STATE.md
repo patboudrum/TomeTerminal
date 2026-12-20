@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.1 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-20 (phase 8.1 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -47,7 +47,7 @@ _Dernière mise à jour : 2026-12-20 (phase 8.1 réalisée, en attente de valida
 - **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
-- **Phase 8.1 (fournisseurs d'IA, Ollama) réalisée** (2026-12-20), sur la branche `feat/8-1-ai-providers`, **non fusionnée, en attente du « go »**. Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
+- **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
 
 ## Fait (étape 8)
 - 8.1 : fournisseurs d'IA (ADR-054), `src-tauri/src/ai.rs` (commande `ai_get` : GET `http` borné, sans redirection ni proxy, 8 Mio, délai), `src/lib/ai/`
