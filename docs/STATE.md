@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.2 validée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.3 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -48,8 +48,14 @@ _Dernière mise à jour : 2026-12-20 (phase 8.2 validée)_
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
+- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) réalisée, en attente de validation** (branche `feat/8-3-keychain`, non fusionnée). Ensuite : **8.4** (chat contextuel).
 
 ## Fait (étape 8)
+- 8.3 : clés d'API dans le trousseau du système (ADR-056), `src-tauri/src/keys.rs` (`Keys`, `KeyStore`, magasin système et en mémoire, `is_private`, `authorization`, commandes `ai_key_status` /
+  `ai_key_save` / `ai_key_clear`), `ai.rs` (paramètre `provider` de `ai_get` / `ai_stream`, en-tête `Authorization` **sensible**), `src/lib/ai/keys.ts`, `ui/KeySetting.svelte`, `tauriKeys` dans
+  `storage/tauri.ts`, erreurs `keyOrigin` / `insecureKey` / `invalidKey`, clés `ai.key.*`. **La clé ne revient jamais à la page** ; elle est liée à l'origine saisie ; **jamais en `http` hors du réseau
+  privé** ; **pas de repli en clair**. **Nouvelles dépendances** : `keyring-core`, `zbus-secret-service-keyring-store` (Linux), `windows-native-keyring-store` (Windows) : **52 paquets** au verrou
+  (tous MIT ou MIT OU Apache-2.0), **+1,85 Mo** au binaire. Aucune migration. Couverture 100 % maintenue.
 - 8.2 : chat en flux et API compatibles OpenAI (ADR-055), `src-tauri/src/ai.rs` (`ai_stream`, `ai_cancel`, `Streams`, https, délai d'inactivité, erreur `tls`), `src/lib/ai/`
   (`errors`, `lines` (NDJSON, SSE), `queue`, `request`, `openai`, `providers`, `chat`, `usage`, `ui/{ProviderPicker,ModelPicker,TryModel,messages}`, `testing/transport`),
   `tauriAi` (transport `{ get, stream }`, `Channel`) dans `storage/tauri.ts`, réglages `aiProvider` / `aiOpenAiUrl`, « Essayer le modèle » dans les Réglages. **Nouvelles dépendances** :
@@ -121,6 +127,23 @@ _Dernière mise à jour : 2026-12-20 (phase 8.2 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.3, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (deux passages, `ai` ≈ 500 ms). Le faux serveur répond 401 tant que la requête n'est pas signée : sans clé
+  → `unauthorized` ; clé enregistrée → liste et chat signés ; **autre fournisseur → pas de clé** ; **autre adresse → `keyOrigin`, requête non faite** (liste et chat) ; `http` vers une machine publique
+  → `insecureKey` ; clé avec espace → `invalidKey` ; Ollama → refusé ; clé effacée → 401 de nouveau. Trousseau **en mémoire** sous `--smoke-test`.
+- **Vrai trousseau (KDE : `ksecretd`, Secret Service)** : sonde du smoke test (`TOME_SMOKE_KEYCHAIN=1`) → `SMOKE_KEYCHAIN ok` ; essai temporaire d'un test Rust (retiré) : enregistrer, lire l'état,
+  relire la clé, effacer — et **`secret-tool search` a vu l'entrée** (`service = io.github.patboudrum.TomeTerminal`, `username = ai:openrouter`) pendant l'essai, puis **rien après** l'effacement.
+- **Écran (Chromium + faux pont Tauri qui applique les mêmes règles que Rust ; pas WebKitGTK, pas la commande Rust)** : serveur compatible de la machine qui veut `Bearer sk-local-123` — « Aucune clé
+  enregistrée » + 401 « demande une clé… Le serveur dit : No auth credentials found » ; « Enregistrer » désactivé tant que rien n'est tapé ; après l'enregistrement, **champ vidé, clé absente de la
+  page, des réglages et du stockage**, le serveur répond (« 1 modèle ») ; autre adresse → « pour une autre adresse » et requête non faite ; retour → bonne de nouveau ; « Effacer » → 401 de nouveau.
+  OpenRouter réel (EN, Parchemin) : clé avec espaces refusée, clé inventée enregistrée et **envoyée à openrouter.ai** (sa liste est publique : 479 modèles), l'autre fournisseur n'a aucune clé ;
+  `http://example.org` refusé (« A key does not travel in clear »). 420×560 en mode table à 150 % sans débordement. FR (Fantasy) et EN (Parchemin), captures regardées.
+- `pnpm verify` vert (1 738 tests TS, 90 tests Rust dont 10 pour `keys.rs` : origine, réseau privé IPv4/IPv6/mappé, forme de la clé, trousseau absent, secret non à nous, et 5 pour `ai.rs` : en-tête envoyé
+  par GET et flux, absent sans clé, valeur invalide, **sensible et absent de l'affichage**), couverture 100 % maintenue.
+- **NON vérifié** : **tout chat avec une vraie clé** (aucune disponible : le 200 signé n'a été vu que contre des faux serveurs) ; **Windows** (compilation de `windows-native-keyring-store`, Gestionnaire
+  d'informations d'identification) ; **GNOME Keyring** ; un trousseau **verrouillé** qui demande un mot de passe (l'état `unavailable` est testé avec un faux magasin en panne, pas avec un vrai) ; WebKitGTK et
+  WebView2 pour l'écran ; clavier et lecteur d'écran sur le champ de clé.
 
 ## Vérifié (Fedora, 8.2, 2026-12-20)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP ai: ~440 ms` (trois passages). Un faux serveur de la machine parle comme Ollama
@@ -804,6 +827,8 @@ _Dernière mise à jour : 2026-12-20 (phase 8.2 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.3) : une seule clé par fournisseur (la changer d'adresse demande de la ressaisir) ; pas de clé pour Ollama derrière un proxy inverse ; un nom `.local` n'est pas « privé » (écrire l'IP ou `https`) ;
+  les clés ne sont ni exportées ni sauvegardées (voulu) ; le champ n'est pas vidé quand l'enregistrement échoue ; la fenêtre de déverrouillage du trousseau n'a pas été essayée.
 - IA (8.2) : un seul modèle gardé pour tous les fournisseurs (changer en efface le choix) ; « Essayer » envoie une question fixe, sans température ni longueur réglables ; les mots reçus juste avant une
   erreur du réseau peuvent se perdre (le canal et la réponse de la commande ne sont pas ordonnés entre eux) ; pas de reprise d'un flux coupé ; la liste d'OpenRouter est relue à chaque vérification ; le proxy
   d'entreprise d'un service en ligne n'a pas été essayé.

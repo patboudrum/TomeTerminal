@@ -24,6 +24,16 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
+keyring-core = "1"
+
+# The credential stores the keyring ecosystem recommends to applications that choose their own
+# (the `keyring` crate itself says so): Secret Service on Linux, Credential Manager on Windows.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = "1"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+
 [profile.release]
 lto = true
 codegen-units = 1

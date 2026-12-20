@@ -9,6 +9,7 @@ mod commands;
 mod data_folder;
 mod database;
 mod files;
+mod keys;
 mod media;
 mod paths;
 mod pdf;
@@ -57,6 +58,9 @@ pub fn run() {
             ai::ai_get,
             ai::ai_stream,
             ai::ai_cancel,
+            keys::ai_key_status,
+            keys::ai_key_save,
+            keys::ai_key_clear,
             archive::copy_campaign,
             archive::export_campaign,
             archive::import_campaign,
@@ -83,7 +87,8 @@ pub fn run() {
             smoke::smoke_pick_pdf,
             smoke::smoke_add_media,
             smoke::smoke_archive,
-            smoke::smoke_ai
+            smoke::smoke_ai,
+            smoke::smoke_keychain
         ])
         .setup(move |app| {
             let chosen = std::env::var_os(HOME_VARIABLE).map(PathBuf::from);
@@ -94,6 +99,12 @@ pub fn run() {
             };
             app.manage(paths);
             app.manage(ai::Streams::default());
+            // The smoke test must not write into the keychain of whoever runs it.
+            app.manage(if smoke {
+                keys::Keys::in_memory()
+            } else {
+                keys::Keys::system()
+            });
             if smoke {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || smoke::run(handle, temporary.as_deref()));

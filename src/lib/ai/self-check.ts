@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
-import { tauriAi } from '$lib/storage/tauri';
+import { tauriAi, tauriKeys } from '$lib/storage/tauri';
 import { collectChat } from './chat';
+import { clearKey, keyState, saveKey } from './keys';
 import { createOllama } from './ollama';
 import { createOpenAiCompatible } from './openai';
 import { createRefresh } from './refresh';
@@ -120,6 +121,8 @@ export async function runAiSelfCheck(): Promise<void> {
   if ((await hurried).status !== 'cancelled') fail('a request stopped at once was not cancelled');
   if (performance.now() - rushed > 2000) fail('a request stopped at once ran on');
 
+  await checkKeys(open, closed);
+
   // Missing or wrong: not Ollama, nothing listening, a plain server behind https.
   const elsewhere = await rejection(createOllama(tauriAi, `${open}/nope`).inspect());
   if (codeOf(elsewhere) !== 'wrongService') fail('a 404 is not Ollama');
@@ -158,4 +161,64 @@ export async function runAiSelfCheck(): Promise<void> {
       fail(`the check did not end online: ${JSON.stringify(reports)}`);
     }
   }
+}
+
+/**
+ * The keys: a server that wants one answers 401 until the native side signs the request, and a
+ * key goes nowhere else (another address, another provider, in clear over the Internet). Run
+ * against the in-memory store, so that the smoke test never touches the keychain of whoever
+ * runs it; the real store has its own, opt-in probe (`smoke_keychain`).
+ */
+async function checkKeys(open: string, closed: string): Promise<void> {
+  const base = `${open}/auth/v1`;
+  const wants = createOpenAiCompatible(tauriAi, base);
+  if (codeOf(await rejection(wants.inspect())) !== 'unauthorized') fail('a keyless call got in');
+
+  const saved = await saveKey(tauriKeys, 'openai', base, 'sk-smoke');
+  if (!saved.ok) fail(`the key was not kept: ${saved.error.code}`);
+  if ((await keyState(tauriKeys, 'openai', base)) !== 'saved') fail('the key is not listed');
+  if ((await keyState(tauriKeys, 'openai', closed)) !== 'otherAddress') {
+    fail('a key was said to be good for another address');
+  }
+  if ((await keyState(tauriKeys, 'openrouter', base)) !== 'none') {
+    fail('a key was shared between two providers');
+  }
+
+  // Signed: the models, then a chat. Neither the page nor the server's answer shows the key.
+  const listed = (await wants.inspect()).models;
+  if (listed.length !== 2) fail('the signed list of models did not come');
+  const signed = await ask(wants);
+  if (signed.status !== 'done' || signed.text !== 'Signed') fail('the signed chat did not come');
+
+  // Not signed for another provider, nor for another address (the request is not even made).
+  const other = createOpenAiCompatible(tauriAi, base, 'openrouter');
+  if (codeOf(await rejection(other.inspect())) !== 'unauthorized') {
+    fail('the key of one provider signed for another');
+  }
+  const elsewhere = await rejection(createOpenAiCompatible(tauriAi, `${closed}/v1`).inspect());
+  if (codeOf(elsewhere) !== 'keyOrigin') fail(`the key went to another address: ${elsewhere}`);
+  const away = await ask(createOpenAiCompatible(tauriAi, `${closed}/v1`));
+  if (away.status !== 'error' || codeOf(away.error) !== 'keyOrigin') {
+    fail('a chat sent the key to another address');
+  }
+
+  // Not kept, and so not sent, in clear beyond the private network; nothing odd is a key.
+  const insecure = await saveKey(tauriKeys, 'openai', 'http://example.org/v1', 'sk-smoke');
+  if (insecure.ok || insecure.error.code !== 'insecureKey') fail('a key was kept for http');
+  const odd = await saveKey(tauriKeys, 'openai', base, 'two words');
+  if (odd.ok || odd.error.code !== 'invalidKey') fail('a key with a space was kept');
+  if ((await saveKey(tauriKeys, 'ollama' as 'openai', base, 'x')).ok) {
+    fail('Ollama was given a key');
+  }
+
+  // Forgotten: the server is back to 401.
+  const cleared = await clearKey(tauriKeys, 'openai');
+  if (!cleared.ok) fail('the key was not erased');
+  if ((await keyState(tauriKeys, 'openai', base)) !== 'none') fail('an erased key is still there');
+  if (codeOf(await rejection(wants.inspect())) !== 'unauthorized')
+    fail('an erased key still signs');
+
+  // The real keychain, when the person who runs the test asks for it.
+  const probe = await invoke<string>('smoke_keychain');
+  if (!['skipped', 'ok', 'unavailable', 'failed'].includes(probe)) fail(`odd probe: ${probe}`);
 }

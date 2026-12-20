@@ -942,3 +942,36 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : le chat de l'interface et son contexte (8.4), les actions (8.5), le marquage du contenu généré (8.6), les clés (8.3), le choix d'un modèle par fournisseur, la température et la longueur
   réglables, les outils et la vision, la reprise d'un flux coupé.
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-056 — Clés d'API dans le trousseau du système (phase 8.3 ; applique ADR-054 et ADR-055)
+- **Principe** : une clé d'API n'est **jamais** dans un fichier de l'application, ni dans les réglages, ni dans une exportation, ni dans un journal, ni **renvoyée à la page**. Le joueur la tape
+  une fois (champ « mot de passe », `autocomplete="off"`) ; elle part vers la commande `ai_key_save` et la page l'oublie aussitôt. Ensuite la page **nomme seulement le fournisseur**
+  (`ai_get` et `ai_stream` ont un paramètre `provider` facultatif) et **c'est Rust qui signe** la requête (`Authorization: Bearer …`). La page ne peut donc ni lire ni envoyer une clé.
+  Une injection dans la page (une table importée, un texte du journal) ne trouve **aucune clé à voler** ; au pire, elle peut demander une requête aux adresses déjà choisies.
+- **Où** : le trousseau du système, via **`keyring-core` 1** (MIT OU Apache-2.0) et un magasin par plate-forme, ceux que l'écosystème `keyring` recommande aux applications qui choisissent
+  elles-mêmes : **`zbus-secret-service-keyring-store`** (Linux : Secret Service, donc KWallet / `ksecretd` ou GNOME Keyring ; fonctionnalité `crypto-rust`, pas de `libdbus` ni d'OpenSSL à installer)
+  et **`windows-native-keyring-store`** (Windows : Gestionnaire d'informations d'identification). macOS n'est pas une cible (rien n'y est compilé). Service `io.github.patboudrum.TomeTerminal`,
+  compte `ai:<fournisseur>`. **Pas de repli en clair** : sans trousseau (service absent ou verrouillé), l'écran le **dit** (« Le trousseau du système ne répond pas… rien n'est écrit en clair
+  à la place »), le champ est désactivé, et **les serveurs qui ne demandent aucune clé continuent de marcher** (une erreur de lecture du trousseau veut dire « pas de clé », pas « échec »).
+- **Une clé est liée à l'adresse pour laquelle elle a été saisie** : on garde `{origin, key}` (JSON, dans le secret du trousseau). Une requête vers une **autre origine** (schéma, hôte ou port
+  différents) **n'emporte pas la clé** et n'est **pas faite** (`keyOrigin`, plutôt qu'un 401 que le joueur ne comprendrait pas). Cela couvre l'adresse changée dans les réglages (le joueur est
+  invité à ressaisir la clé), et une page qui irait mal tourner. Un trousseau écrit à la main avec une origine `http` publique est aussi refusé à l'envoi.
+- **Une clé ne voyage pas en clair hors du réseau privé** : à l'enregistrement **et** à l'envoi, `http` n'est permis que vers `localhost` / `*.localhost`, les adresses de bouclage, privées
+  (RFC 1918), locales de lien, ULA IPv6 (`fc00::/7`), `fe80::/10` et IPv4 « mappée » correspondante ; sinon `insecureKey`. `https` n'a pas cette limite. Un nom comme `lmstudio.local`
+  **n'est pas** reconnu comme privé (on ne résout rien : on ne se fie pas à ce qu'un DNS répondrait) : le joueur écrit l'adresse IP ou utilise `https`.
+- **Forme d'une clé** : une ligne, **ASCII visible** (0x21–0x7e), 2 048 octets au plus (`invalidKey`) : rien qui puisse terminer une ligne d'en-tête ; l'en-tête est de plus marqué
+  **sensible** (`HeaderValue::set_sensitive`), donc absent de tout affichage de la requête (testé). La structure qui porte la clé n'a **pas** `Debug` : elle ne finit pas dans un `{:?}`.
+- **Ce que la page apprend** : `none`, `saved`, `otherAddress` ou `unavailable` (`ai_key_status`), jamais un fragment de la clé. Ollama n'a pas de clé (rien dans l'interface, et `failed` côté natif).
+- **Dépendances** (voir le tableau) : **52 paquets de plus au verrou** (zbus, zvariant, `secret-service`, `async-io`, `rustix`, `aes`, `cbc`, `hkdf`, `num-*`…), tous **MIT** ou **MIT OU Apache-2.0**
+  (aucune licence copyleft : vérifié sur `cargo metadata`). **Poids mesuré** (`cargo build --release`, sans le front, même profil LTO) : **11,94 Mo → 13,79 Mo (+1,85 Mo, +15 %)**.
+  **Écartés** : la crate **`keyring`** v1 en mode par défaut (une pile de magasins pour des plates-formes qui ne sont pas des cibles, et les mêmes paquets) ; `libsecret` / `secret-tool` en
+  processus (un programme à installer, et la clé dans la ligne de commande) ; **chiffrer un fichier avec un mot de passe maître** (un secret de plus à demander, et il faudrait garder la clé de
+  ce chiffrement… dans le trousseau) ; un **fichier en clair** (non : c'est ce que 8.3 interdit).
+- **Smoke test** : le trousseau du système **n'est pas touché** (un trousseau en mémoire sert sous `--smoke-test`, pour ne rien écrire chez celui qui lance le test) ; un faux serveur qui répond
+  401 tant que la requête n'est pas signée vérifie la chaîne entière (sans clé → `unauthorized`, avec clé → liste et chat, **autre fournisseur et autre adresse → pas de clé**, `http` public refusé, clé
+  invalide refusée, effacée → 401 de nouveau). Le **vrai** trousseau a une sonde à part, **facultative** (`TOME_SMOKE_KEYCHAIN=1` : elle peut ouvrir une fenêtre de déverrouillage) qui écrit, lit et
+  efface une entrée jetable et **n'échoue jamais** (une machine de compilation n'a pas forcément de trousseau).
+- **Pas fait ici** : une clé par adresse (une seule par fournisseur : en changer demande de la ressaisir), la lecture d'une clé déjà enregistrée par un autre programme, l'export ou la
+  sauvegarde des clés (elles **ne sortent pas**, c'est voulu), une clé pour Ollama derrière un proxy inverse, la vérification de la clé à l'enregistrement (la vérification suit : « Vérifier »
+  et le changement d'état relancent la détection).
+- **Vérifié** : voir `docs/STATE.md`.

@@ -152,7 +152,25 @@ fn serve_fake_ai(mut stream: std::net::TcpStream) {
     const JSON: &str = "application/json";
     const NDJSON: &str = "application/x-ndjson";
     const SSE: &str = "text/event-stream";
+    // The key of the keychain test: only the page of the smoke test knows it.
+    let signed = head
+        .lines()
+        .any(|line| line.eq_ignore_ascii_case("authorization: bearer sk-smoke"));
     match (method, path) {
+        // A server that wants a key: it is told who is asking by the native side alone.
+        ("GET" | "POST", path) if path.starts_with("/auth/") && !signed => answer(
+            &mut stream,
+            "401 Unauthorized",
+            JSON,
+            &[(br#"{"error":{"message":"No auth credentials found","code":401}}"#, 0)],
+        ),
+        ("GET", "/auth/v1/models") => answer(&mut stream, "200 OK", JSON, &[(FAKE_MODELS.as_bytes(), 0)]),
+        ("POST", "/auth/v1/chat/completions") => answer(
+            &mut stream,
+            "200 OK",
+            SSE,
+            &[(b"data: {\"choices\":[{\"delta\":{\"content\":\"Signed\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n", 0)],
+        ),
         ("GET", "/api/version") => answer(&mut stream, "200 OK", JSON, &[(br#"{"version":"0.0.0-smoke"}"#, 0)]),
         ("GET", "/api/tags") => answer(&mut stream, "200 OK", JSON, &[(FAKE_TAGS.as_bytes(), 0)]),
         ("GET", "/v1/models") => answer(&mut stream, "200 OK", JSON, &[(FAKE_MODELS.as_bytes(), 0)]),
@@ -233,6 +251,23 @@ pub fn smoke_ai() -> Result<FakeAi, String> {
         }
     });
     Ok(FakeAi { open, closed })
+}
+
+/// Under `--smoke-test` only, and only when `TOME_SMOKE_KEYCHAIN=1` (it may open a dialog of the
+/// desktop to unlock a wallet): writes, reads and deletes a throwaway entry in the real credential
+/// store of the system, and says how it went. The store may legitimately be missing (a build
+/// machine), so this never fails the smoke test.
+#[tauri::command(async)]
+pub fn smoke_keychain() -> Result<String, String> {
+    if !requested() {
+        return Err("only for the smoke test".into());
+    }
+    if std::env::var_os("TOME_SMOKE_KEYCHAIN").is_none_or(|value| value != "1") {
+        return Ok("skipped".into());
+    }
+    let outcome = crate::keys::probe_system().map_or_else(String::from, |()| "ok".into());
+    println!("SMOKE_KEYCHAIN {outcome}");
+    Ok(outcome)
 }
 
 fn report(outcome: Result<(), String>) {
