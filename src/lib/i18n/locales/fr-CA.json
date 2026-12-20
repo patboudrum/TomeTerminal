@@ -1139,5 +1139,21 @@
   "ai.context.language": "Langue",
   "ai.context.scenario": "Scénario",
   "ai.context.session": "Session",
-  "ai.context.scene": "Scène"
+  "ai.context.scene": "Scène",
+  "ai.action.title": "Actions rapides",
+  "ai.action.help": "Une action écrit la question et coche le contexte dont elle a besoin. Rien n’est envoyé avant que vous ne cliquiez sur « Envoyer » : vous pouvez tout changer.",
+  "ai.action.interpret": "Interpréter l’oracle",
+  "ai.action.interpret.open": "Interpréter avec l’IA",
+  "ai.action.interpret.none": "Aucune consultation de l’oracle à interpréter.",
+  "ai.action.interpret.prompt": "Interprète ce résultat d’oracle dans le contexte de ma scène. Propose deux ou trois lectures possibles, courtes, sans trancher.",
+  "ai.action.develop": "Développer la scène",
+  "ai.action.develop.prompt": "Développe la scène en cours : l’ambiance, des détails que mon personnage pourrait remarquer et deux ou trois complications possibles. Sans décider de ce qui arrive.",
+  "ai.action.npc": "Un personnage",
+  "ai.action.npc.prompt": "Propose un personnage non joueur qui aurait sa place dans la scène en cours : nom, apparence, ce qu’il veut, ce qu’il cache.",
+  "ai.action.place": "Un lieu",
+  "ai.action.place.prompt": "Propose un lieu pour la suite de l’histoire : nom, ambiance, trois détails marquants, un danger ou un secret.",
+  "ai.action.table": "Une table",
+  "ai.action.table.prompt": "Crée une table aléatoire de 10 entrées (d10), numérotées de 1 à 10, une par ligne, courtes, sur le thème suivant : ",
+  "ai.action.summarize": "Résumer",
+  "ai.action.summarize.prompt": "Résume en quelques phrases ce qui s’est passé, d’après les entrées du journal fournies, puis liste les fils laissés ouverts."
 }

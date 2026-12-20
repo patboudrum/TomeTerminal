@@ -12,6 +12,7 @@
   import OracleOutcome from '$lib/oracles/ui/OracleOutcome.svelte';
   import SceneList from '$lib/oracles/ui/SceneList.svelte';
   import { currentTension, getLastEntry, oracleForm } from '$lib/oracles/ui/oracle.svelte';
+  import InterpretButton from '$lib/ai/chat/ui/InterpretButton.svelte';
   import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
   import { adoptSceneItems, getFreeItems, sceneFailed } from '$lib/oracles/scene/service.svelte';
   import { SCENE_KINDS } from '$lib/oracles/types';
@@ -48,6 +49,7 @@
     {#if getLastEntry()}
       {@const last = getLastEntry()!}
       <SendToJournal id={last.id} block={(say) => oracleBlock(last, say)} />
+      <InterpretButton entry={last} />
     {/if}
     <!-- Up here: the history itself is below the fold. -->
     {#if oracleHistoryFailed()}

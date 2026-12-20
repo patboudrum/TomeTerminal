@@ -59,6 +59,7 @@ export default defineConfig({
         'src/lib/ai/*.ts',
         'src/lib/ai/context/*.ts',
         'src/lib/ai/chat/*.ts',
+        'src/lib/ai/actions/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',

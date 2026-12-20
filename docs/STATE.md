@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.4 validée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.5 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -48,9 +48,13 @@ _Dernière mise à jour : 2026-12-20 (phase 8.4 validée)_
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
-- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.4 (chat contextuel) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.5** (actions contextuelles).
+- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.4 (chat contextuel) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.5 (actions contextuelles) réalisée, en attente de validation** (branche `feat/8-5-actions`, non fusionnée). Ensuite : **8.6** (marquage du contenu généré par l'IA).
 
 ## Fait (étape 8)
+- 8.5 : actions contextuelles (ADR-058), `src/lib/ai/actions/actions.ts` (six actions : interpréter l'oracle, développer la scène, personnage, lieu, table, résumer ; données pures),
+  `Ticks` = `{ ids, kinds }` (une action coche par type, la coche à la main l'emporte), `stageAction` / `takeFocus` dans `chat/service.svelte.ts`, rangée « Actions rapides » dans `ChatScreen`,
+  `ui/InterpretButton.svelte` sous le résultat de la page Oracles, clés `ai.action.*`. **Une action n'envoie rien** : question dans la zone de saisie + contexte coché, le joueur envoie. Aucune dépendance,
+  aucune commande native. Couverture 100 % maintenue (`ai/actions/*.ts`).
 - 8.4 : module « Assistant » (ADR-057), `src/lib/ai/context/` (`tokens` : estimation et jauge de la fenêtre ; `pieces` : le contexte en pièces cochables ; `selection` ; `prompt` : les messages exacts ; `journal` : quelles entrées),
   `src/lib/ai/chat/` (`conversation` : tours, flux, arrêt, « redemander » ; `service.svelte.ts` : l'état survit à la navigation ; `ui/{ChatScreen,ContextPanel,Transcript}`), route `/assistant`, icône, clés
   `module.assistant` / `ai.chat.*` / `ai.context.*`. **Rien n'est envoyé qui ne soit coché et visible** (aperçu des messages réels, destinataire, poids). **Aucune dépendance, aucune migration, aucune commande
@@ -131,6 +135,18 @@ _Dernière mise à jour : 2026-12-20 (phase 8.4 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.5, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (`ai` ≈ 540 ms). Le smoke test ne passe pas par l'écran de l'assistant.
+- **Écran (Chromium + faux pont Tauri, `node:sqlite`, faux Ollama ; pas WebKitGTK)**, même campagne que pour la 8.4 : sans consultation de l'oracle, « Interpréter l'oracle » est **grisé** ; après une consultation,
+  « Interpréter avec l'IA » (page Oracles) ouvre l'assistant, **focus dans la zone de saisie**, question + résultat de l'oracle écrits dedans, coches = consignes, campagne, scène ; le message système reçu par le faux
+  serveur a la scène et les faits de la campagne, **ni éléments ni journal**. « Développer la scène » coche éléments et journal ; **décocher les éléments à la main l'emporte** (le message reçu n'a pas
+  « Personnages ») ; la conversation précédente est gardée (4 messages). « Une table » laisse le curseur **à la fin**, après « sur le thème suivant : ». FR (Fantasy) et EN (Parchemin, 420 px), pas de débordement,
+  captures regardées.
+- `pnpm verify` vert (1 777 tests TS, 90 Rust), couverture 100 %.
+- **NON vérifié** : la **qualité des réponses** (aucun vrai modèle : le faux serveur répond toujours la même phrase) ; WebKitGTK et WebView2 pour l'écran ; le bouton depuis une **fenêtre détachée** (il est caché
+  par construction, non essayé en vrai) ; « Résumer », « Un personnage » et « Un lieu » **seulement par les tests de données** (leur contexte coché n'a pas été regardé à l'écran) ; clavier et lecteur d'écran sur la
+  rangée d'actions ; Windows.
 
 ## Vérifié (Fedora, 8.4, 2026-12-20)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (`ai` ≈ 540 ms). Le smoke test ne passe **pas** par l'écran de l'assistant.
@@ -842,6 +858,8 @@ _Dernière mise à jour : 2026-12-20 (phase 8.4 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.5) : pas d'action depuis la scène ou le journal (seulement l'assistant et la page Oracles) ni pour un jet ou un tirage de table ; pas d'insertion de la réponse (élément, journal, table importée : 8.6) ;
+  le bouton « Interpréter avec l'IA » est caché hors de la fenêtre principale ; les actions ne sont pas personnalisables ; la zone de saisie fait 3 lignes (courte pour une question d'action).
 - IA (8.4) : la conversation est en mémoire (perdue à la fermeture) et il n'y a pas de « envoyer au journal » (8.6) ; la fenêtre d'Ollama n'est pas lue (`/api/show`) donc pas de jauge avec lui ; l'historique n'est
   pas coupé quand la fenêtre est pleine (le joueur est averti) ; le panneau de contexte est **sous** la zone de saisie (à envisager à droite sur grand écran) ; les rails de 9 modules : Ctrl+9 = Réglages ;
   les pièces n'incluent ni fiches de personnage, ni tables, ni médias ; l'historique de jets est global, pas filtré par scène.

@@ -1139,5 +1139,21 @@
   "ai.context.language": "Language",
   "ai.context.scenario": "Scenario",
   "ai.context.session": "Session",
-  "ai.context.scene": "Scene"
+  "ai.context.scene": "Scene",
+  "ai.action.title": "Quick actions",
+  "ai.action.help": "An action writes the question and ticks the context it needs. Nothing is sent until you click “Send”: you can change everything.",
+  "ai.action.interpret": "Interpret the oracle",
+  "ai.action.interpret.open": "Interpret with AI",
+  "ai.action.interpret.none": "No oracle consultation to interpret.",
+  "ai.action.interpret.prompt": "Interpret this oracle result in the context of my scene. Offer two or three possible readings, short, without settling on one.",
+  "ai.action.develop": "Develop the scene",
+  "ai.action.develop.prompt": "Develop the current scene: the mood, details my character might notice, and two or three possible complications. Without deciding what happens.",
+  "ai.action.npc": "A character",
+  "ai.action.npc.prompt": "Suggest a non-player character who would fit in the current scene: name, appearance, what they want, what they hide.",
+  "ai.action.place": "A place",
+  "ai.action.place.prompt": "Suggest a place for the rest of the story: name, mood, three striking details, a danger or a secret.",
+  "ai.action.table": "A table",
+  "ai.action.table.prompt": "Create a random table of 10 entries (d10), numbered 1 to 10, one per line, short, on the following theme: ",
+  "ai.action.summarize": "Summarize",
+  "ai.action.summarize.prompt": "Summarize in a few sentences what has happened, from the journal entries provided, then list the threads left open."
 }
