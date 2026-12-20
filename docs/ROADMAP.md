@@ -123,7 +123,7 @@
 - [x] 8.3 Clés dans le trousseau système — **validée le 2026-12-20**
 - [x] 8.4 Chat contextuel (contexte visible et contrôlable avant envoi) — **validée le 2026-12-20**
 - [x] 8.5 Actions contextuelles (interpréter un oracle, développer une scène, générer PNJ/lieux/tables, résumer) — **validée le 2026-12-20**
-- [ ] 8.6 Marquage du contenu généré par IA
+- [~] 8.6 Marquage du contenu généré par IA — **réalisée le 2026-12-20, en attente de validation**
 
 ## Étape 9 — Skins complets et finition
 

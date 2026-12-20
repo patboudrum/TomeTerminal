@@ -1017,3 +1017,23 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : lancer « Développer » / « Résumer » depuis la scène ou le journal (seulement depuis l'assistant et l'oracle), insérer la réponse (un élément, une entrée de journal, une table importée) :
   c'est **8.6**, avec le marquage du contenu généré ; une action « interpréter » pour un jet de dés ou un tirage de table ; des actions définies par le joueur.
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-059 — Marquage du contenu généré par IA : un bloc qui le dit, dans le journal (phase 8.6 ; applique ADR-041, ADR-043 et ADR-057)
+- **Principe** : ce qu'un modèle écrit n'entre dans les données du joueur que **sur un geste** (« Ajouter au journal » sous chaque réponse de l'assistant) et **toujours marqué**. Le marquage n'est pas
+  une option : on ne peut pas l'éteindre, et rien n'entre sans lui. Aucune dépendance, aucune migration, aucune commande native.
+- **Forme** (`src/lib/journal/ai-block.ts`, pure) : une **citation** Markdown dont la première ligne est `**✦ Généré par IA** · <modèle>`, suivie de la réponse telle qu'elle est venue (c'est du Markdown :
+  le joueur a demandé une réponse, il l'a comme elle est), chaque ligne citée. Les mots sont **figés dans la langue de l'insertion** (comme en ADR-041) ; le **signe `✦` est le marqueur**, indépendant de la
+  langue : un journal écrit en français et relu dans une application en anglais se reconnaît encore. Le nom du modèle est celui **qui a écrit la réponse** (gardé sur le tour, `Turn.model`), pas celui
+  qui est choisi aujourd'hui ; ses caractères de mise en forme sont neutralisés (`plain`).
+- **Reconnaissance et affichage** : une règle de `markdown-it` (`render.ts`) donne la classe `ai-generated` à une citation dont la première ligne **commence par un passage en gras qui commence par `✦`**
+  (rien d'autre : une citation du joueur, ou qui cite le signe plus loin, reste ordinaire). L'aperçu la montre avec une **bordure pointillée** à la couleur d'accent et un fond de panneau — **plus qu'une couleur**
+  (pointillé + le mot) — et l'**export** (HTML, impression) garde le pointillé et le mot, sans les couleurs de la peau (ADR-043). Le texte du bloc reste cherchable (recherche plein texte du journal).
+- **Sûr** : le rendu ne change pas ses garanties (ADR-041/043) : HTML brut montré comme du texte, liens jamais suivis, images jamais chargées (testé sur un bloc marqué). Une réponse de modèle ne peut donc
+  ni exécuter ni faire charger quoi que ce soit en entrant dans le journal.
+- **Où** : le bloc passe par `sendToJournal`, comme un jet ou un résultat d'oracle (entrée de la scène en cours, autre fenêtre si le journal en a une). Le même bouton et ses messages (`SendToJournal`) servent ;
+  il n'apparaît que **sous une réponse qui a des mots** (terminée, arrêtée ou interrompue : ce qui est venu est ce qui entre) et **seulement avec une campagne** (le journal en est une partie). L'assistant
+  nomme maintenant le modèle sur chaque réponse (« Assistant · mistral:7b »).
+- **Pas fait ici** : créer un **élément** (personnage, lieu) ou **importer une table** depuis une réponse (le marquage devrait y suivre : un préfixe dans la description, et une table à part) ; un **filtre** ou une
+  **pastille** « IA » dans la liste du journal, et un export « sans le contenu IA » ; un bouton **Copier** (le presse-papiers n'est pas encore utilisé dans l'application : rien d'essayé sous WebKitGTK ni WebView2) ;
+  le marquage d'un texte **modifié** par le joueur après coup (le bloc reste marqué tant que son en-tête est là : c'est au joueur de l'enlever s'il a tout réécrit) ; un réglage pour le texte du marquage.
+- **Vérifié** : voir `docs/STATE.md`.

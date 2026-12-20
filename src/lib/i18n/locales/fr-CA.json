@@ -1155,5 +1155,6 @@
   "ai.action.table": "Une table",
   "ai.action.table.prompt": "Crée une table aléatoire de 10 entrées (d10), numérotées de 1 à 10, une par ligne, courtes, sur le thème suivant : ",
   "ai.action.summarize": "Résumer",
-  "ai.action.summarize.prompt": "Résume en quelques phrases ce qui s’est passé, d’après les entrées du journal fournies, puis liste les fils laissés ouverts."
+  "ai.action.summarize.prompt": "Résume en quelques phrases ce qui s’est passé, d’après les entrées du journal fournies, puis liste les fils laissés ouverts.",
+  "ai.mark": "Généré par IA"
 }

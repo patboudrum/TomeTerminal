@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.5 validée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.6 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -48,9 +48,12 @@ _Dernière mise à jour : 2026-12-20 (phase 8.5 validée)_
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
-- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.4 (chat contextuel) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.5 (actions contextuelles) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.6** (marquage du contenu généré par l'IA).
+- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.4 (chat contextuel) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.5 (actions contextuelles) validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.6 (marquage du contenu généré par l'IA) réalisée, en attente de validation** (branche `feat/8-6-marking`, non fusionnée) : dernière phase de l'étape 8. Ensuite : **étape 9** (skins complets et finition).
 
 ## Fait (étape 8)
+- 8.6 : marquage du contenu généré (ADR-059), `src/lib/journal/ai-block.ts` (`aiBlock`, `AI_MARK` = `✦`), règle `markdown-it` qui donne la classe `ai-generated` (`render.ts`), style pointillé dans l'aperçu
+  et l'export, `Turn.model`, bouton « Ajouter au journal » sous chaque réponse (`SendToJournal` réutilisé), modèle nommé sur chaque réponse, clé `ai.mark`. **Marqué toujours, sur geste seulement.** Aucune
+  dépendance, aucune migration, aucune commande native.
 - 8.5 : actions contextuelles (ADR-058), `src/lib/ai/actions/actions.ts` (six actions : interpréter l'oracle, développer la scène, personnage, lieu, table, résumer ; données pures),
   `Ticks` = `{ ids, kinds }` (une action coche par type, la coche à la main l'emporte), `stageAction` / `takeFocus` dans `chat/service.svelte.ts`, rangée « Actions rapides » dans `ChatScreen`,
   `ui/InterpretButton.svelte` sous le résultat de la page Oracles, clés `ai.action.*`. **Une action n'envoie rien** : question dans la zone de saisie + contexte coché, le joueur envoie. Aucune dépendance,
@@ -135,6 +138,16 @@ _Dernière mise à jour : 2026-12-20 (phase 8.5 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.6, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**. Le smoke test ne passe pas par l'assistant ni par le journal.
+- **Écran (Chromium + faux pont Tauri, `node:sqlite`, faux Ollama ; pas WebKitGTK)**, même campagne que pour la 8.4 : une réponse reçue, « Ajouter au journal » → **la base contient** `> **✦ Généré par IA** · mistral:7b`
+  puis la réponse citée, **à la suite de l'entrée de la scène en cours** (elle n'a pas été remplacée) ; dans l'aperçu du journal la citation est **pointillée, sur fond de panneau**, une seule `blockquote.ai-generated` ;
+  « Assistant · mistral:7b » sur la réponse. Les tests couvrent : la forme du bloc, un modèle inconnu, des fins de ligne Windows, le nom du modèle neutralisé, la classe (aperçu et export) et **son absence** sur
+  une citation ordinaire ou qui cite le signe plus loin, du HTML et un lien dans la réponse qui restent inertes.
+- `pnpm verify` vert (1 782 tests TS, 90 Rust), couverture 100 %.
+- **NON vérifié** : l'**export** (HTML, impression) ouvert pour de vrai (seule la classe est testée, pas le rendu du pointillé sur papier) ; EN et Parchemin pour cet écran (le texte `ai.mark` EN existe, je ne l'ai
+  pas regardé) ; l'insertion depuis une **fenêtre détachée** (même chemin que les jets, non essayé ici) ; WebKitGTK et WebView2 ; clavier et lecteur d'écran sur le bouton ; Windows.
 
 ## Vérifié (Fedora, 8.5, 2026-12-20)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0** (`ai` ≈ 540 ms). Le smoke test ne passe pas par l'écran de l'assistant.
@@ -858,6 +871,8 @@ _Dernière mise à jour : 2026-12-20 (phase 8.5 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.6) : pas de création d'**élément** ni d'**import de table** depuis une réponse ; pas de pastille ou de filtre « IA » dans la liste du journal, ni d'export sans contenu IA ; pas de bouton « Copier » ;
+  un bloc réécrit à la main reste marqué tant que son en-tête est là ; le texte du marquage n'est pas réglable.
 - IA (8.5) : pas d'action depuis la scène ou le journal (seulement l'assistant et la page Oracles) ni pour un jet ou un tirage de table ; pas d'insertion de la réponse (élément, journal, table importée : 8.6) ;
   le bouton « Interpréter avec l'IA » est caché hors de la fenêtre principale ; les actions ne sont pas personnalisables ; la zone de saisie fait 3 lignes (courte pour une question d'action).
 - IA (8.4) : la conversation est en mémoire (perdue à la fermeture) et il n'y a pas de « envoyer au journal » (8.6) ; la fenêtre d'Ollama n'est pas lue (`/api/show`) donc pas de jauge avec lui ; l'historique n'est
