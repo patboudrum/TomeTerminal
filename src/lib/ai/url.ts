@@ -3,8 +3,8 @@ export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
 
 /**
  * The base address as it is kept, or `null` when it is not one the native side would accept:
- * plain `http` (TLS comes with the online providers, 8.2), a host, no credentials, no query, no
- * fragment. `localhost:11434` is read as `http://localhost:11434`.
+ * `http` or `https`, a host, no credentials, no query, no fragment. `localhost:11434` is read as
+ * `http://localhost:11434`.
  */
 export function normalizeBaseUrl(input: string): string | null {
   const text = input.trim();
@@ -17,7 +17,7 @@ export function normalizeBaseUrl(input: string): string | null {
     return null;
   }
   const plain =
-    url.protocol === 'http:' &&
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
     url.hostname !== '' &&
     url.username === '' &&
     url.password === '' &&

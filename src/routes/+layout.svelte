@@ -83,7 +83,14 @@
   // The assistant is looked at again when it is turned on or its address changes, in every window
   // (a detached settings screen included), and at start. Nothing is asked while it is off (the
   // default). A string, so that another setting changing does not wake this up.
-  const assistant = $derived(`${getChoices().aiEnabled === true}|${getChoices().aiUrl ?? ''}`);
+  const assistant = $derived(
+    [
+      getChoices().aiEnabled === true,
+      getChoices().aiProvider ?? '',
+      getChoices().aiUrl ?? '',
+      getChoices().aiOpenAiUrl ?? ''
+    ].join('|')
+  );
   $effect(() => {
     void assistant;
     untrack(() => void refreshAi());

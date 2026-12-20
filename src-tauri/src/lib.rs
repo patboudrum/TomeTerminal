@@ -55,6 +55,8 @@ pub fn run() {
             commands::list_campaigns,
             commands::delete_campaign,
             ai::ai_get,
+            ai::ai_stream,
+            ai::ai_cancel,
             archive::copy_campaign,
             archive::export_campaign,
             archive::import_campaign,
@@ -81,7 +83,7 @@ pub fn run() {
             smoke::smoke_pick_pdf,
             smoke::smoke_add_media,
             smoke::smoke_archive,
-            smoke::smoke_ollama
+            smoke::smoke_ai
         ])
         .setup(move |app| {
             let chosen = std::env::var_os(HOME_VARIABLE).map(PathBuf::from);
@@ -91,6 +93,7 @@ pub fn run() {
                 None => Paths::new(app.path().app_config_dir()?, app.path().app_data_dir()?),
             };
             app.manage(paths);
+            app.manage(ai::Streams::default());
             if smoke {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || smoke::run(handle, temporary.as_deref()));

@@ -10,7 +10,9 @@ describe('normalizeBaseUrl', () => {
     ['http://localhost', 'http://localhost'],
     ['HTTP://LocalHost:80/', 'http://localhost'],
     ['http://[::1]:11434', 'http://[::1]:11434'],
-    ['http://localhost:1234/v1//', 'http://localhost:1234/v1']
+    ['http://localhost:1234/v1//', 'http://localhost:1234/v1'],
+    ['https://openrouter.ai/api/v1', 'https://openrouter.ai/api/v1'],
+    ['HTTPS://Example.org:443/v1/', 'https://example.org/v1']
   ])('reads %j as %j', (input, expected) => {
     expect(normalizeBaseUrl(input)).toBe(expected);
   });
@@ -18,7 +20,6 @@ describe('normalizeBaseUrl', () => {
   it.each([
     '',
     '   ',
-    'https://localhost:11434',
     'ftp://localhost',
     'file:///etc/passwd',
     'javascript:alert(1)',

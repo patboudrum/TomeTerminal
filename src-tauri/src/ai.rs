@@ -1,21 +1,35 @@
-//! Network access of the AI providers (ADR-054). The page never opens a connection itself: the
-//! CSP keeps `connect-src` closed, and the keys of phase 8.3 will be added here, on the native
-//! side, so that they never reach the page.
+//! Network access of the AI providers (ADR-054, ADR-055). The page never opens a connection
+//! itself: the CSP keeps `connect-src` closed, and the keys of phase 8.3 will be added here, on
+//! the native side, so that they never reach the page.
 //!
-//! One bounded GET: only `http`, no credentials in the address, no redirect followed, a delay, a
-//! size limit. What the answer means is the business of the TypeScript providers.
+//! Two doors: a bounded GET (`ai_get`) and a POST whose answer comes back in pieces
+//! (`ai_stream`, stopped by `ai_cancel`). Both: `http` or `https`, no credentials in the address,
+//! no redirect followed, a delay, a size limit. What an answer means is the business of the
+//! TypeScript providers.
 
+use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 use std::time::Duration;
 
+use futures_util::future::{AbortHandle, Abortable};
 use reqwest::{redirect, Client, Url};
 use serde::Serialize;
+use tauri::ipc::Channel;
+use tauri::WebviewWindow;
 
-/// An answer of a provider is a list of models or a few words; far above that is not one.
+/// An answer of a provider is a list of models or a few words; far above that is not one. The
+/// same bound holds for everything one stream says.
 pub const MAX_BODY: usize = 8 * 1024 * 1024;
+
+/// What of a refused request is read to tell why: an error message is short.
+const MAX_ERROR_BODY: usize = 16 * 1024;
 
 /// Shorter than this is a mistake of the caller; longer, a request that hangs for good.
 const MIN_TIMEOUT_MS: u64 = 200;
-const MAX_TIMEOUT_MS: u64 = 60_000;
+const MAX_TIMEOUT_MS: u64 = 120_000;
+
+/// Connecting is quick or never: a model that thinks is not a connection that waits.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,11 +38,22 @@ pub struct Reply {
     pub body: String,
 }
 
-/// The address to call, or `invalidUrl`. `https` waits for the phase that brings a TLS stack
-/// (8.2): until then it is refused rather than failing later with an obscure message.
+/// What a stream tells the page, in this order: `head` once, `text` as many times as needed,
+/// then `end` once if nothing went wrong (the command's own answer may come before the last
+/// messages of a channel: only `end` says that all of them are there).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum StreamEvent {
+    Head { status: u16 },
+    Text { text: String },
+    End,
+}
+
+/// The address to call, or `invalidUrl`: `http` or `https`, a host, no credentials, no query, no
+/// fragment.
 pub fn check_url(raw: &str) -> Result<Url, &'static str> {
     let url = Url::parse(raw).map_err(|_| "invalidUrl")?;
-    let plain = url.scheme() == "http"
+    let plain = matches!(url.scheme(), "http" | "https")
         && url.host_str().is_some_and(|host| !host.is_empty())
         && url.username().is_empty()
         && url.password().is_none()
@@ -45,11 +70,31 @@ pub fn clamp_timeout(milliseconds: u64) -> Duration {
     Duration::from_millis(milliseconds.clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS))
 }
 
-/// `timeout` and `offline` (nothing accepted the connection) are told apart from the rest
+/// What a failed connection says on the way down, for a failure of the secure channel: a
+/// certificate that is refused (expired, unknown issuer, another name) or a server that does not
+/// speak TLS where `https` was written.
+fn is_tls(error: &reqwest::Error) -> bool {
+    let mut cause = std::error::Error::source(error);
+    while let Some(next) = cause {
+        let text = next.to_string().to_lowercase();
+        if ["certificate", "corrupt message", "handshake", "tls"]
+            .iter()
+            .any(|word| text.contains(word))
+        {
+            return true;
+        }
+        cause = next.source();
+    }
+    false
+}
+
+/// `timeout`, `offline` (nothing accepted the connection) and `tls` are told apart from the rest
 /// because the player is told different things.
 fn classify(error: &reqwest::Error) -> &'static str {
     if error.is_timeout() {
         "timeout"
+    } else if error.is_connect() && is_tls(error) {
+        "tls"
     } else if error.is_connect() {
         "offline"
     } else {
@@ -57,20 +102,37 @@ fn classify(error: &reqwest::Error) -> &'static str {
     }
 }
 
-/// Errors are codes the page translates: `invalidUrl`, `offline`, `timeout`, `tooLarge`,
+/// `timeout`: how long a whole GET may take, or how long a stream may say nothing.
+fn client(url: &Url, timeout: Duration, whole: bool) -> Result<Client, &'static str> {
+    let builder = Client::builder()
+        // A redirect would send the request to an address nobody checked.
+        .redirect(redirect::Policy::none())
+        .connect_timeout(CONNECT_TIMEOUT.min(timeout))
+        .user_agent("TomeTerminal");
+    let builder = if whole {
+        builder.timeout(timeout)
+    } else {
+        builder.read_timeout(timeout)
+    };
+    // The system proxy would carry a request of this machine's own network somewhere else; a
+    // service on the Internet may be reached through the one the system gives.
+    let builder = if url.scheme() == "http" {
+        builder.no_proxy()
+    } else {
+        builder
+    };
+    builder.build().map_err(|_| "failed")
+}
+
+/// Errors are codes the page translates: `invalidUrl`, `offline`, `timeout`, `tls`, `tooLarge`,
 /// `badResponse` (not text) and `failed`. A status other than 2xx is **not** an error here.
 pub async fn fetch(raw: &str, timeout: Duration) -> Result<Reply, &'static str> {
     let url = check_url(raw)?;
-    let client = Client::builder()
-        // A redirect would send the request to an address nobody checked.
-        .redirect(redirect::Policy::none())
-        // The system proxy would carry a local request to somewhere else.
-        .no_proxy()
-        .timeout(timeout)
-        .user_agent("TomeTerminal")
-        .build()
-        .map_err(|_| "failed")?;
-    let mut response = client.get(url).send().await.map_err(|e| classify(&e))?;
+    let mut response = client(&url, timeout, true)?
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| classify(&e))?;
     let status = response.status().as_u16();
     if response
         .content_length()
@@ -89,11 +151,174 @@ pub async fn fetch(raw: &str, timeout: Duration) -> Result<Reply, &'static str> 
     Ok(Reply { status, body })
 }
 
+/// Cuts what is complete text off `pending`; a character that is cut in two by the end of a
+/// piece waits for the next one. Bytes that can never be text are `badResponse`.
+fn take_text(pending: &mut Vec<u8>) -> Result<String, &'static str> {
+    match std::str::from_utf8(pending) {
+        Ok(text) => {
+            let text = text.to_owned();
+            pending.clear();
+            Ok(text)
+        }
+        Err(error) if error.error_len().is_none() => {
+            let text = String::from_utf8_lossy(&pending[..error.valid_up_to()]).into_owned();
+            pending.drain(..error.valid_up_to());
+            Ok(text)
+        }
+        Err(_) => Err("badResponse"),
+    }
+}
+
+/// POSTs `body` (JSON text) and hands every piece of the answer to `emit`, which says whether to
+/// go on (`false`: the page is gone). `idle` is how long the server may say nothing. A status
+/// other than 2xx is told by `head`, followed by what the server says, cut short: the page
+/// decides what it means.
+pub async fn stream(
+    raw: &str,
+    body: String,
+    idle: Duration,
+    mut emit: impl FnMut(StreamEvent) -> bool,
+) -> Result<(), &'static str> {
+    let url = check_url(raw)?;
+    let mut response = client(&url, idle, false)?
+        .post(url)
+        .header("Content-Type", "application/json")
+        .header(
+            "Accept",
+            "text/event-stream, application/x-ndjson, application/json",
+        )
+        .body(body)
+        .send()
+        .await
+        .map_err(|e| classify(&e))?;
+    let status = response.status().as_u16();
+    let refused = !response.status().is_success();
+    if !emit(StreamEvent::Head { status }) {
+        return Err("cancelled");
+    }
+    let limit = if refused { MAX_ERROR_BODY } else { MAX_BODY };
+    let (mut total, mut pending) = (0_usize, Vec::new());
+    while let Some(chunk) = response.chunk().await.map_err(|e| classify(&e))? {
+        total += chunk.len();
+        if total > limit {
+            // An error message is cut short; a stream that goes on for ever is not one.
+            if refused {
+                break;
+            }
+            return Err("tooLarge");
+        }
+        pending.extend_from_slice(&chunk);
+        let text = take_text(&mut pending)?;
+        if !text.is_empty() && !emit(StreamEvent::Text { text }) {
+            return Err("cancelled");
+        }
+    }
+    // Something left over is a character that never ended.
+    if !pending.is_empty() && !refused {
+        return Err("badResponse");
+    }
+    emit(StreamEvent::End);
+    Ok(())
+}
+
+/// Streams that are under way, and the ones that were stopped before they were under way.
+#[derive(Default)]
+struct StreamTable {
+    running: HashMap<String, AbortHandle>,
+    /// A stop can overtake its stream (two messages, two tasks): it waits here for it. The page
+    /// only stops streams it has started, so this stays empty or very small; it is bounded all
+    /// the same.
+    early: HashSet<String>,
+}
+
+const MAX_EARLY: usize = 64;
+
+/// The streams under way, so that the page can stop one. Keyed by window and number: two
+/// windows count from the same start.
+#[derive(Default)]
+pub struct Streams(Mutex<StreamTable>);
+
+impl Streams {
+    fn key(window: &str, id: u32) -> String {
+        format!("{window}:{id}")
+    }
+
+    /// `false` when the stream was stopped before it began: it must not run.
+    fn begin(&self, key: String, handle: AbortHandle) -> bool {
+        let Ok(mut table) = self.0.lock() else {
+            return true;
+        };
+        if table.early.remove(&key) {
+            return false;
+        }
+        table.running.insert(key, handle);
+        true
+    }
+
+    fn end(&self, key: &str) {
+        if let Ok(mut table) = self.0.lock() {
+            table.running.remove(key);
+        }
+    }
+
+    /// `true` for a stream that was running. One that is not (yet, or any more) is remembered
+    /// for the moment it starts, if it does.
+    pub fn cancel(&self, window: &str, id: u32) -> bool {
+        let key = Self::key(window, id);
+        let Ok(mut table) = self.0.lock() else {
+            return false;
+        };
+        if let Some(handle) = table.running.remove(&key) {
+            handle.abort();
+            return true;
+        }
+        if table.early.len() >= MAX_EARLY {
+            table.early.clear();
+        }
+        table.early.insert(key);
+        false
+    }
+}
+
 #[tauri::command]
 pub async fn ai_get(url: String, timeout_ms: u64) -> Result<Reply, String> {
     fetch(&url, clamp_timeout(timeout_ms))
         .await
         .map_err(String::from)
+}
+
+/// Runs the stream numbered `id` of this window; ends with `Ok` when the server is done and
+/// `cancelled` when `ai_cancel` (or the page going away) stopped it.
+#[tauri::command]
+pub async fn ai_stream(
+    window: WebviewWindow,
+    streams: tauri::State<'_, Streams>,
+    id: u32,
+    url: String,
+    body: String,
+    idle_ms: u64,
+    on_event: Channel<StreamEvent>,
+) -> Result<(), String> {
+    let key = Streams::key(window.label(), id);
+    let (handle, registration) = AbortHandle::new_pair();
+    if !streams.begin(key.clone(), handle) {
+        return Err("cancelled".into());
+    }
+    let work = stream(&url, body, clamp_timeout(idle_ms), |event| {
+        on_event.send(event).is_ok()
+    });
+    let outcome = Abortable::new(work, registration).await;
+    streams.end(&key);
+    match outcome {
+        Ok(result) => result.map_err(String::from),
+        Err(_) => Err("cancelled".into()),
+    }
+}
+
+/// Stops a stream of this window; one that is already over is left alone.
+#[tauri::command]
+pub fn ai_cancel(window: WebviewWindow, streams: tauri::State<'_, Streams>, id: u32) -> bool {
+    streams.cancel(window.label(), id)
 }
 
 #[cfg(test)]
@@ -147,7 +372,6 @@ mod tests {
             "localhost:11434",
             "ftp://localhost",
             "file:///etc/passwd",
-            "https://localhost:11434",
             "http://user@localhost",
             "http://user:secret@localhost",
             "http://localhost?key=1",
@@ -163,7 +387,7 @@ mod tests {
     fn the_delay_stays_within_bounds() {
         assert_eq!(clamp_timeout(0), Duration::from_millis(200));
         assert_eq!(clamp_timeout(3_000), Duration::from_secs(3));
-        assert_eq!(clamp_timeout(u64::MAX), Duration::from_secs(60));
+        assert_eq!(clamp_timeout(u64::MAX), Duration::from_secs(120));
     }
 
     #[test]
@@ -250,7 +474,268 @@ mod tests {
     #[test]
     fn a_bad_address_is_refused_before_any_connection() {
         let outcome =
-            tauri::async_runtime::block_on(fetch("https://example.org", Duration::from_secs(1)));
+            tauri::async_runtime::block_on(fetch("ftp://example.org", Duration::from_secs(1)));
         assert_eq!(outcome.err(), Some("invalidUrl"));
+    }
+
+    // ---- streams ----
+
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    enum Part {
+        Bytes(Vec<u8>),
+        Wait(u64),
+    }
+
+    /// Answers `head`, then writes the parts one by one; `gone` becomes true once the client has
+    /// hung up (a write that fails, or a read that returns).
+    fn serve_parts(head: &str, parts: Vec<Part>) -> (String, Arc<AtomicBool>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+        let address = format!("http://{}", listener.local_addr().expect("an address"));
+        let gone = Arc::new(AtomicBool::new(false));
+        let (flag, head) = (gone.clone(), head.to_owned());
+        std::thread::spawn(move || {
+            let Ok((mut stream, _)) = listener.accept() else {
+                return;
+            };
+            let mut request = [0_u8; 4096];
+            let _ = stream.read(&mut request);
+            let _ = stream
+                .write_all(format!("HTTP/1.1 {head}\r\nConnection: close\r\n\r\n").as_bytes());
+            let _ = stream.flush();
+            for part in parts {
+                match part {
+                    Part::Wait(ms) => std::thread::sleep(Duration::from_millis(ms)),
+                    Part::Bytes(bytes) => {
+                        if stream
+                            .write_all(&bytes)
+                            .and_then(|()| stream.flush())
+                            .is_err()
+                        {
+                            flag.store(true, Ordering::SeqCst);
+                            return;
+                        }
+                    }
+                }
+            }
+        });
+        (address, gone)
+    }
+
+    fn bytes(text: &str) -> Part {
+        Part::Bytes(text.as_bytes().to_vec())
+    }
+
+    fn run(address: &str, idle: Duration) -> (Vec<StreamEvent>, Result<(), &'static str>) {
+        let mut seen = Vec::new();
+        let outcome = tauri::async_runtime::block_on(stream(address, "{}".into(), idle, |event| {
+            seen.push(event);
+            true
+        }));
+        (seen, outcome)
+    }
+
+    fn text_of(events: &[StreamEvent]) -> String {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                StreamEvent::Text { text } => Some(text.as_str()),
+                StreamEvent::Head { .. } | StreamEvent::End => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_stream_tells_its_status_then_its_text_in_order() {
+        let (address, _) = serve_parts(
+            "200 OK",
+            vec![
+                bytes("data: un\n\n"),
+                Part::Wait(50),
+                bytes("data: deux\n\n"),
+            ],
+        );
+        let (events, outcome) = run(&address, Duration::from_secs(5));
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(events[0], StreamEvent::Head { status: 200 });
+        assert_eq!(text_of(&events), "data: un\n\ndata: deux\n\n");
+        assert_eq!(events.last(), Some(&StreamEvent::End));
+    }
+
+    #[test]
+    fn a_character_cut_between_two_pieces_is_put_back_together() {
+        let word = "élan 🐉".as_bytes().to_vec();
+        // Every byte alone: each multi-byte character is cut at every possible place.
+        let parts = word
+            .iter()
+            .flat_map(|byte| [Part::Bytes(vec![*byte]), Part::Wait(5)])
+            .collect();
+        let (address, _) = serve_parts("200 OK", parts);
+        let (events, outcome) = run(&address, Duration::from_secs(5));
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(text_of(&events), "élan 🐉");
+    }
+
+    #[test]
+    fn a_refusal_comes_with_its_status_and_what_the_server_says() {
+        let (address, _) = serve_parts(
+            "401 Unauthorized",
+            vec![bytes(r#"{"error":{"message":"no key"}}"#)],
+        );
+        let (events, outcome) = run(&address, Duration::from_secs(5));
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(events[0], StreamEvent::Head { status: 401 });
+        assert_eq!(text_of(&events), r#"{"error":{"message":"no key"}}"#);
+    }
+
+    #[test]
+    fn what_a_refusal_says_is_cut_short() {
+        let (address, _) = serve_parts(
+            "500 Oops",
+            vec![Part::Bytes(vec![b'x'; MAX_ERROR_BODY * 3])],
+        );
+        let (events, outcome) = run(&address, Duration::from_secs(5));
+        assert_eq!(outcome, Ok(()));
+        assert!(text_of(&events).len() <= MAX_ERROR_BODY);
+    }
+
+    #[test]
+    fn a_server_that_goes_quiet_is_a_timeout() {
+        let (address, _) = serve_parts("200 OK", vec![bytes("a"), Part::Wait(3_000)]);
+        let started = std::time::Instant::now();
+        let (events, outcome) = run(&address, Duration::from_millis(300));
+        assert_eq!(outcome, Err("timeout"));
+        // What came before is not lost.
+        assert_eq!(text_of(&events), "a");
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn a_stream_that_never_ends_is_stopped_at_the_limit() {
+        let (address, _) = serve_parts("200 OK", vec![Part::Bytes(vec![b'a'; MAX_BODY + 1])]);
+        let (_, outcome) = run(&address, Duration::from_secs(5));
+        assert_eq!(outcome, Err("tooLarge"));
+    }
+
+    #[test]
+    fn what_is_not_text_is_refused_and_so_is_a_text_that_stops_in_a_character() {
+        let (address, _) = serve_parts("200 OK", vec![Part::Bytes(vec![b'a', 0xff, b'b'])]);
+        assert_eq!(run(&address, Duration::from_secs(5)).1, Err("badResponse"));
+        let (address, _) = serve_parts("200 OK", vec![Part::Bytes(vec![b'a', 0xc3])]);
+        assert_eq!(run(&address, Duration::from_secs(5)).1, Err("badResponse"));
+    }
+
+    #[test]
+    fn a_page_that_is_gone_stops_the_stream_and_the_connection() {
+        let (address, gone) = serve_parts(
+            "200 OK",
+            (0..100)
+                .flat_map(|_| [bytes("x"), Part::Wait(20)])
+                .collect(),
+        );
+        let outcome = tauri::async_runtime::block_on(stream(
+            &address,
+            "{}".into(),
+            Duration::from_secs(5),
+            |event| !matches!(event, StreamEvent::Text { .. }),
+        ));
+        assert_eq!(outcome, Err("cancelled"));
+        std::thread::sleep(Duration::from_millis(500));
+        assert!(
+            gone.load(Ordering::SeqCst),
+            "the server saw the client leave"
+        );
+    }
+
+    #[test]
+    fn cancelling_stops_a_stream_at_once_and_closes_the_connection() {
+        let (address, gone) = serve_parts(
+            "200 OK",
+            std::iter::once(bytes("first"))
+                .chain((0..200).flat_map(|_| [Part::Wait(25), bytes(".")]))
+                .collect(),
+        );
+        let streams = Streams::default();
+        let (handle, registration) = AbortHandle::new_pair();
+        assert!(streams.begin(Streams::key("main", 7), handle));
+        let started = std::time::Instant::now();
+        let outcome = tauri::async_runtime::block_on(async {
+            let work = stream(&address, "{}".into(), Duration::from_secs(30), |event| {
+                // Stop as soon as the first text has come.
+                if matches!(event, StreamEvent::Text { .. }) {
+                    assert!(streams.cancel("main", 7));
+                }
+                true
+            });
+            Abortable::new(work, registration).await
+        });
+        assert!(outcome.is_err(), "the stream was aborted");
+        assert!(started.elapsed() < Duration::from_secs(2));
+        // Stopping again, or a stream that never was, is not an error.
+        assert!(!streams.cancel("main", 7));
+        std::thread::sleep(Duration::from_millis(600));
+        assert!(
+            gone.load(Ordering::SeqCst),
+            "the server saw the client leave"
+        );
+    }
+
+    #[test]
+    fn a_stop_that_overtakes_its_stream_is_not_lost() {
+        let streams = Streams::default();
+        // The stop comes first: nothing runs yet.
+        assert!(!streams.cancel("main", 3));
+        let (handle, _) = AbortHandle::new_pair();
+        assert!(
+            !streams.begin(Streams::key("main", 3), handle),
+            "the stream must not start"
+        );
+        // It was used up: the next stream with this number runs.
+        let (handle, _) = AbortHandle::new_pair();
+        assert!(streams.begin(Streams::key("main", 3), handle));
+        // Another window's stream with the same number was not concerned.
+        assert!(!streams.cancel("detached-play", 3));
+        let (handle, _) = AbortHandle::new_pair();
+        assert!(streams.begin(Streams::key("main", 4), handle));
+    }
+
+    #[test]
+    fn what_is_waiting_for_a_stream_that_never_comes_is_bounded() {
+        let streams = Streams::default();
+        for id in 0..1000 {
+            streams.cancel("main", id);
+        }
+        assert!(streams.0.lock().unwrap().early.len() <= MAX_EARLY);
+    }
+
+    #[test]
+    fn streams_of_two_windows_do_not_meet() {
+        let streams = Streams::default();
+        let (first, _) = AbortHandle::new_pair();
+        let (second, _) = AbortHandle::new_pair();
+        assert!(streams.begin(Streams::key("main", 1), first));
+        assert!(streams.begin(Streams::key("detached-play", 1), second));
+        assert!(streams.cancel("detached-play", 1));
+        assert!(streams.cancel("main", 1));
+    }
+
+    #[test]
+    fn a_stream_to_nowhere_says_so() {
+        let address = {
+            let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+            format!("http://{}", listener.local_addr().expect("an address"))
+        };
+        assert_eq!(run(&address, Duration::from_secs(5)).1, Err("offline"));
+        assert_eq!(run("ftp://x", Duration::from_secs(5)).1, Err("invalidUrl"));
+    }
+
+    #[test]
+    fn tls_is_spoken_or_the_request_fails() {
+        // A server that speaks plain HTTP behind an https address is not a connection.
+        let plain = serve(http("200 OK", "", b"hello"), Duration::ZERO);
+        let secure = plain.replacen("http://", "https://", 1);
+        let outcome = get(&secure, "/");
+        assert_eq!(outcome.err(), Some("tls"));
     }
 }

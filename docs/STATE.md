@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.1 validée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.2 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -50,6 +50,10 @@ _Dernière mise à jour : 2026-12-20 (phase 8.1 validée)_
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
 
 ## Fait (étape 8)
+- 8.2 : chat en flux et API compatibles OpenAI (ADR-055), `src-tauri/src/ai.rs` (`ai_stream`, `ai_cancel`, `Streams`, https, délai d'inactivité, erreur `tls`), `src/lib/ai/`
+  (`errors`, `lines` (NDJSON, SSE), `queue`, `request`, `openai`, `providers`, `chat`, `usage`, `ui/{ProviderPicker,ModelPicker,TryModel,messages}`, `testing/transport`),
+  `tauriAi` (transport `{ get, stream }`, `Channel`) dans `storage/tauri.ts`, réglages `aiProvider` / `aiOpenAiUrl`, « Essayer le modèle » dans les Réglages. **Nouvelles dépendances** :
+  `reqwest` + `rustls` (≈ 40 paquets au verrou, **+3,5 Mo** au binaire) et `futures-util` (déjà au verrou). Aucune migration. Couverture 100 % maintenue (`src/lib/ai/*.ts`).
 - 8.1 : fournisseurs d'IA (ADR-054), `src-tauri/src/ai.rs` (commande `ai_get` : GET `http` borné, sans redirection ni proxy, 8 Mio, délai), `src/lib/ai/`
   (`types`, `url`, `ollama`, `check`, `refresh`, `size`, `service.svelte`, `self-check`, `ui/{AiSettings,AiIndicator}.svelte`), réglages `aiEnabled` / `aiUrl` / `aiModel`,
   section « Intelligence artificielle » des Réglages, lien d'état dans la barre d'état (seulement IA allumée), clés `ai.*` et `settings.ai`, étape « ai » du smoke test.
@@ -117,6 +121,25 @@ _Dernière mise à jour : 2026-12-20 (phase 8.1 validée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.2, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP ai: ~440 ms` (trois passages). Un faux serveur de la machine parle comme Ollama
+  et comme l'API d'OpenAI, par la vraie commande `ai_stream` et un vrai `Channel` : chat NDJSON avec **une lettre accentuée coupée en deux entre deux morceaux**, chat SSE (commentaire, mots,
+  `finish_reason`, jetons, `[DONE]`), **401 et 429 avec les mots du serveur**, **annulation d'un flux de 20 s en quelques millisecondes** (aussi lancée juste après le départ), signal déjà annulé,
+  port fermé → `offline`, **`https` vers un serveur sans TLS → `tls`**, `ftp` refusé, `fetch` direct de la page refusé (CSP), puis la chaîne `createRefresh` des deux fournisseurs. Il **échoue bien**
+  avec une attente fausse (essai temporaire). **Il a trouvé une course réelle** (un arrêt qui dépasse son flux), corrigée : voir l'ADR-055.
+- **Vrai Ollama 0.40.19 et vrai OpenRouter** (Chromium, serveur Vite, faux pont Tauri dont `ai_stream` et `ai_get` appellent les vrais serveurs avec `fetch` de Node — **pas** WebKitGTK ni WebView2,
+  **pas** la commande Rust) : gemma3:12b répond mot à mot (16 états distincts, le texte ne fait que grandir), « Terminé. 18 jetons envoyés, 17 reçus. », sans coût (modèle local) ;
+  **annulation à l'écran en 202 ms**, les mots arrivés restent, on peut réessayer ; OpenRouter : « 479 modèles », filtre « claude » (39), prix (8 $ / 40 $ par million) et contexte du modèle choisi,
+  adresse fixe sans champ, **vrai 401 sans clé** → « demande une clé d'accès… Le serveur dit : “No cookie auth credentials found” » ; serveur compatible absent → « Aucun serveur ne répond » ;
+  changer de fournisseur efface le modèle et garde l'autre adresse ; 420×560 en mode table à 150 % sans débordement. FR (Fantasy) et EN (Parchemin), captures regardées.
+- **Vrai TLS** (essai temporaire d'un test Rust, retiré) : `https://expired.badssl.com`, `self-signed.badssl.com` et `wrong.host.badssl.com` sont **refusés** par reqwest + rustls.
+- `pnpm verify` vert (1 723 tests TS, 75 tests Rust dont 25 pour `ai.rs` : flux, caractères coupés, refus coupés à 16 Kio, inactivité, limite, UTF-8, page partie, annulation et fermeture de la connexion, arrêt
+  qui dépasse son flux), couverture 100 % maintenue. Les tests de concurrence échouent sans leur garde (essai fait pour `createRefresh` en 8.1).
+- **NON vérifié** : la commande Rust contre un vrai OpenRouter ou un vrai LM Studio (aucun installé ; seulement faux serveurs et fetch de Node) ; **tout chat avec une clé** (8.3) ; Windows (compilation de
+  `aws-lc-sys`, étape « ai » du smoke test : la CI dira) ; WebKitGTK et WebView2 pour l'écran ; clavier et lecteur d'écran sur « Essayer » ; un proxy d'entreprise ; un flux de plusieurs minutes.
+- **Pas essayé** : un modèle qui réfléchit longtemps avant son premier mot (le délai de 120 s est testé côté Rust avec un faux serveur), un flux de 8 Mio, un modèle qui renvoie des `thinking`
+  (ignorés, testé sans vrai modèle), 2 000 modèles à l'écran.
 
 ## Vérifié (Fedora, 8.1, 2026-12-20)
 - **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP ai: 8 ms`. L'étape lance un faux serveur qui parle comme
@@ -781,8 +804,11 @@ _Dernière mise à jour : 2026-12-20 (phase 8.1 validée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.2) : un seul modèle gardé pour tous les fournisseurs (changer en efface le choix) ; « Essayer » envoie une question fixe, sans température ni longueur réglables ; les mots reçus juste avant une
+  erreur du réseau peuvent se perdre (le canal et la réponse de la commande ne sont pas ordonnés entre eux) ; pas de reprise d'un flux coupé ; la liste d'OpenRouter est relue à chaque vérification ; le proxy
+  d'entreprise d'un service en ligne n'a pas été essayé.
 - IA (8.1) : l'état d'Ollama est celui du dernier contrôle (pas de veille périodique ni au retour de la fenêtre) ; le modèle n'est jamais choisi par défaut ; la liste des modèles
-  ne montre ni le contexte ni les capacités (vision, outils) ; un fournisseur à la fois (Ollama) ; l'adresse n'accepte que `http` (TLS avec 8.2).
+  ne montre pas les capacités (vision, outils).
 - Jets (7.7) : le résultat n'est pas gardé dans la fiche ; pas d'avantage/désavantage choisi au clic (écrire `2d20kh1 + {mod}` dans la notation) ;
   l'historique des jets ne porte pas le nom de la zone ; pas de jet automatique dans le journal ; les nombres décimaux d'une formule sont arrondis ;
   une zone de jet ne montre rien de plus que son tracé pointillé (pas d'icône de dé) ; le smoke test n'a pas tourné dans WebKitGTK (écran absent).

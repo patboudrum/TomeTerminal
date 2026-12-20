@@ -8,8 +8,11 @@ function provider(overrides: Partial<AiProvider>): AiProvider {
   return {
     kind: 'ollama',
     baseUrl: 'http://localhost:11434',
-    detect: async () => ({ version: '1.2.3' }),
-    listModels: async () => [model('a')],
+    inspect: async () => ({ version: '1.2.3', models: [model('a')] }),
+    // eslint-disable-next-line require-yield
+    async *chat() {
+      throw new Error('not used');
+    },
     ...overrides
   };
 }
@@ -18,44 +21,27 @@ describe('checkProvider', () => {
   it('reports a provider that answers', async () => {
     expect(await checkProvider(provider({}))).toEqual({
       status: 'online',
-      version: '1.2.3',
-      models: [model('a')]
+      inspected: { version: '1.2.3', models: [model('a')] }
     });
   });
 
-  it('reports an online provider with no model at all', async () => {
-    expect(await checkProvider(provider({ listModels: async () => [] }))).toEqual({
+  it('reports an online provider with no model at all, or no version', async () => {
+    expect(await checkProvider(provider({ inspect: async () => ({ models: [] }) }))).toEqual({
       status: 'online',
-      version: '1.2.3',
-      models: []
+      inspected: { models: [] }
     });
   });
 
-  it('reports the error of detection and asks nothing more', async () => {
-    let listed = false;
+  it('reports the error', async () => {
     const report = await checkProvider(
-      provider({
-        detect: () => Promise.reject(new AiError('offline')),
-        listModels: async () => {
-          listed = true;
-          return [];
-        }
-      })
-    );
-    expect(report).toMatchObject({ status: 'error', error: { code: 'offline' } });
-    expect(listed).toBe(false);
-  });
-
-  it('reports the error of the list', async () => {
-    const report = await checkProvider(
-      provider({ listModels: () => Promise.reject(new AiError('http', 503)) })
+      provider({ inspect: () => Promise.reject(new AiError('http', 503)) })
     );
     expect(report).toMatchObject({ status: 'error', error: { code: 'http', status: 503 } });
   });
 
   it('never throws, whatever the provider throws', async () => {
     const report = await checkProvider(
-      provider({ detect: () => Promise.reject(new TypeError('x')) })
+      provider({ inspect: () => Promise.reject(new TypeError('x')) })
     );
     expect(report).toMatchObject({ status: 'error', error: { code: 'failed' } });
   });

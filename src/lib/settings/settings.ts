@@ -25,8 +25,12 @@ export interface Preferences {
   readonly campaignId?: string | undefined;
   /** The AI assistant is on: nothing leaves the application, nothing is asked, while it is off. */
   readonly aiEnabled?: boolean | undefined;
+  /** Which provider answers: `ollama` (absent), `openai` (a server with the API of OpenAI) or `openrouter`. */
+  readonly aiProvider?: string | undefined;
   /** Where Ollama listens; absent for the usual `http://localhost:11434`. */
   readonly aiUrl?: string | undefined;
+  /** Where the server with the API of OpenAI is, up to its version (`http://localhost:1234/v1`). */
+  readonly aiOpenAiUrl?: string | undefined;
   /** The model asked for, as the provider names it. */
   readonly aiModel?: string | undefined;
 }
@@ -46,7 +50,9 @@ const PREFERENCE_CHECKS: Record<keyof Preferences, (value: unknown) => boolean> 
   tension: is('number'),
   campaignId: is('string'),
   aiEnabled: is('boolean'),
+  aiProvider: is('string'),
   aiUrl: is('string'),
+  aiOpenAiUrl: is('string'),
   aiModel: is('string')
 };
 

@@ -1,14 +1,12 @@
 import { AiError, type AiProvider, type ModelInfo, type Report } from './types';
 
 /**
- * Asks a provider who it is, then what it has. Never throws: what went wrong is the report, for
- * the screens to say it in the words of the player.
+ * Asks a provider who it is and what it has. Never throws: what went wrong is the report, for the
+ * screens to say it in the words of the player.
  */
 export async function checkProvider(provider: AiProvider): Promise<Report> {
   try {
-    const { version } = await provider.detect();
-    const models = await provider.listModels();
-    return { status: 'online', version, models };
+    return { status: 'online', inspected: await provider.inspect() };
   } catch (error) {
     return { status: 'error', error: error instanceof AiError ? error : new AiError('failed') };
   }

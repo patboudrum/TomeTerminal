@@ -1,19 +1,27 @@
 import { checkProvider } from './check';
-import { createOllama } from './ollama';
-import { AiError, type HttpGet, type Report } from './types';
-import { DEFAULT_OLLAMA_URL, normalizeBaseUrl } from './url';
+import { addressOf, createProvider, providerOf, type AiChoices } from './providers';
+import { AiError, type AiProvider, type AiTransport, type Report } from './types';
 
 export interface RefreshDeps {
-  /** What the player chose; `url` absent means the usual address. */
-  readonly choices: () => {
-    readonly enabled?: boolean | undefined;
-    readonly url?: string | undefined;
-  };
+  readonly choices: () => AiChoices;
   /** False in a plain browser: there is no native side to ask. */
   readonly available: () => boolean;
-  readonly get: HttpGet;
+  readonly transport: AiTransport;
   /** Where the report goes for the screens to read it. */
   readonly publish: (report: Report) => void;
+}
+
+/** The provider the choices describe, or the error that keeps it from being one. */
+export function providerFor(
+  choices: AiChoices,
+  transport: AiTransport,
+  available: boolean
+): { provider: AiProvider } | { error: AiError } {
+  const kind = providerOf(choices.provider);
+  const baseUrl = addressOf(kind, choices);
+  if (baseUrl === null) return { error: new AiError('invalidUrl') };
+  if (!available) return { error: new AiError('unavailable') };
+  return { provider: createProvider(transport, kind, baseUrl) };
 }
 
 /**
@@ -25,15 +33,12 @@ export function createRefresh(deps: RefreshDeps): () => Promise<void> {
   let latest = 0;
   return async () => {
     const mine = ++latest;
-    const { enabled, url } = deps.choices();
-    if (!enabled) return deps.publish({ status: 'off' });
-    const baseUrl = normalizeBaseUrl(url ?? DEFAULT_OLLAMA_URL);
-    if (baseUrl === null)
-      return deps.publish({ status: 'error', error: new AiError('invalidUrl') });
-    if (!deps.available())
-      return deps.publish({ status: 'error', error: new AiError('unavailable') });
+    const choices = deps.choices();
+    if (!choices.enabled) return deps.publish({ status: 'off' });
+    const made = providerFor(choices, deps.transport, deps.available());
+    if ('error' in made) return deps.publish({ status: 'error', error: made.error });
     deps.publish({ status: 'checking' });
-    const report = await checkProvider(createOllama(deps.get, baseUrl));
+    const report = await checkProvider(made.provider);
     if (mine === latest) deps.publish(report);
   };
 }
