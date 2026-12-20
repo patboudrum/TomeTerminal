@@ -123,7 +123,7 @@
 - [x] 8.3 Clés dans le trousseau système — **validée le 2026-12-20**
 - [x] 8.4 Chat contextuel (contexte visible et contrôlable avant envoi) — **validée le 2026-12-20**
 - [x] 8.5 Actions contextuelles (interpréter un oracle, développer une scène, générer PNJ/lieux/tables, résumer) — **validée le 2026-12-20**
-- [~] 8.6 Marquage du contenu généré par IA — **réalisée le 2026-12-20, en attente de validation**
+- [x] 8.6 Marquage du contenu généré par IA — **validée le 2026-12-20**
 
 ## Étape 9 — Skins complets et finition
 
@@ -195,3 +195,4 @@
 | 2026-12-20 | 8.3 | **Validée** (« go » pour la 8.4) ; fusion locale dans `main` (sans push) |
 | 2026-12-20 | 8.4 | **Validée** (« go » pour la 8.5) ; fusion locale dans `main` (sans push) |
 | 2026-12-20 | 8.5 | **Validée** (« go » pour la 8.6) ; fusion locale dans `main` (sans push) |
+| 2026-12-20 | 8.6 | **Validée** ; fusion dans `main` et push de `main` demandés. Étape 8 terminée |
