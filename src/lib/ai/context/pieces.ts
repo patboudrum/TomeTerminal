@@ -147,11 +147,13 @@ function campaignPieces(campaign: LoadedCampaign, w: Words): (Piece | undefined)
   ];
 }
 
+/** A block of the journal as plain lines: the quotation marks are for a reader of Markdown. */
+export const unquote = (block: string): string => block.replace(/^> ?/gm, '');
+
 /** Every piece the data allows, in the order they are listed and sent. */
 export function buildPieces(source: ContextSource, w: Words): Piece[] {
   const { campaign } = source;
   const say: Say = { t: w.t, number: w.number };
-  const unquote = (block: string) => block.replace(/^> ?/gm, '');
   const here = (roll: Roll) => (roll.context?.campaignId ?? '') === (campaign?.id ?? '');
   const rolls = source.rolls
     .filter(here)

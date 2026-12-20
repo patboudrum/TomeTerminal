@@ -6,7 +6,7 @@ import type { OracleEntry } from '$lib/oracles/types';
 import { pickEntries } from './journal';
 import { buildPieces, clip, ELEMENT_LINES, PIECE_CHARS, type Words } from './pieces';
 import { buildMessages, messagesTokens, systemText } from './prompt';
-import { chosen, isOn, NO_TICKS, tick, tokensOf } from './selection';
+import { chosen, isOn, NO_TICKS, tick, ticksOfKinds, tokensOf } from './selection';
 import { estimateTokens, gauge } from './tokens';
 
 const words: Words = {
@@ -246,12 +246,22 @@ describe('selection', () => {
     const none = NO_TICKS;
     expect(chosen(pieces, none).map((p) => p.id)).toEqual(['instructions', 'campaign', 'scene']);
     const ticks = tick(tick(none, 'oracles', true), 'campaign', false);
-    expect(none.size).toBe(0);
+    expect(none.ids.size).toBe(0);
     expect(chosen(pieces, ticks).map((p) => p.id)).toEqual(['instructions', 'scene', 'oracles']);
     expect(isOn(pieces[0]!, ticks)).toBe(true);
     expect(tokensOf(chosen(pieces, ticks))).toBe(
       pieces.filter((p) => p.id !== 'campaign').reduce((sum, p) => sum + p.tokens, 0)
     );
+  });
+
+  it('ticks by kind for an action, and a tick by hand wins over it', () => {
+    const asked = ticksOfKinds(['instructions', 'oracles']);
+    expect(chosen(pieces, asked).map((p) => p.id)).toEqual(['instructions', 'oracles']);
+    const by_hand = tick(asked, 'scene', true);
+    expect(chosen(pieces, by_hand).map((p) => p.id)).toEqual(['instructions', 'scene', 'oracles']);
+    // The kinds survive a tick by hand, and a new action starts again from nothing by hand.
+    expect(by_hand.kinds).toBe(asked.kinds);
+    expect(ticksOfKinds([]).ids.size).toBe(0);
   });
 });
 

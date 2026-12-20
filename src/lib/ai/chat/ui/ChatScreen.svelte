@@ -7,6 +7,7 @@
   import { getJournalRevision, readEntries, readEntry } from '$lib/journal/service.svelte';
   import type { JournalEntry } from '$lib/journal/types';
   import { getOracleHistory } from '$lib/oracles/history/service.svelte';
+  import { ACTIONS, labelKey } from '../../actions/actions';
   import { getChoices } from '$lib/settings/preferences.svelte';
   import { chosenModel } from '../../check';
   import { pickEntries } from '../../context/journal';
@@ -21,12 +22,15 @@
     ask,
     clearTalk,
     getDraft,
+    getStaged,
     getTalk,
     getTicks,
     retract,
     setDraft,
     setTick,
+    stageAction,
     stopTalk,
+    takeFocus,
     talkAbout
   } from '../service.svelte';
   import ContextPanel from './ContextPanel.svelte';
@@ -111,6 +115,17 @@
     send();
   }
 
+  // An action put its question in the box: the player is taken there, after it.
+  let box = $state<HTMLTextAreaElement>();
+  $effect(() => {
+    void getStaged();
+    if (!box || !takeFocus()) return;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  });
+
+  const lastOracle = $derived(getOracleHistory()?.entries[0]);
+
   // Follows the words as they come, unless the player has scrolled up to read.
   let log = $state<HTMLDivElement>();
   let following = true;
@@ -162,9 +177,25 @@
         send();
       }}
     >
+      <div class="actions-bar" role="group" aria-label={t('ai.action.title')}>
+        <span class="muted">{t('ai.action.title')}</span>
+        {#each ACTIONS as action (action.id)}
+          <button
+            type="button"
+            class="button"
+            disabled={talk.running || (action.needsOracle && !lastOracle)}
+            title={action.needsOracle && !lastOracle ? t('ai.action.interpret.none') : undefined}
+            onclick={() => stageAction(action.id, action.needsOracle ? lastOracle : undefined)}
+          >
+            {t(labelKey(action.id))}
+          </button>
+        {/each}
+      </div>
+      <p class="muted">{t('ai.action.help')}</p>
       <label for="ask">{t('ai.chat.write')}</label>
       <textarea
         id="ask"
+        bind:this={box}
         rows="3"
         value={draft}
         oninput={(event) => setDraft(event.currentTarget.value)}
@@ -254,6 +285,17 @@
     color: inherit;
     font: inherit;
     resize: vertical;
+  }
+
+  .actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+  }
+
+  .muted {
+    color: var(--muted);
   }
 
   .actions {

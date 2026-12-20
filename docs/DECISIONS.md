@@ -999,3 +999,21 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : conserver la conversation (disque, par campagne), l'envoyer au journal (**8.6** : le contenu généré doit y être marqué), les actions (« interpréter », « développer » : **8.5**), lire la
   fenêtre de contexte d'Ollama (`/api/show`), couper l'historique quand la fenêtre est pleine, température et longueur réglables, une pièce de contexte pour les fiches de personnage et les tables.
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-058 — Actions contextuelles : une question écrite et un contexte coché, jamais un envoi (phase 8.5 ; applique ADR-057)
+- **Principe** : une action **ne parle pas au modèle**. Elle écrit la question dans la zone de saisie et **coche** les pièces de contexte dont elle a besoin ; le joueur lit, change ce qu'il veut,
+  et clique « Envoyer ». Tout ce qui garantit l'ADR-057 (aperçu exact, destinataire, poids, rien d'envoyé sans clic) vaut donc tel quel, sans chemin parallèle.
+- **Six actions** (`src/lib/ai/actions/actions.ts`, données et fonctions pures) : **interpréter l'oracle** (consignes, campagne, scène ; la consultation est **écrite dans la question**, donc visible et
+  modifiable), **développer la scène** (+ éléments, journal), **un personnage** et **un lieu** (+ éléments), **une table** (consignes, campagne ; la question finit par « sur le thème suivant : » et le curseur
+  est à la fin), **résumer** (+ journal). Les consignes de la campagne sont **toujours** demandées : ce sont les mots du joueur au modèle. Les questions sont traduites (`ai.action.*.prompt`) et
+  celles qui produisent du contenu ne décident pas à la place du joueur (« sans décider de ce qui arrive »).
+- **Coches par type** : `Ticks` devient `{ ids, kinds }`. Une action coche **par type de pièce** (les entrées du journal se chargent après : leurs identifiants ne sont pas encore connus) ; une coche faite
+  **à la main sur une pièce l'emporte** sur l'action ; une nouvelle action repart de zéro (elle remet les coches à la main à vide). La conversation en cours est **gardée** : une action peut en suivre une autre.
+- **Où on les lance** : une rangée « Actions rapides » dans l'écran de l'assistant (« Interpréter l'oracle » est grisé tant que l'historique de l'oracle est vide, avec la raison en infobulle), et un
+  bouton **« Interpréter avec l'IA »** sous le résultat de la page Oracles, qui prépare l'action et ouvre l'assistant, le focus dans la zone de saisie (`takeFocus` : une seule fois, même si l'écran
+  n'était pas encore monté). Le bouton n'existe que si l'IA est allumée **et** que l'assistant est dans la même fenêtre : l'état préparé vit dans la fenêtre de l'assistant, il se perdrait en route
+  depuis une fenêtre détachée ou si l'assistant a la sienne.
+- **Aucune dépendance, aucune commande native.** `ai/actions/*.ts` est dans le périmètre de la couverture à 100 %.
+- **Pas fait ici** : lancer « Développer » / « Résumer » depuis la scène ou le journal (seulement depuis l'assistant et l'oracle), insérer la réponse (un élément, une entrée de journal, une table importée) :
+  c'est **8.6**, avec le marquage du contenu généré ; une action « interpréter » pour un jet de dés ou un tirage de table ; des actions définies par le joueur.
+- **Vérifié** : voir `docs/STATE.md`.
