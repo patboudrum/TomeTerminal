@@ -1,7 +1,8 @@
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { CopyPlan } from '$lib/campaigns/archive';
 import type { Imported } from '$lib/campaigns/media';
-import type { HttpGet } from '$lib/ai/types';
+import { createChunkQueue } from '$lib/ai/queue';
+import type { AiTransport, HttpStream } from '$lib/ai/types';
 import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
 import type { Database, Row } from './database';
@@ -106,5 +107,65 @@ export const tauriArchive = {
     invoke<boolean>('import_campaign', { title, filters, target })
 };
 
-/** The only way out to a provider of AI: the native side makes the request (ADR-054). */
-export const tauriAiGet: HttpGet = (url, timeoutMs) => invoke('ai_get', { url, timeoutMs });
+/** What `ai_stream` tells through its channel (`src-tauri/src/ai.rs`). */
+type AiStreamEvent =
+  { kind: 'head'; status: number } | { kind: 'text'; text: string } | { kind: 'end' };
+
+let nextStream = 1;
+
+/**
+ * A POST whose answer comes in pieces. Aborting `signal` stops the native request (and its
+ * connection); the pieces already there are still read, then they end without an error.
+ */
+const tauriAiStream: HttpStream = (url, body, idleMs, signal) => {
+  const id = nextStream++;
+  const queue = createChunkQueue();
+  // Stopped before it began: there is nothing to ask.
+  if (signal?.aborted) {
+    queue.end();
+    return Promise.resolve({ status: 200, chunks: queue.chunks });
+  }
+  return new Promise((resolve, reject) => {
+    let headed = false;
+    let over: () => void = () => {};
+    const finished = new Promise<void>((resolve) => (over = resolve));
+    const channel = new Channel<AiStreamEvent>();
+    channel.onmessage = (event) => {
+      if (event.kind === 'head') {
+        headed = true;
+        resolve({ status: event.status, chunks: queue.chunks });
+      } else if (event.kind === 'text') {
+        queue.push(event.text);
+      } else {
+        // Only this says that every message is there: the command can answer before the last ones.
+        queue.end();
+        over();
+      }
+    };
+    invoke<void>('ai_stream', { id, url, body, idleMs, onEvent: channel }).catch(
+      (error: unknown) => {
+        over();
+        if (signal?.aborted) {
+          // Stopped by the player: what came is kept, nothing is an error.
+          queue.end();
+          if (!headed) resolve({ status: 200, chunks: queue.chunks });
+        } else if (headed) {
+          queue.fail(error);
+        } else {
+          reject(error);
+        }
+      }
+    );
+    // Only while the stream is under way: a stop that comes after its end must not wait for a
+    // stream that will not come.
+    const stop = () => void invoke('ai_cancel', { id }).catch(() => undefined);
+    signal?.addEventListener('abort', stop, { once: true });
+    void finished.then(() => signal?.removeEventListener('abort', stop));
+  });
+};
+
+/** The only way out to a provider of AI: the native side makes the request (ADR-054, ADR-055). */
+export const tauriAi: AiTransport = {
+  get: (url, timeoutMs) => invoke('ai_get', { url, timeoutMs }),
+  stream: tauriAiStream
+};

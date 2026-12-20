@@ -1,11 +1,18 @@
-import { AiError, ERROR_CODES, type AiErrorCode } from './types';
-import type { AiProvider, Detected, HttpGet, HttpReply, ModelInfo } from './types';
+import { fromMessage, messageOf } from './errors';
+import { ndjson } from './lines';
+import { ask, LIST_TIMEOUT_MS, openChat } from './request';
+import {
+  AiError,
+  type AiProvider,
+  type AiTransport,
+  type ChatRequest,
+  type ModelInfo
+} from './types';
+import { usageOf } from './usage';
 import { endpoint } from './url';
 
 /** Detecting is a question to a server of this machine: it answers at once or not at all. */
 const DETECT_TIMEOUT_MS = 3_000;
-/** Listing reads a few files of a disk that may be waking up. */
-const LIST_TIMEOUT_MS = 10_000;
 
 const MAX_MODELS = 2_000;
 const MAX_TEXT = 200;
@@ -32,11 +39,11 @@ function parseJson(body: string): unknown {
 }
 
 /** `http://host/api/version` answers `{"version": "0.40.19"}`; anything else is not Ollama. */
-export function parseVersion(body: string): Detected {
+export function parseVersion(body: string): string {
   const data = parseJson(body);
   const version = isObject(data) ? text(data['version']) : undefined;
-  if (version === undefined) throw new AiError('notOllama');
-  return { version };
+  if (version === undefined) throw new AiError('wrongService');
+  return version;
 }
 
 /**
@@ -68,39 +75,55 @@ export function parseModels(body: string): readonly ModelInfo[] {
   return [...found.values()].sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
 
-/** What a rejection of the native side is: the code it sent, or anything else as `failed`. */
-function asError(error: unknown): AiError {
-  if (error instanceof AiError) return error;
-  const code = typeof error === 'string' ? error : '';
-  return new AiError(
-    (ERROR_CODES as readonly string[]).includes(code) ? (code as AiErrorCode) : 'failed'
-  );
+/** `/api/chat` as Ollama wants it: `num_predict` is its word for the length. */
+export function chatBody(request: ChatRequest) {
+  const options = {
+    ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+    ...(request.maxTokens === undefined ? {} : { num_predict: request.maxTokens })
+  };
+  return {
+    model: request.model,
+    messages: request.messages,
+    stream: true,
+    ...(Object.keys(options).length === 0 ? {} : { options })
+  };
 }
 
-async function ask(get: HttpGet, url: string, timeoutMs: number): Promise<HttpReply> {
-  let reply: HttpReply;
-  try {
-    reply = await get(url, timeoutMs);
-  } catch (error) {
-    throw asError(error);
-  }
-  if (reply.status === 404) throw new AiError('notOllama');
-  if (reply.status < 200 || reply.status > 299) throw new AiError('http', reply.status);
-  return reply;
-}
-
-/** Ollama (https://ollama.com), reached through `get`, which is the only way out. */
-export function createOllama(get: HttpGet, baseUrl: string): AiProvider {
+/** Ollama (https://ollama.com), reached through `transport`, which is the only way out. */
+export function createOllama(transport: AiTransport, baseUrl: string): AiProvider {
   return {
     kind: 'ollama',
     baseUrl,
-    async detect() {
-      return parseVersion(
-        (await ask(get, endpoint(baseUrl, '/api/version'), DETECT_TIMEOUT_MS)).body
+    async inspect() {
+      const version = parseVersion(
+        (await ask(transport, endpoint(baseUrl, '/api/version'), DETECT_TIMEOUT_MS)).body
       );
+      const models = parseModels(
+        (await ask(transport, endpoint(baseUrl, '/api/tags'), LIST_TIMEOUT_MS)).body
+      );
+      return { version, models };
     },
-    async listModels() {
-      return parseModels((await ask(get, endpoint(baseUrl, '/api/tags'), LIST_TIMEOUT_MS)).body);
+    async *chat(request, signal) {
+      const chunks = await openChat(
+        transport,
+        endpoint(baseUrl, '/api/chat'),
+        chatBody(request),
+        signal
+      );
+      // One JSON object per line: `message.content` is the next words, `done` the last line.
+      for await (const line of ndjson(chunks)) {
+        if (!isObject(line)) throw new AiError('badResponse');
+        if ('error' in line) throw fromMessage(messageOf(line));
+        const message = line['message'];
+        const content = isObject(message) ? message['content'] : undefined;
+        if (typeof content === 'string' && content !== '') yield { type: 'text', text: content };
+        if (line['done'] === true) {
+          const usage = usageOf(line['prompt_eval_count'], line['eval_count']);
+          yield usage ? { type: 'done', usage } : { type: 'done' };
+          return;
+        }
+      }
+      if (!signal?.aborted) throw new AiError('interrupted');
     }
   };
 }

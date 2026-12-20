@@ -880,7 +880,7 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   rend `off` avant tout appel ; le smoke test et l'essai à l'écran le vérifient). Les autres réglages : `aiUrl` (absent = `http://localhost:11434`) et `aiModel`.
 - **Les requêtes partent de Rust, jamais de la page** : une commande `ai_get(url, timeout_ms)` (`src-tauri/src/ai.rs`), un GET borné. Le CSP garde `connect-src` fermé (le smoke
   test vérifie que la page ne peut pas joindre un serveur elle-même), le CORS ne se pose plus, et les clés de 8.3 seront **ajoutées côté natif** : elles ne traverseront
-  jamais la page. Bornes : `http` seulement (`https` refusé tant que la pile TLS n'est pas là, 8.2), ni identifiants, ni paramètres, ni fragment dans l'adresse ; **aucune
+  jamais la page. Bornes : `http` seulement (`https` refusé tant que la pile TLS n'est pas là : **levé en 8.2, ADR-055**), ni identifiants, ni paramètres, ni fragment dans l'adresse ; **aucune
   redirection suivie** (elle enverrait la requête vers une adresse que personne n'a vérifiée) ; **aucun proxy système** (il emporterait un appel local ailleurs) ; délai
   entre 0,2 et 60 s ; réponse de 8 Mio au plus (annoncée ou non) et en UTF-8. Un statut autre que 2xx **n'est pas une erreur** pour la commande : c'est une réponse, et c'est
   le fournisseur qui la lit. Erreurs : des codes (`invalidUrl`, `offline`, `timeout`, `tooLarge`, `badResponse`, `failed`) que la page traduit.
@@ -903,4 +903,42 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
   lien d'état dans la barre d'état **seulement quand l'IA est allumée** (l'état se lit au texte : `●` / `○` / `◌` avec des mots, jamais à la couleur seule).
 - **Pas fait ici** : chat, flux et annulation (8.2) ; clés (8.3) ; `https` ; LM Studio et OpenRouter (8.2) ; veille périodique d'Ollama (l'état est celui du dernier contrôle) ;
   démarrage d'Ollama par l'application (elle ne lance aucun programme) ; estimation des jetons et du coût.
+- **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-055 — Chat en flux, annulation et API compatibles OpenAI (phase 8.2 ; applique ADR-054)
+- **Deux portes natives, une seule frontière** (`src-tauri/src/ai.rs`) : `ai_get` (inchangé) et **`ai_stream`**, un POST JSON dont la réponse revient par morceaux dans un `Channel`
+  (`head` une fois, `text` autant que nécessaire, **`end`** à la fin normale : la commande peut répondre avant les derniers messages du canal, seul `end` dit qu'ils sont tous là).
+  Mêmes bornes qu'en 8.1 (aucune redirection, adresse sans identifiant ni paramètre, 8 Mio au plus par flux) ; `https` accepté ; le **délai** d'un flux est celui d'**inactivité**
+  (`read_timeout`, 120 s au plus : un modèle qui charge ou qui réfléchit n'est pas un serveur arrêté), la connexion a 10 s. Le **proxy système** n'est écarté que pour `http`
+  (une adresse locale ne doit pas sortir) ; un service en ligne passe par celui que le système donne. Un refus (statut hors 2xx) est dit par `head` puis ce que le serveur écrit,
+  **coupé à 16 Kio** : c'est la page qui décide ce que cela signifie. Le texte est **recollé entre les morceaux** (un caractère coupé en deux reste en attente ; un octet qui ne
+  sera jamais du texte est `badResponse`).
+- **Annuler** : `ai_cancel(id)` arrête le flux (`futures_util::future::Abortable` : la connexion se ferme, le serveur le voit), au bout de quelques millisecondes ; le flux d'une fenêtre
+  porte `fenêtre:numéro`, deux fenêtres comptent chacune depuis 1. **Un arrêt peut dépasser son flux** (deux messages, deux tâches) : il est alors **retenu** (au plus 64) et le flux
+  ne démarre pas. Cette course a été **trouvée par le smoke test** (un flux de 20 s allait jusqu'au bout) ; elle est couverte par un test Rust et un cas du smoke test. Côté page,
+  un signal déjà annulé ne demande rien, et l'écouteur est retiré à la fin du flux (un arrêt tardif ne doit pas attendre un flux qui ne viendra pas).
+- **Dépendances** : `reqwest` reçoit la fonctionnalité **`rustls`** (MIT OU Apache-2.0 ; TLS sans bibliothèque du système, certificats **du système** via `rustls-platform-verifier`, ce qui
+  sert derrière un proxy d'entreprise), et **`futures-util`** (MIT OU Apache-2.0 ; déjà dans le verrou, ajouté en direct pour `Abortable`, sans fonctionnalité). **Le verrou gagne
+  ~40 paquets** (`rustls`, `aws-lc-rs` / `aws-lc-sys`, `rustls-webpki`, `hyper-rustls`, `rustls-platform-verifier`, `quinn`, etc.). **Poids mesuré** (`cargo build --release`, sans
+  embarquer le front, même profil LTO) : **8,40 Mo → 11,94 Mo (+3,5 Mo, +42 %)**. **Écartés** : `native-tls` (OpenSSL à installer sur Fedora et dans Flatpak) ; `rustls-no-provider`
+  + `ring` (plus léger, mais un fournisseur de chiffrement à installer à la main et un autre pilote à suivre) ; un TLS écrit à la main (non). **Compile sous Fedora ; Windows non essayé**
+  (`aws-lc-sys` demandait NASM sur certaines versions : la CI dira). Les **certificats refusés** (expiré, émetteur inconnu, autre nom) ont été vus **contre badssl.com** à la main ;
+  l'échec « serveur sans TLS derrière https » est testé. Les deux sont `tls` pour le joueur.
+- **TypeScript pur** (`src/lib/ai/`) : le fournisseur a maintenant `inspect()` (qui il est, ce qu'il a : une seule requête de plus pour les compatibles OpenAI) et **`chat(request, signal)`**,
+  un générateur de `text` puis `done` (avec les jetons quand le serveur les compte). Le transport est `{ get, stream }`, injecté : tout est testé sans réseau (100 %). Lecteurs
+  **NDJSON** (Ollama) et **SSE** (OpenAI, OpenRouter, LM Studio : commentaires `:`, lignes coupées n'importe où, CRLF, `[DONE]`, un serveur qui ne l'envoie jamais mais finit son
+  choix), une erreur **au milieu** d'une réponse, un flux qui s'arrête avant sa fin (`interrupted`). `collectChat` ne lève jamais et rend `done`, `cancelled` ou `error`, avec **les mots
+  déjà arrivés**. Les `thinking` d'un modèle qui réfléchit ne sont pas montrés.
+- **Erreurs claires** (`errors.ts`) : `offline`, `timeout`, `tls`, `unauthorized` (401, 403), `quota` (402, 429 ; ou un message qui parle de crédit, de limite), `modelMissing` (404 qui parle
+  d'un modèle), `wrongService`, `interrupted`, `http` (+ statut). **Les mots du serveur sont montrés** (une ligne, sans caractère de contrôle, 300 caractères au plus), **jamais crus** :
+  ils ne décident d'aucun code, sauf pour les erreurs au milieu d'un flux, qui n'ont pas de statut.
+- **Fournisseurs** : `ollama`, `openai` (adresse libre jusqu'à la version : LM Studio `http://localhost:1234/v1`, llama.cpp, vLLM…) et `openrouter` (adresse fixe `https://openrouter.ai/api/v1`,
+  **prix par million de jetons et contexte** lus dans sa liste ; coût estimé **quand le serveur compte les jetons et que le modèle a un prix**). Réglages : `aiProvider`, `aiOpenAiUrl`
+  (`aiUrl` reste celle d'Ollama). **Changer de fournisseur efface `aiModel`** (un modèle de l'un ne veut rien dire pour l'autre ; on ne le retrouve pas en revenant).
+- **« Essayer le modèle »** (Réglages) : la seule surface qui exerce le flux avant le chat de 8.4 — une courte question, les mots qui arrivent, « Annuler », les jetons, le coût, l'erreur.
+  Le texte n'est pas annoncé mot à mot au lecteur d'écran (`aria-live="off"`) : l'état l'est au début et à la fin.
+- **Pas de clé en 8.2** : OpenRouter **ne peut pas discuter** (401 clair : « demande une clé d'accès », avec les mots du serveur) mais sa liste de modèles marche. Les clés sont le sujet de **8.3** ;
+  elles seront ajoutées **côté natif**, et **n'iront jamais en `http` vers une machine qui n'est pas locale**. **Aucun essai avec une vraie clé** n'est possible avant.
+- **Pas fait ici** : le chat de l'interface et son contexte (8.4), les actions (8.5), le marquage du contenu généré (8.6), les clés (8.3), le choix d'un modèle par fournisseur, la température et la longueur
+  réglables, les outils et la vision, la reprise d'un flux coupé.
 - **Vérifié** : voir `docs/STATE.md`.

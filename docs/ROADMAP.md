@@ -119,7 +119,7 @@
 ## Étape 8 — IA
 
 - [x] 8.1 Abstraction des fournisseurs + Ollama (détection, modèles, état) — **validée le 2026-12-20**
-- [ ] 8.2 API compatibles OpenAI / OpenRouter (streaming, annulation, erreurs)
+- [x] 8.2 API compatibles OpenAI / OpenRouter (streaming, annulation, erreurs) — **réalisée le 2026-12-20, en attente de validation**
 - [ ] 8.3 Clés dans le trousseau système
 - [ ] 8.4 Chat contextuel (contexte visible et contrôlable avant envoi)
 - [ ] 8.5 Actions contextuelles (interpréter un oracle, développer une scène, générer PNJ/lieux/tables, résumer)
