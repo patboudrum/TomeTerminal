@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import AiIndicator from '$lib/ai/ui/AiIndicator.svelte';
   import { getCurrentCampaign } from '$lib/campaigns/service.svelte';
   import { currentScene } from '$lib/campaigns/story';
   import { APP_NAME, APP_VERSION } from '$lib/app-info';
@@ -52,6 +53,7 @@
         {t('status.redo')}
       </button>
     {/if}
+    <AiIndicator />
     <a href={resolve('/trash')}>
       {entries ? t('status.trash', { count: entries.length }) : t('module.trash')}
     </a>

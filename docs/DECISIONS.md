@@ -874,3 +874,33 @@ Format : contexte → décision → conséquences. Une décision remplacée n'es
 - **Pas fait ici** : aucun pack livré avec l'application (aucun contenu de jeu ni feuille : `docs/CONTENT_LICENSES.md` n'a rien à ajouter) ; pas de dépôt ou de
   catalogue de packs ; pas de signature ; pas d'import par glisser-déposer ; l'import ne propose pas de **chercher** le PDF dans la bibliothèque (le joueur l'ouvre lui-même).
 - **Vérifié** : voir `docs/STATE.md`.
+
+## ADR-054 — Fournisseurs d'IA : le réseau part du côté natif, Ollama d'abord (phase 8.1 ; applique ADR-014 et ADR-017)
+- **L'IA est facultative et éteinte par défaut** : réglage `aiEnabled` (absent = éteint). Éteinte, l'application **n'ouvre aucune connexion et ne demande rien** (`createRefresh`
+  rend `off` avant tout appel ; le smoke test et l'essai à l'écran le vérifient). Les autres réglages : `aiUrl` (absent = `http://localhost:11434`) et `aiModel`.
+- **Les requêtes partent de Rust, jamais de la page** : une commande `ai_get(url, timeout_ms)` (`src-tauri/src/ai.rs`), un GET borné. Le CSP garde `connect-src` fermé (le smoke
+  test vérifie que la page ne peut pas joindre un serveur elle-même), le CORS ne se pose plus, et les clés de 8.3 seront **ajoutées côté natif** : elles ne traverseront
+  jamais la page. Bornes : `http` seulement (`https` refusé tant que la pile TLS n'est pas là, 8.2), ni identifiants, ni paramètres, ni fragment dans l'adresse ; **aucune
+  redirection suivie** (elle enverrait la requête vers une adresse que personne n'a vérifiée) ; **aucun proxy système** (il emporterait un appel local ailleurs) ; délai
+  entre 0,2 et 60 s ; réponse de 8 Mio au plus (annoncée ou non) et en UTF-8. Un statut autre que 2xx **n'est pas une erreur** pour la commande : c'est une réponse, et c'est
+  le fournisseur qui la lit. Erreurs : des codes (`invalidUrl`, `offline`, `timeout`, `tooLarge`, `badResponse`, `failed`) que la page traduit.
+- **Dépendance : `reqwest` 0.13 (MIT OU Apache-2.0), sans aucune fonctionnalité** (`default-features = false` : ni TLS, ni JSON, ni flux). Elle était déjà dans `Cargo.lock`
+  (pour d'autres cibles de Tauri) : **aucun paquet nouveau, une ligne de plus dans le verrou**. Le spike 0.3 l'avait déjà éprouvée (détection, liste, flux et annulation face
+  à Ollama, trousseau). **Écartés** : `tauri-plugin-http` (réexpose reqwest à la page avec une liste d'adresses permises : c'est la page qui déciderait) ; `ureq` (bloquant,
+  un fil par flux de 8.2 qu'il faudrait annuler) ; `fetch` depuis la page (CSP ouvert à des adresses que le joueur choisit, CORS d'Ollama, clés de 8.3 dans la page). Le poids
+  du binaire n'a pas été mesuré ; 8.2 ajoutera `stream` et un TLS (`rustls`) et refera la mesure.
+- **Abstraction (TypeScript pur, `src/lib/ai/`)** : `AiProvider { kind, baseUrl, detect(), listModels() }` bâtie sur un `HttpGet` injecté (le seul accès au réseau). 8.2 y
+  ajoutera le chat et un second fournisseur sans toucher aux écrans. `parseVersion` et `parseModels` **ne croient rien** de la réponse (entrées sans nom écartées, champs de
+  mauvais type omis, 2 000 modèles au plus, noms uniques, 200 caractères au plus) ; un service qui répond 404, ou autre chose qu'un JSON d'Ollama, est `notOllama`.
+  Un modèle dont les `capabilities` ne contiennent pas `completion` (indexation) est `canChat: false` ; sans `capabilities` (Ollama ancien), on suppose qu'il écrit.
+- **Un seul contrôle à la fois compte** : `createRefresh` numérote les vérifications, et **seule la dernière commencée publie** (un clic pendant la vérification du démarrage,
+  ou l'IA éteinte entre-temps, ne laisse pas une vieille réponse écraser une plus récente ; les tests échouent sans cette garde, essai fait). La vérification se refait à
+  l'allumage, au changement d'adresse, au démarrage si l'IA est allumée, à l'ouverture des Réglages et au bouton « Vérifier » — **dans chaque fenêtre** (un écran détaché
+  a son propre rapport), jamais à chaque touche tapée (l'adresse s'applique par « Appliquer » ou Entrée).
+- **Le modèle choisi est gardé même quand il disparaît** : `chosenModel` distingue `none`, `chosen`, `missing` (supprimé, ou autre serveur) et `cannotChat`. L'écran le dit et
+  laisse choisir ; rien n'est choisi à la place du joueur (un modèle de 24 Go ne se prend pas par défaut). 8.4 s'appuiera sur ce choix.
+- **Écran** : section « Intelligence artificielle » des Réglages (interrupteur, adresse, « Vérifier », état, modèles avec taille et quantification, choix du modèle) et un
+  lien d'état dans la barre d'état **seulement quand l'IA est allumée** (l'état se lit au texte : `●` / `○` / `◌` avec des mots, jamais à la couleur seule).
+- **Pas fait ici** : chat, flux et annulation (8.2) ; clés (8.3) ; `https` ; LM Studio et OpenRouter (8.2) ; veille périodique d'Ollama (l'état est celui du dernier contrôle) ;
+  démarrage d'Ollama par l'application (elle ne lance aucun programme) ; estimation des jetons et du coût.
+- **Vérifié** : voir `docs/STATE.md`.

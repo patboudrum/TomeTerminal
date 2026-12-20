@@ -107,6 +107,62 @@ pub fn smoke_archive(
     done
 }
 
+/// What the fake Ollama of the smoke test answers (the shape of the real one, as seen on 0.40).
+const FAKE_TAGS: &str = r#"{"models":[
+  {"name":"élan:7b","model":"élan:7b","modified_at":"2026-11-28T12:25:12.413229549-05:00","size":4123456789,
+   "digest":"abc","details":{"family":"llama","parameter_size":"7.2B","quantization_level":"Q4_K_M","context_length":8192},
+   "capabilities":["completion","tools"]},
+  {"name":"embed:latest","model":"embed:latest","size":274302450,"details":{"family":"bert"},"capabilities":["embedding"]},
+  {"name":"old:1b","model":"old:1b","size":1000}]}"#;
+
+/// Addresses of this machine for the smoke test of the AI providers.
+#[derive(serde::Serialize)]
+pub struct FakeOllama {
+    /// A server that answers like Ollama.
+    open: String,
+    /// An address nothing listens at.
+    closed: String,
+}
+
+/// Under `--smoke-test` only: a server of this machine that answers like Ollama, so that the
+/// providers are exercised through the real native request.
+#[tauri::command]
+pub fn smoke_ollama() -> Result<FakeOllama, String> {
+    use std::io::{Read, Write};
+    if !requested() {
+        return Err("only for the smoke test".into());
+    }
+    let address = |listener: &std::net::TcpListener| {
+        listener
+            .local_addr()
+            .map(|address| format!("http://{address}"))
+            .map_err(|error| error.to_string())
+    };
+    let bind = || std::net::TcpListener::bind("127.0.0.1:0").map_err(|error| error.to_string());
+    let listener = bind()?;
+    let open = address(&listener)?;
+    // Bound, read, then dropped: a port that just refused nobody.
+    let closed = address(&bind()?)?;
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut request = [0_u8; 2048];
+            let read = stream.read(&mut request).unwrap_or(0);
+            let head = String::from_utf8_lossy(&request[..read]);
+            let (status, body) = match head.split_whitespace().nth(1) {
+                Some("/api/version") => ("200 OK", r#"{"version":"0.0.0-smoke"}"#),
+                Some("/api/tags") => ("200 OK", FAKE_TAGS),
+                _ => ("404 Not Found", r#"{"error":"not found"}"#),
+            };
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    Ok(FakeOllama { open, closed })
+}
+
 fn report(outcome: Result<(), String>) {
     if let Ok(mut slot) = OUTCOME.lock() {
         slot.get_or_insert(outcome);

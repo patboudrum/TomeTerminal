@@ -3518,6 +3518,7 @@ dependencies = [
 name = "tome-terminal"
 version = "0.0.0"
 dependencies = [
+ "reqwest",
  "rusqlite",
  "serde",
  "serde_json",

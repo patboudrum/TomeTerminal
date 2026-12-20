@@ -35,7 +35,7 @@
   - [x] (c) Trousseau (Secret Service/KWallet), Ollama (détection, streaming, annulation), OpenRouter (accès, erreur 401)
   - [x] Windows 11 / WebView2 : fenêtre + IPC (CI 0.5) ; **spike complet OK sur PC réel (2026-12-11)** : pdf.js, zones, export PDF, trousseau, **saisie clavier réelle** (accents, touches mortes)
   - [x] Saisie clavier réelle dans WebKitGTK Wayland (Fedora KDE, agencement `ca`) : accents et touches mortes OK (2026-12-11)
-  - [ ] Reste : appel OpenRouter avec une vraie clé (à tester en étape 8)
+  - [ ] Reste : appel OpenRouter avec une vraie clé (à tester en étape 8) ; **Ollama réel : essayé en 8.1 (Fedora)**
 - [x] **0.4** Maquettes de l'interface (voir `design/mockups/`) → **choix : mélange recommandé** (base B « Console » + rail d'icônes et mode table de C + ornements de A)
 - [x] **0.5** Échafaudage du dépôt — **validé le 2026-12-11** ; PR #1 fusionnée dans `main`
   - [x] Dépôt Git local, `.gitignore`, licence GPL-3.0 (texte officiel), README, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
@@ -118,7 +118,7 @@
 
 ## Étape 8 — IA
 
-- [ ] 8.1 Abstraction des fournisseurs + Ollama (détection, modèles, état)
+- [x] 8.1 Abstraction des fournisseurs + Ollama (détection, modèles, état) — **réalisée le 2026-12-20, en attente de validation**
 - [ ] 8.2 API compatibles OpenAI / OpenRouter (streaming, annulation, erreurs)
 - [ ] 8.3 Clés dans le trousseau système
 - [ ] 8.4 Chat contextuel (contexte visible et contrôlable avant envoi)

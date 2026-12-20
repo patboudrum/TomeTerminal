@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
+_Dernière mise à jour : 2026-12-20 (phase 8.1 réalisée, en attente de validation)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -47,6 +47,14 @@ _Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
 - **Phase 7.8 (mise à jour d'une fiche vers une nouvelle version de template) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
+- **Phase 8.1 (fournisseurs d'IA, Ollama) réalisée** (2026-12-20), sur la branche `feat/8-1-ai-providers`, **non fusionnée, en attente du « go »**. Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
+
+## Fait (étape 8)
+- 8.1 : fournisseurs d'IA (ADR-054), `src-tauri/src/ai.rs` (commande `ai_get` : GET `http` borné, sans redirection ni proxy, 8 Mio, délai), `src/lib/ai/`
+  (`types`, `url`, `ollama`, `check`, `refresh`, `size`, `service.svelte`, `self-check`, `ui/{AiSettings,AiIndicator}.svelte`), réglages `aiEnabled` / `aiUrl` / `aiModel`,
+  section « Intelligence artificielle » des Réglages, lien d'état dans la barre d'état (seulement IA allumée), clés `ai.*` et `settings.ai`, étape « ai » du smoke test.
+  **IA éteinte par défaut : aucun appel réseau.** Nouvelle dépendance directe : `reqwest` 0.13 **sans fonctionnalité** (déjà dans `Cargo.lock` : une ligne de plus, aucun paquet
+  nouveau). Aucune migration. Couverture 100 % étendue à `src/lib/ai/*.ts` (hors `service.svelte.ts` et `self-check.ts`).
 
 ## Fait (étape 7)
 - 7.10 : packs de templates (ADR-053), `src/lib/sheets/pack/` (`pack.ts` : `packOf`, `writePack`, `readPack`, `versionFromPack`, `PackError` ; `transfer.ts` : boîtes de
@@ -109,6 +117,25 @@ _Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
 - 6.1 : journal (ADR-038), `src/lib/journal/` (`store`, `autosave`, `format`, `render`, `session.svelte`,
   `service.svelte`, `ui/`), `src/routes/play/`, migration 7 des campagnes, `src/lib/windows/closing.ts`, palette
   « Nouvelle entrée de journal ». Nouvelles dépendances : CodeMirror 6 et `markdown-it`.
+
+## Vérifié (Fedora, 8.1, 2026-12-20)
+- **Vraie application (WebKitGTK)** : `pnpm tauri build --debug --no-bundle` puis `--smoke-test` → **exit 0**, `SMOKE_STEP ai: 8 ms`. L'étape lance un faux serveur qui parle comme
+  Ollama (côté natif) et passe par la vraie commande `ai_get` : version, trois modèles (nom accentué intact, `capabilities` d'indexation et absentes), 404 → `notOllama`, port
+  fermé → `offline`, adresse `https` refusée par le côté natif, **la page ne peut pas joindre ce serveur par `fetch` (CSP)**, puis la chaîne `createRefresh` jusqu'à `online`.
+  Il **échoue bien** avec une attente fausse (essai temporaire : « the version did not come back »).
+- **Vrai Ollama 0.40.19 de cette machine** : la vraie commande Rust (reqwest) lit `/api/version` et `/api/tags` (essai temporaire, retiré) ; l'écran, dans Chromium (Playwright,
+  serveur Vite, faux pont Tauri dont `ai_get` appelle le vrai Ollama avec `fetch` de Node — **pas** WebKitGTK ni WebView2), a donné : éteinte par défaut (aucune requête, ni ligne
+  d'adresse, ni lien dans la barre d'état) ; allumée → « Ollama 0.40.19 répond. 2 modèles installés. » avec gemma3:12b et mistral-small3.2:24b (taille, quantification) ; choix du
+  modèle gardé ; aucune requête pendant la frappe d'une adresse ; `localhost:9` → « ne répond pas… » et « IA : Ollama absente » ; `https://x` refusée sur place (bouton désactivé,
+  Entrée sans requête) ; « Adresse habituelle » retire la clé ; éteinte de nouveau → plus aucune requête ; au démarrage allumée avec un modèle disparu → « n'est plus installé ».
+  FR (Fantasy) et EN (Parchemin), captures regardées ; 420×560 en mode table à 150 % sans débordement horizontal.
+- `pnpm verify` vert (1 609 tests TS, 61 tests Rust dont 11 pour `ai.rs` : adresses, bornes, redirection, délai, taille annoncée ou non, UTF-8, port fermé), couverture 100 %
+  maintenue. Les tests de concurrence de `createRefresh` **échouent sans la garde** (essai temporaire).
+- **NON vérifié** : WebKitGTK et WebView2 pour l'écran (seul le smoke test y passe, sans l'écran) ; Windows (la CI dira si `reqwest` sans TLS compile et passe l'étape « ai ») ;
+  clavier, lecteur d'écran et focus sur la section ; Ollama sur une autre machine du réseau ; un modèle absent d'`/api/tags` avec une version d'Ollama plus ancienne que 0.40 ;
+  la section dans une fenêtre détachée ; le poids du binaire.
+- **Pas essayé** : un Ollama qui répond très lentement à l'écran (le délai est testé côté Rust), 2 000 modèles à l'écran (borne testée, pas l'écran), un serveur qui renvoie des
+  gigaoctets (borne testée côté Rust).
 
 ## Vérifié (CI, 2026-12-18, après l'étape 7)
 - Exécution `50370941993` sur `ff061e5` (toute l'étape 7 poussée d'un coup) : **verte après une relance** (voir « Problèmes connus » pour la première), Linux (Xvfb) et Windows
@@ -754,6 +781,8 @@ _Dernière mise à jour : 2026-12-18 (étape 7 terminée)_
 - Icône d'application **provisoire** (`design/app-icon-placeholder.png`).
 
 ## Dette / idées (ne pas traiter hors phase)
+- IA (8.1) : l'état d'Ollama est celui du dernier contrôle (pas de veille périodique ni au retour de la fenêtre) ; le modèle n'est jamais choisi par défaut ; la liste des modèles
+  ne montre ni le contexte ni les capacités (vision, outils) ; un fournisseur à la fois (Ollama) ; l'adresse n'accepte que `http` (TLS avec 8.2).
 - Jets (7.7) : le résultat n'est pas gardé dans la fiche ; pas d'avantage/désavantage choisi au clic (écrire `2d20kh1 + {mod}` dans la notation) ;
   l'historique des jets ne porte pas le nom de la zone ; pas de jet automatique dans le journal ; les nombres décimaux d'une formule sont arrondis ;
   une zone de jet ne montre rien de plus que son tracé pointillé (pas d'icône de dé) ; le smoke test n'a pas tourné dans WebKitGTK (écran absent).

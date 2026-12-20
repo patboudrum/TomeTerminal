@@ -56,6 +56,7 @@ export default defineConfig({
         'src/lib/sheets/pack/*.ts',
         'src/lib/sheets/export/*.ts',
         'src/lib/sheets/history/*.ts',
+        'src/lib/ai/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',
@@ -64,6 +65,8 @@ export default defineConfig({
       // The service only wires the library to Tauri and the screen: the smoke test runs it for real.
       exclude: [
         '**/*.test.ts',
+        'src/lib/ai/service.svelte.ts',
+        'src/lib/ai/self-check.ts',
         'src/lib/sheets/template/service.svelte.ts',
         'src/lib/sheets/play/service.svelte.ts',
         'src/lib/sheets/export/run.ts',
