@@ -1,6 +1,6 @@
 # STATE — état courant du projet
 
-_Dernière mise à jour : 2026-12-20 (phase 8.3 réalisée, en attente de validation)_
+_Dernière mise à jour : 2026-12-20 (phase 8.3 validée)_
 
 ## Où on en est
 - Étapes 0 et 1 terminées ; **phases 1.1 à 1.8 validées** (2026-12-12), fusionnées dans `main` et poussées.
@@ -48,7 +48,7 @@ _Dernière mise à jour : 2026-12-20 (phase 8.3 réalisée, en attente de valida
 - **Phase 7.9 (export PDF aplati, historique des valeurs) validée** (2026-12-18), fusionnée dans `main` et poussée.
 - **Étape 7 terminée** : **phase 7.10 (packs de templates) validée** (2026-12-18), fusionnée dans `main` et poussée. Ensuite : **étape 8** (IA, 8.1).
 - **Phase 8.1 (fournisseurs d'IA, Ollama) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.2** (API compatibles OpenAI / OpenRouter, flux, annulation).
-- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) réalisée, en attente de validation** (branche `feat/8-3-keychain`, non fusionnée). Ensuite : **8.4** (chat contextuel).
+- **Phase 8.2 validée** (2026-12-20), fusionnée dans `main` (non poussée). **Phase 8.3 (clés dans le trousseau du système) validée** (2026-12-20), fusionnée dans `main` (non poussée). Ensuite : **8.4** (chat contextuel).
 
 ## Fait (étape 8)
 - 8.3 : clés d'API dans le trousseau du système (ADR-056), `src-tauri/src/keys.rs` (`Keys`, `KeyStore`, magasin système et en mémoire, `is_private`, `authorization`, commandes `ai_key_status` /
