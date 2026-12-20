@@ -8,6 +8,7 @@ export type ModuleId =
   | 'oracles'
   | 'campaigns'
   | 'sheets'
+  | 'assistant'
   | 'trash'
   | 'settings';
 
@@ -65,6 +66,12 @@ export const MODULES: readonly AppModule[] = [
     id: 'sheets',
     path: '/sheets',
     label: 'module.sheets',
+    section: 'main'
+  },
+  {
+    id: 'assistant',
+    path: '/assistant',
+    label: 'module.assistant',
     section: 'main'
   },
   {

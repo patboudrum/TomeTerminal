@@ -37,7 +37,7 @@ export const KEYMAP = {
 
 export type ShortcutName = keyof typeof KEYMAP;
 
-/** Ctrl+1 to Ctrl+8 open the modules in the order of the icon rail. */
+/** Ctrl+1 to Ctrl+9 open the modules in the order of the icon rail. */
 export const moduleChord = (position: number): Chord => ({ code: `Digit${position}` });
 
 export function matches(chord: Chord, press: KeyPress): boolean {

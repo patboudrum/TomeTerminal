@@ -57,6 +57,8 @@ export default defineConfig({
         'src/lib/sheets/export/*.ts',
         'src/lib/sheets/history/*.ts',
         'src/lib/ai/*.ts',
+        'src/lib/ai/context/*.ts',
+        'src/lib/ai/chat/*.ts',
         'src/lib/dice/*.ts',
         'src/lib/tables/*.ts',
         'src/lib/tables/exchange/*.ts',
@@ -66,6 +68,7 @@ export default defineConfig({
       exclude: [
         '**/*.test.ts',
         'src/lib/ai/service.svelte.ts',
+        'src/lib/ai/chat/service.svelte.ts',
         'src/lib/ai/self-check.ts',
         'src/lib/sheets/template/service.svelte.ts',
         'src/lib/sheets/play/service.svelte.ts',

@@ -70,12 +70,12 @@ const digit = (n: number) => ({
 });
 
 describe('buildCommands', () => {
-  it('opens every module, the rail ones with Ctrl+1 to 8 in rail order', () => {
+  it('opens every module, the rail ones with Ctrl+1 to 9 in rail order', () => {
     const c = context();
     const commands = buildCommands(c);
     findByShortcut(commands, digit(3), null)?.run();
     expect(c.openModule).toHaveBeenCalledWith('dice');
-    findByShortcut(commands, digit(8), null)?.run();
+    findByShortcut(commands, digit(9), null)?.run();
     expect(c.openModule).toHaveBeenLastCalledWith('settings');
     expect(ids(c)).toContain('open:trash');
   });

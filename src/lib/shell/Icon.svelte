@@ -13,6 +13,7 @@
       'M12 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14z M7 21h10 M9 17l-1 4 M15 17l1 4 M9 9a3 3 0 0 1 3-3',
     campaigns: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
     sheets: 'M6 3h9l4 4v14H6z M15 3v4h4 M9 11h7 M9 15h7',
+    assistant: 'M4 5h16v11H11l-5 4v-4H4z M8 9h8 M8 12h5',
     settings: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
     trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5',
     close: 'M7 7l10 10 M17 7L7 17',
