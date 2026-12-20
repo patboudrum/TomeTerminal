@@ -27,6 +27,12 @@ export const ERROR_CODES = [
   'modelMissing',
   /** Any other status; the status is kept in `AiError.status`. */
   'http',
+  /** A key is kept, but for another address: it is not sent here. */
+  'keyOrigin',
+  /** A key must not travel in clear over the network (`http` beyond the private network). */
+  'insecureKey',
+  /** What was typed cannot be a key. */
+  'invalidKey',
   /** Running in a plain browser: there is no native side to call. */
   'unavailable',
   'failed'
@@ -52,7 +58,14 @@ export interface HttpReply {
   readonly body: string;
 }
 
-export type HttpGet = (url: string, timeoutMs: number) => Promise<HttpReply>;
+/**
+ * `provider` names whose key (kept by the native side, never seen by the page) signs the request.
+ */
+export type HttpGet = (
+  url: string,
+  timeoutMs: number,
+  provider?: ProviderKind
+) => Promise<HttpReply>;
 
 /**
  * The answer of a POST that comes in pieces. `chunks` ends when the server is done, and also,
@@ -67,7 +80,8 @@ export type HttpStream = (
   url: string,
   body: string,
   idleMs: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  provider?: ProviderKind
 ) => Promise<HttpStreamReply>;
 
 /** The only door to the network. The page gives an address, the native side makes the request. */

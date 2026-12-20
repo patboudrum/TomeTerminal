@@ -1,5 +1,5 @@
 import { asError, fromStatus } from './errors';
-import { AiError, type AiTransport, type HttpReply } from './types';
+import { AiError, type AiTransport, type HttpReply, type ProviderKind } from './types';
 
 /** Reading a few files of a disk that may be waking up, or a list of hundreds of models. */
 export const LIST_TIMEOUT_MS = 10_000;
@@ -14,11 +14,12 @@ export const CHAT_IDLE_MS = 120_000;
 export async function ask(
   transport: AiTransport,
   url: string,
-  timeoutMs: number
+  timeoutMs: number,
+  provider?: ProviderKind
 ): Promise<HttpReply> {
   let reply: HttpReply;
   try {
-    reply = await transport.get(url, timeoutMs);
+    reply = await transport.get(url, timeoutMs, provider);
   } catch (error) {
     throw asError(error);
   }
@@ -44,11 +45,12 @@ export async function openChat(
   transport: AiTransport,
   url: string,
   body: unknown,
-  signal: AbortSignal | undefined
+  signal: AbortSignal | undefined,
+  provider?: ProviderKind
 ): Promise<AsyncGenerator<string>> {
   let reply;
   try {
-    reply = await transport.stream(url, JSON.stringify(body), CHAT_IDLE_MS, signal);
+    reply = await transport.stream(url, JSON.stringify(body), CHAT_IDLE_MS, signal, provider);
   } catch (error) {
     throw asError(error);
   }

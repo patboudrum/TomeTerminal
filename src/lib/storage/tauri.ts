@@ -2,6 +2,7 @@ import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { CopyPlan } from '$lib/campaigns/archive';
 import type { Imported } from '$lib/campaigns/media';
 import { createChunkQueue } from '$lib/ai/queue';
+import type { KeyApi } from '$lib/ai/keys';
 import type { AiTransport, HttpStream } from '$lib/ai/types';
 import type { SettingsIO } from '$lib/settings/store';
 import type { DataFolder, DataFolderService } from './data-folder';
@@ -117,7 +118,7 @@ let nextStream = 1;
  * A POST whose answer comes in pieces. Aborting `signal` stops the native request (and its
  * connection); the pieces already there are still read, then they end without an error.
  */
-const tauriAiStream: HttpStream = (url, body, idleMs, signal) => {
+const tauriAiStream: HttpStream = (url, body, idleMs, signal, provider) => {
   const id = nextStream++;
   const queue = createChunkQueue();
   // Stopped before it began: there is nothing to ask.
@@ -142,7 +143,7 @@ const tauriAiStream: HttpStream = (url, body, idleMs, signal) => {
         over();
       }
     };
-    invoke<void>('ai_stream', { id, url, body, idleMs, onEvent: channel }).catch(
+    invoke<void>('ai_stream', { id, url, body, idleMs, provider, onEvent: channel }).catch(
       (error: unknown) => {
         over();
         if (signal?.aborted) {
@@ -166,6 +167,13 @@ const tauriAiStream: HttpStream = (url, body, idleMs, signal) => {
 
 /** The only way out to a provider of AI: the native side makes the request (ADR-054, ADR-055). */
 export const tauriAi: AiTransport = {
-  get: (url, timeoutMs) => invoke('ai_get', { url, timeoutMs }),
+  get: (url, timeoutMs, provider) => invoke('ai_get', { url, timeoutMs, provider }),
   stream: tauriAiStream
+};
+
+/** The keys of the providers: kept by the native side in the system's credential store (ADR-056). */
+export const tauriKeys: KeyApi = {
+  status: (provider, url) => invoke<string>('ai_key_status', { provider, url }),
+  save: (provider, url, key) => invoke<void>('ai_key_save', { provider, url, key }),
+  clear: (provider) => invoke<void>('ai_key_clear', { provider })
 };

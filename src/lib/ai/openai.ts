@@ -101,7 +101,7 @@ export function createOpenAiCompatible(
     kind,
     baseUrl,
     async inspect() {
-      const reply = await ask(transport, endpoint(baseUrl, '/models'), LIST_TIMEOUT_MS);
+      const reply = await ask(transport, endpoint(baseUrl, '/models'), LIST_TIMEOUT_MS, kind);
       return { models: parseOpenAiModels(reply.body) };
     },
     async *chat(request, signal) {
@@ -109,7 +109,8 @@ export function createOpenAiCompatible(
         transport,
         endpoint(baseUrl, '/chat/completions'),
         chatBody(request),
-        signal
+        signal,
+        kind
       );
       let usage;
       let finished = false;

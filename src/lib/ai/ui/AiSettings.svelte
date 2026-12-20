@@ -4,6 +4,7 @@
   import { choose, getChoices } from '$lib/settings/preferences.svelte';
   import SettingRow from '$lib/settings/ui/SettingRow.svelte';
   import { getReport, refreshAi } from '../service.svelte';
+  import KeySetting from './KeySetting.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import ProviderPicker from './ProviderPicker.svelte';
   import TryModel from './TryModel.svelte';
@@ -35,6 +36,7 @@
 
 {#if enabled}
   <ProviderPicker />
+  <KeySetting />
   {#if report.status === 'online'}
     <ModelPicker {models} />
     <TryModel {models} />

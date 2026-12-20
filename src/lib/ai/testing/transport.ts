@@ -19,6 +19,8 @@ export interface Asked {
   readonly timeoutMs?: number;
   readonly body?: unknown;
   readonly idleMs?: number;
+  /** The provider whose key would sign the request. */
+  readonly provider?: string;
 }
 
 export interface FakeStreamAnswer {
@@ -35,14 +37,14 @@ export interface FakeStreamAnswer {
 export function fakeTransport(routes: Record<string, unknown> = {}) {
   const asked: Asked[] = [];
   const find = (url: string) => routes[new URL(url).pathname];
-  const get: HttpGet = async (url, timeoutMs) => {
-    asked.push({ url, timeoutMs });
+  const get: HttpGet = async (url, timeoutMs, provider) => {
+    asked.push({ url, timeoutMs, ...(provider ? { provider } : {}) });
     const answer = find(url);
     if (answer instanceof Error || typeof answer === 'string') throw answer;
     return (answer as HttpReply | undefined) ?? { status: 404, body: '{"error":"not found"}' };
   };
-  const stream: HttpStream = async (url, body, idleMs, signal) => {
-    asked.push({ url, body: JSON.parse(body), idleMs });
+  const stream: HttpStream = async (url, body, idleMs, signal, provider) => {
+    asked.push({ url, body: JSON.parse(body), idleMs, ...(provider ? { provider } : {}) });
     const answer = find(url);
     if (answer instanceof Error || typeof answer === 'string') throw answer;
     const { status, pieces, then } = (answer as FakeStreamAnswer | undefined) ?? {

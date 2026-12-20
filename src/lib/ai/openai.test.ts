@@ -144,7 +144,8 @@ describe('createOpenAiCompatible', () => {
       const inspected = await provider.inspect();
       expect(inspected.version).toBeUndefined();
       expect(inspected.models).toHaveLength(4);
-      expect(asked).toEqual([{ url: `${base}/models`, timeoutMs: 10_000 }]);
+      // The provider is named so that the native side signs the request with its key.
+      expect(asked).toEqual([{ url: `${base}/models`, timeoutMs: 10_000, provider: 'openrouter' }]);
     });
 
     it('is a generic server unless told otherwise', () => {
@@ -192,6 +193,8 @@ describe('createOpenAiCompatible', () => {
       expect(asked[0]).toMatchObject({
         url: `${base}/chat/completions`,
         idleMs: 120_000,
+        // The native side signs the request with the key of this provider.
+        provider: 'openrouter',
         body: { model: 'vendor/m', stream: true, stream_options: { include_usage: true } }
       });
     });

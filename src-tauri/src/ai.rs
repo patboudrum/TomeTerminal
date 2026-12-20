@@ -17,6 +17,8 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::WebviewWindow;
 
+use crate::keys::Keys;
+
 /// An answer of a provider is a list of models or a few words; far above that is not one. The
 /// same bound holds for everything one stream says.
 pub const MAX_BODY: usize = 8 * 1024 * 1024;
@@ -124,12 +126,39 @@ fn client(url: &Url, timeout: Duration, whole: bool) -> Result<Client, &'static 
     builder.build().map_err(|_| "failed")
 }
 
+/// Adds the key (an `Authorization` value) to a request. The header is marked sensitive, so that
+/// nothing that prints a request (a debug log, an error) shows it.
+fn authorize(
+    request: reqwest::RequestBuilder,
+    auth: Option<&str>,
+) -> Result<reqwest::RequestBuilder, &'static str> {
+    let Some(auth) = auth else {
+        return Ok(request);
+    };
+    let mut value = reqwest::header::HeaderValue::from_str(auth).map_err(|_| "failed")?;
+    value.set_sensitive(true);
+    Ok(request.header(reqwest::header::AUTHORIZATION, value))
+}
+
+/// The key to send to `raw` for `provider`, if it has one. `keyOrigin` and `insecureKey` say why a
+/// key that exists is not sent; the request is not made without it, since the server would answer
+/// "unauthorized" and the player would not know why.
+fn key_for(keys: &Keys, provider: Option<&str>, raw: &str) -> Result<Option<String>, &'static str> {
+    match provider {
+        None => Ok(None),
+        Some(provider) => keys.authorization(provider, &check_url(raw)?),
+    }
+}
+
 /// Errors are codes the page translates: `invalidUrl`, `offline`, `timeout`, `tls`, `tooLarge`,
 /// `badResponse` (not text) and `failed`. A status other than 2xx is **not** an error here.
-pub async fn fetch(raw: &str, timeout: Duration) -> Result<Reply, &'static str> {
+pub async fn fetch(
+    raw: &str,
+    timeout: Duration,
+    auth: Option<&str>,
+) -> Result<Reply, &'static str> {
     let url = check_url(raw)?;
-    let mut response = client(&url, timeout, true)?
-        .get(url)
+    let mut response = authorize(client(&url, timeout, true)?.get(url), auth)?
         .send()
         .await
         .map_err(|e| classify(&e))?;
@@ -177,17 +206,19 @@ pub async fn stream(
     raw: &str,
     body: String,
     idle: Duration,
+    auth: Option<&str>,
     mut emit: impl FnMut(StreamEvent) -> bool,
 ) -> Result<(), &'static str> {
     let url = check_url(raw)?;
-    let mut response = client(&url, idle, false)?
+    let request = client(&url, idle, false)?
         .post(url)
         .header("Content-Type", "application/json")
         .header(
             "Accept",
             "text/event-stream, application/x-ndjson, application/json",
         )
-        .body(body)
+        .body(body);
+    let mut response = authorize(request, auth)?
         .send()
         .await
         .map_err(|e| classify(&e))?;
@@ -281,8 +312,14 @@ impl Streams {
 }
 
 #[tauri::command]
-pub async fn ai_get(url: String, timeout_ms: u64) -> Result<Reply, String> {
-    fetch(&url, clamp_timeout(timeout_ms))
+pub async fn ai_get(
+    keys: tauri::State<'_, Keys>,
+    url: String,
+    timeout_ms: u64,
+    provider: Option<String>,
+) -> Result<Reply, String> {
+    let auth = key_for(&keys, provider.as_deref(), &url)?;
+    fetch(&url, clamp_timeout(timeout_ms), auth.as_deref())
         .await
         .map_err(String::from)
 }
@@ -290,23 +327,31 @@ pub async fn ai_get(url: String, timeout_ms: u64) -> Result<Reply, String> {
 /// Runs the stream numbered `id` of this window; ends with `Ok` when the server is done and
 /// `cancelled` when `ai_cancel` (or the page going away) stopped it.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // Tauri injects four of them; the page sends the rest by name.
 pub async fn ai_stream(
     window: WebviewWindow,
     streams: tauri::State<'_, Streams>,
+    keys: tauri::State<'_, Keys>,
     id: u32,
     url: String,
     body: String,
     idle_ms: u64,
+    provider: Option<String>,
     on_event: Channel<StreamEvent>,
 ) -> Result<(), String> {
+    let auth = key_for(&keys, provider.as_deref(), &url)?;
     let key = Streams::key(window.label(), id);
     let (handle, registration) = AbortHandle::new_pair();
     if !streams.begin(key.clone(), handle) {
         return Err("cancelled".into());
     }
-    let work = stream(&url, body, clamp_timeout(idle_ms), |event| {
-        on_event.send(event).is_ok()
-    });
+    let work = stream(
+        &url,
+        body,
+        clamp_timeout(idle_ms),
+        auth.as_deref(),
+        |event| on_event.send(event).is_ok(),
+    );
     let outcome = Abortable::new(work, registration).await;
     streams.end(&key);
     match outcome {
@@ -355,7 +400,11 @@ mod tests {
     }
 
     fn get(address: &str, path: &str) -> Result<Reply, &'static str> {
-        tauri::async_runtime::block_on(fetch(&format!("{address}{path}"), Duration::from_secs(5)))
+        tauri::async_runtime::block_on(fetch(
+            &format!("{address}{path}"),
+            Duration::from_secs(5),
+            None,
+        ))
     }
 
     #[test]
@@ -434,7 +483,8 @@ mod tests {
     fn a_server_that_hangs_is_a_timeout() {
         let address = serve(http("200 OK", "", b"late"), Duration::from_secs(3));
         let started = std::time::Instant::now();
-        let outcome = tauri::async_runtime::block_on(fetch(&address, Duration::from_millis(300)));
+        let outcome =
+            tauri::async_runtime::block_on(fetch(&address, Duration::from_millis(300), None));
         assert_eq!(outcome.err(), Some("timeout"));
         assert!(started.elapsed() < Duration::from_secs(2));
     }
@@ -473,8 +523,11 @@ mod tests {
 
     #[test]
     fn a_bad_address_is_refused_before_any_connection() {
-        let outcome =
-            tauri::async_runtime::block_on(fetch("ftp://example.org", Duration::from_secs(1)));
+        let outcome = tauri::async_runtime::block_on(fetch(
+            "ftp://example.org",
+            Duration::from_secs(1),
+            None,
+        ));
         assert_eq!(outcome.err(), Some("invalidUrl"));
     }
 
@@ -529,10 +582,11 @@ mod tests {
 
     fn run(address: &str, idle: Duration) -> (Vec<StreamEvent>, Result<(), &'static str>) {
         let mut seen = Vec::new();
-        let outcome = tauri::async_runtime::block_on(stream(address, "{}".into(), idle, |event| {
-            seen.push(event);
-            true
-        }));
+        let outcome =
+            tauri::async_runtime::block_on(stream(address, "{}".into(), idle, None, |event| {
+                seen.push(event);
+                true
+            }));
         (seen, outcome)
     }
 
@@ -638,6 +692,7 @@ mod tests {
             &address,
             "{}".into(),
             Duration::from_secs(5),
+            None,
             |event| !matches!(event, StreamEvent::Text { .. }),
         ));
         assert_eq!(outcome, Err("cancelled"));
@@ -661,13 +716,19 @@ mod tests {
         assert!(streams.begin(Streams::key("main", 7), handle));
         let started = std::time::Instant::now();
         let outcome = tauri::async_runtime::block_on(async {
-            let work = stream(&address, "{}".into(), Duration::from_secs(30), |event| {
-                // Stop as soon as the first text has come.
-                if matches!(event, StreamEvent::Text { .. }) {
-                    assert!(streams.cancel("main", 7));
-                }
-                true
-            });
+            let work = stream(
+                &address,
+                "{}".into(),
+                Duration::from_secs(30),
+                None,
+                |event| {
+                    // Stop as soon as the first text has come.
+                    if matches!(event, StreamEvent::Text { .. }) {
+                        assert!(streams.cancel("main", 7));
+                    }
+                    true
+                },
+            );
             Abortable::new(work, registration).await
         });
         assert!(outcome.is_err(), "the stream was aborted");
@@ -737,5 +798,117 @@ mod tests {
         let secure = plain.replacen("http://", "https://", 1);
         let outcome = get(&secure, "/");
         assert_eq!(outcome.err(), Some("tls"));
+    }
+
+    /// A server that keeps the text of the first request it gets, and answers `200 {}`.
+    fn spy() -> (String, std::sync::mpsc::Receiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+        let address = format!("http://{}", listener.local_addr().expect("an address"));
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let mut request = [0_u8; 4096];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let _ = sender.send(String::from_utf8_lossy(&request[..read]).into_owned());
+                let _ = stream.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+                );
+            }
+        });
+        (address, receiver)
+    }
+
+    fn header<'a>(request: &'a str, name: &str) -> Option<&'a str> {
+        request.lines().find_map(|line| {
+            let (found, value) = line.split_once(':')?;
+            found.eq_ignore_ascii_case(name).then(|| value.trim())
+        })
+    }
+
+    #[test]
+    fn a_get_carries_the_key_it_is_given_and_nothing_else_does() {
+        let (address, seen) = spy();
+        let signed = tauri::async_runtime::block_on(fetch(
+            &address,
+            Duration::from_secs(5),
+            Some("Bearer sk-test"),
+        ));
+        assert_eq!(signed.map(|reply| reply.status), Ok(200));
+        let request = seen
+            .recv_timeout(Duration::from_secs(5))
+            .expect("a request");
+        assert_eq!(header(&request, "authorization"), Some("Bearer sk-test"));
+
+        let plain = tauri::async_runtime::block_on(fetch(&address, Duration::from_secs(5), None));
+        assert_eq!(plain.map(|reply| reply.status), Ok(200));
+        let request = seen
+            .recv_timeout(Duration::from_secs(5))
+            .expect("a request");
+        assert_eq!(header(&request, "authorization"), None);
+    }
+
+    #[test]
+    fn a_stream_carries_the_key_too() {
+        let (address, seen) = spy();
+        let outcome = tauri::async_runtime::block_on(stream(
+            &address,
+            "{}".into(),
+            Duration::from_secs(5),
+            Some("Bearer sk-test"),
+            |_| true,
+        ));
+        assert_eq!(outcome, Ok(()));
+        let request = seen
+            .recv_timeout(Duration::from_secs(5))
+            .expect("a request");
+        assert!(request.starts_with("POST "));
+        assert_eq!(header(&request, "authorization"), Some("Bearer sk-test"));
+    }
+
+    #[test]
+    fn a_key_that_is_not_a_header_value_is_not_sent() {
+        let outcome = tauri::async_runtime::block_on(fetch(
+            "http://127.0.0.1:9",
+            Duration::from_secs(1),
+            Some("Bearer bad\nkey"),
+        ));
+        assert_eq!(outcome.map(|reply| reply.status), Err("failed"));
+    }
+
+    #[test]
+    fn the_key_header_is_marked_sensitive_so_that_nothing_prints_it() {
+        let request = authorize(
+            Client::new().get("http://localhost"),
+            Some("Bearer sk-secret"),
+        )
+        .expect("a request")
+        .build()
+        .expect("built");
+        let value = request
+            .headers()
+            .get(reqwest::header::AUTHORIZATION)
+            .expect("the header");
+        assert!(value.is_sensitive());
+        assert!(!format!("{request:?}").contains("sk-secret"));
+    }
+
+    #[test]
+    fn a_key_is_looked_for_only_when_a_provider_is_named() {
+        let keys = Keys::in_memory();
+        keys.save("openai", "https://api.example.org/v1", "sk-1")
+            .expect("saved");
+        assert_eq!(key_for(&keys, None, "http://localhost:11434"), Ok(None));
+        assert_eq!(
+            key_for(&keys, Some("openai"), "https://api.example.org/v1/models"),
+            Ok(Some("Bearer sk-1".to_owned()))
+        );
+        assert_eq!(
+            key_for(&keys, Some("openai"), "https://elsewhere.example.org/v1"),
+            Err("keyOrigin")
+        );
+        assert_eq!(
+            key_for(&keys, Some("openai"), "nonsense"),
+            Err("invalidUrl")
+        );
     }
 }
